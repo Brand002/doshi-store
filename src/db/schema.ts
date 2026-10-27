@@ -1,0 +1,141 @@
+import { relations, sql } from "drizzle-orm";
+import {
+  pgTable, text, integer, boolean, timestamp, pgEnum, index, customType,
+} from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+const id = () => text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date());
+
+export const roleEnum = pgEnum("role", ["CUSTOMER", "ADMIN"]);
+export const orderStatusEnum = pgEnum("order_status", [
+  "PENDING_PAYMENT", // creado, esperando pago en Wompi
+  "PAID", // pago aprobado -> por alistar
+  "PREPARING", // alistando
+  "SHIPPED", // enviado
+  "DELIVERED", // entregado
+  "CANCELLED", // cancelado o pago rechazado
+]);
+
+export const users = pgTable("users", {
+  id: id(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: roleEnum("role").notNull().default("CUSTOMER"),
+  phone: text("phone"),
+  documentType: text("document_type"),
+  documentNumber: text("document_number"),
+  address: text("address"),
+  city: text("city"),
+  department: text("department"),
+  country: text("country").default("Colombia"),
+  postalCode: text("postal_code"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const categories = pgTable("categories", {
+  id: id(),
+  name: text("name").notNull().unique(),
+  slug: text("slug").notNull().unique(),
+  emoji: text("emoji").default("✨"),
+  position: integer("position").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+export const products = pgTable(
+  "products",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    description: text("description").notNull().default(""),
+    price: integer("price").notNull(), // COP sin decimales
+    stock: integer("stock").notNull().default(0),
+    active: boolean("active").notNull().default(true),
+    imageUrl: text("image_url"),
+    imageData: bytea("image_data"),
+    imageMime: text("image_mime"),
+    categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("products_category_idx").on(t.categoryId), index("products_name_idx").on(t.name)],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: id(),
+    reference: text("reference").notNull().unique(),
+    userId: text("user_id").notNull().references(() => users.id),
+    status: orderStatusEnum("status").notNull().default("PENDING_PAYMENT"),
+    subtotal: integer("subtotal").notNull(),
+    shippingCost: integer("shipping_cost").notNull(),
+    total: integer("total").notNull(),
+    // datos de envío (copia al momento de la compra)
+    shipName: text("ship_name").notNull(),
+    shipEmail: text("ship_email").notNull(),
+    shipPhone: text("ship_phone").notNull(),
+    shipDocument: text("ship_document").notNull(),
+    shipAddress: text("ship_address").notNull(),
+    shipCity: text("ship_city").notNull(),
+    shipDepartment: text("ship_department").notNull(),
+    shipCountry: text("ship_country").notNull(),
+    shipPostalCode: text("ship_postal_code"),
+    notes: text("notes"),
+    // pago
+    wompiTransactionId: text("wompi_transaction_id"),
+    paymentStatus: text("payment_status"), // APPROVED, DECLINED, VOIDED, ERROR, PENDING
+    paymentMethod: text("payment_method"), // CARD, PSE, NEQUI...
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    stockDiscounted: boolean("stock_discounted").notNull().default(false),
+    // envío
+    carrier: text("carrier"),
+    trackingNumber: text("tracking_number"),
+    adminNotes: text("admin_notes"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("orders_status_idx").on(t.status), index("orders_user_idx").on(t.userId)],
+);
+
+export const orderItems = pgTable("order_items", {
+  id: id(),
+  orderId: text("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  productId: text("product_id").references(() => products.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  price: integer("price").notNull(),
+  quantity: integer("quantity").notNull(),
+});
+
+export const usersRelations = relations(users, ({ many }) => ({ orders: many(orders) }));
+export const categoriesRelations = relations(categories, ({ many }) => ({ products: many(products) }));
+export const productsRelations = relations(products, ({ one }) => ({
+  category: one(categories, { fields: [products.categoryId], references: [categories.id] }),
+}));
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  user: one(users, { fields: [orders.userId], references: [users.id] }),
+  items: many(orderItems),
+}));
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
+  product: one(products, { fields: [orderItems.productId], references: [products.id] }),
+}));
+
+export type User = typeof users.$inferSelect;
+export type Category = typeof categories.$inferSelect;
+export type Product = typeof products.$inferSelect;
+export type Order = typeof orders.$inferSelect;
+export type OrderItem = typeof orderItems.$inferSelect;
+export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
+
+export { sql };

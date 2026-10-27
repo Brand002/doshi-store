@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { db, orders } from "@/db";
+import { formatCOP, formatDate } from "@/lib/utils";
+import { StatusBadge } from "@/components/status-badge";
+import { OrderTimeline } from "@/components/order-timeline";
+import { OrderUpdateForm, PrintButton } from "./order-form";
+
+export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
+  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, user: { columns: { email: true, name: true } } } });
+  if (!o) notFound();
+  const units = o.items.reduce((a, i) => a + i.quantity, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href="/admin/pedidos" className="text-sm font-semibold text-doshi-700">← Pedidos</Link>
+        <PrintButton />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl font-black text-doshi-950">{o.reference}</h1>
+        <StatusBadge status={o.status} />
+      </div>
+      <div className="print:hidden"><OrderTimeline status={o.status} /></div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="space-y-6">
+          <section className="card overflow-hidden">
+            <h2 className="p-5 pb-2 text-lg font-black">Lista de alistamiento · {units} unidades</h2>
+            <table className="w-full">
+              <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th text-right">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
+              <tbody className="divide-y divide-gray-100">
+                {o.items.map((i) => (
+                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{i.name}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td text-right">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
+                ))}
+                <tr><td colSpan={4} className="td text-right">Subtotal</td><td className="td text-right">{formatCOP(o.subtotal)}</td></tr>
+                <tr><td colSpan={4} className="td text-right">Envío</td><td className="td text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>
+                <tr><td colSpan={4} className="td text-right text-lg font-bold">Total</td><td className="td text-right text-lg font-black">{formatCOP(o.total)}</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section className="card grid gap-6 p-5 sm:grid-cols-2">
+            <div>
+              <h2 className="mb-2 font-black">📦 Enviar a</h2>
+              <p className="font-bold">{o.shipName}</p>
+              <p className="text-sm">{o.shipAddress}</p>
+              <p className="text-sm">{o.shipCity}, {o.shipDepartment}, {o.shipCountry} {o.shipPostalCode}</p>
+              <p className="mt-2 text-sm">📞 {o.shipPhone}</p>
+              <p className="text-sm">✉️ {o.shipEmail}</p>
+              <p className="text-sm">🪪 {o.shipDocument}</p>
+              {o.notes && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm"><b>Nota del cliente:</b> {o.notes}</p>}
+            </div>
+            <div>
+              <h2 className="mb-2 font-black">💳 Pago</h2>
+              <dl className="space-y-1 text-sm">
+                <div><dt className="inline text-gray-500">Estado Wompi: </dt><dd className="inline font-bold">{o.paymentStatus ?? "—"}</dd></div>
+                <div><dt className="inline text-gray-500">Medio: </dt><dd className="inline font-bold">{o.paymentMethod ?? "—"}</dd></div>
+                <div><dt className="inline text-gray-500">Transacción: </dt><dd className="inline break-all font-mono text-xs">{o.wompiTransactionId ?? "—"}</dd></div>
+                <div><dt className="inline text-gray-500">Pagado: </dt><dd className="inline">{o.paidAt ? formatDate(o.paidAt) : "—"}</dd></div>
+                <div><dt className="inline text-gray-500">Creado: </dt><dd className="inline">{formatDate(o.createdAt)}</dd></div>
+              </dl>
+              {o.wompiTransactionId?.startsWith("DEMO-") && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm font-bold text-amber-800">🧪 Pago simulado (modo prueba): no se recibió dinero. No despaches este pedido.</p>}
+              {o.paymentStatus === "AMOUNT_MISMATCH" && <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm font-bold text-red-700">⚠️ El monto pagado no coincide con el total. Revisa en el panel de Wompi.</p>}
+            </div>
+          </section>
+        </div>
+
+        <aside className="print:hidden"><OrderUpdateForm o={o} /></aside>
+      </div>
+    </div>
+  );
+}

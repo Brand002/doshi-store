@@ -1,0 +1,161 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { and, eq, sql } from "drizzle-orm";
+import { db, orders, orderItems, products } from "@/db";
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+
+export const WOMPI_API =
+  process.env.WOMPI_ENV === "production" ? "https://production.wompi.co/v1" : "https://sandbox.wompi.co/v1";
+
+export const WOMPI_CHECKOUT_URL = "https://checkout.wompi.co/p/";
+
+/** Firma de integridad: SHA256(referencia + montoEnCentavos + moneda + secretoIntegridad) */
+export function integritySignature(reference: string, amountInCents: number, currency = "COP") {
+  return sha256(`${reference}${amountInCents}${currency}${process.env.WOMPI_INTEGRITY_SECRET}`);
+}
+
+/**
+ * Modo de pagos DEMO: si no hay llaves de Wompi configuradas, el checkout abre una pasarela
+ * simulada local (/pago-demo) para probar todo el flujo. Nunca se activa en producción
+ * salvo que se fuerce con DEMO_PAYMENTS="true" (no recomendado).
+ */
+export function isDemoPayments() {
+  const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
+  const noKeys = !key || key.includes("XXXX");
+  if (!noKeys) return false;
+  return process.env.NODE_ENV !== "production" || process.env.DEMO_PAYMENTS === "true";
+}
+
+/** URL del Web Checkout de Wompi (el cliente elige PSE, tarjeta Visa/Mastercard, Nequi, etc.) */
+export function buildCheckoutUrl(o: {
+  reference: string;
+  total: number;
+  shipEmail: string;
+  shipName: string;
+  shipPhone: string;
+  shipDocument: string;
+  shipAddress: string;
+  shipCity: string;
+  shipDepartment: string;
+  shipCountry: string;
+}) {
+  const amountInCents = o.total * 100;
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  if (isDemoPayments()) return `/pago-demo?ref=${encodeURIComponent(o.reference)}`;
+  const [docType, ...docRest] = o.shipDocument.split(" ");
+  const params = new URLSearchParams({
+    "public-key": process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "",
+    currency: "COP",
+    "amount-in-cents": String(amountInCents),
+    reference: o.reference,
+    "signature:integrity": integritySignature(o.reference, amountInCents),
+    "redirect-url": `${site}/pedido/resultado`,
+    "customer-data:email": o.shipEmail,
+    "customer-data:full-name": o.shipName,
+    "customer-data:phone-number": o.shipPhone.replace(/\D/g, "").slice(-10),
+    "customer-data:legal-id": docRest.join("") || docType,
+    "customer-data:legal-id-type": docRest.length ? docType : "CC",
+    "shipping-address:address-line-1": o.shipAddress,
+    "shipping-address:city": o.shipCity,
+    "shipping-address:region": o.shipDepartment,
+    "shipping-address:country": countryCode(o.shipCountry),
+    "shipping-address:phone-number": o.shipPhone.replace(/\D/g, "").slice(-10),
+  });
+  return `${WOMPI_CHECKOUT_URL}?${params.toString()}`;
+}
+
+function countryCode(c: string) {
+  const map: Record<string, string> = { colombia: "CO", "estados unidos": "US", usa: "US", mexico: "MX", "méxico": "MX", españa: "ES", ecuador: "EC", peru: "PE", "perú": "PE", chile: "CL", argentina: "AR", venezuela: "VE", panama: "PA", "panamá": "PA" };
+  return map[c.trim().toLowerCase()] || (c.length === 2 ? c.toUpperCase() : "CO");
+}
+
+/**
+ * Verifica la firma de un evento de Wompi.
+ * checksum = SHA256(valores de signature.properties concatenados + timestamp + secretoEventos)
+ */
+export function verifyEventSignature(event: {
+  data: Record<string, unknown>;
+  signature: { properties: string[]; checksum: string };
+  timestamp: number;
+}) {
+  const values = event.signature.properties
+    .map((path) => path.split(".").reduce<unknown>((acc, k) => (acc as Record<string, unknown>)?.[k], event.data))
+    .join("");
+  const expected = sha256(`${values}${event.timestamp}${process.env.WOMPI_EVENTS_SECRET}`);
+  return expected.toUpperCase() === String(event.signature.checksum).toUpperCase();
+}
+
+export type WompiTransaction = {
+  id: string;
+  reference: string;
+  status: "APPROVED" | "DECLINED" | "VOIDED" | "ERROR" | "PENDING";
+  amount_in_cents: number;
+  currency: string;
+  payment_method_type?: string;
+};
+
+export async function fetchTransaction(id: string): Promise<WompiTransaction | null> {
+  try {
+    const res = await fetch(`${WOMPI_API}/transactions/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.data as WompiTransaction;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Aplica el resultado de una transacción al pedido. Es idempotente:
+ * puede llamarse desde el webhook y desde la página de retorno sin duplicar nada.
+ */
+export async function applyTransaction(tx: WompiTransaction) {
+  const order = await db.query.orders.findFirst({ where: eq(orders.reference, tx.reference) });
+  if (!order) return null;
+
+  // Seguridad: el monto pagado debe coincidir con el total del pedido
+  if (tx.status === "APPROVED" && (tx.amount_in_cents !== order.total * 100 || tx.currency !== "COP")) {
+    await db.update(orders).set({ paymentStatus: "AMOUNT_MISMATCH", wompiTransactionId: tx.id })
+      .where(eq(orders.id, order.id));
+    return order;
+  }
+
+  return db.transaction(async (trx) => {
+    const base = {
+      wompiTransactionId: tx.id,
+      paymentStatus: tx.status,
+      paymentMethod: tx.payment_method_type ?? order.paymentMethod,
+    };
+
+    if (tx.status === "APPROVED") {
+      // Solo pasa a PAID si aún estaba pendiente (o cancelado por un intento fallido previo)
+      const [updated] = await trx.update(orders)
+        .set({ ...base, status: sql`CASE WHEN ${orders.status} IN ('PENDING_PAYMENT','CANCELLED') THEN 'PAID'::order_status ELSE ${orders.status} END`, paidAt: order.paidAt ?? new Date(), stockDiscounted: true })
+        .where(eq(orders.id, order.id))
+        .returning();
+      // Descontar inventario una sola vez
+      if (!order.stockDiscounted) {
+        const items = await trx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+        for (const it of items) {
+          if (!it.productId) continue;
+          await trx.update(products)
+            .set({ stock: sql`GREATEST(${products.stock} - ${it.quantity}, 0)` })
+            .where(eq(products.id, it.productId));
+        }
+      }
+      return updated;
+    }
+
+    if (tx.status === "DECLINED" || tx.status === "VOIDED" || tx.status === "ERROR") {
+      const [updated] = await trx.update(orders)
+        .set({ ...base, status: "CANCELLED" })
+        .where(and(eq(orders.id, order.id), eq(orders.status, "PENDING_PAYMENT")))
+        .returning();
+      return updated ?? order;
+    }
+
+    const [updated] = await trx.update(orders).set(base).where(eq(orders.id, order.id)).returning();
+    return updated;
+  });
+}

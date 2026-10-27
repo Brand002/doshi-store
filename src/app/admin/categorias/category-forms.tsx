@@ -1,0 +1,54 @@
+"use client";
+import { useEffect, useRef } from "react";
+import { useFormState } from "react-dom";
+import { saveCategoryAction, deleteCategoryAction } from "@/app/actions/admin";
+import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
+import { ConfirmButton } from "../confirm-button";
+
+export function NewCategoryForm({ nextPosition }: { nextPosition: number }) {
+  const [state, action] = useFormState(saveCategoryAction, undefined);
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (state?.ok) ref.current?.reset(); }, [state]);
+  return (
+    <form ref={ref} action={action} className="card space-y-3 p-5">
+      <h2 className="font-black">Nueva categoría</h2>
+      <div className="grid grid-cols-[72px_1fr_96px_auto] items-end gap-3">
+        <div><label className="label">Emoji</label><input name="emoji" defaultValue="✨" className="input text-center" maxLength={4} /></div>
+        <div><label className="label">Nombre</label><input name="name" required className="input" placeholder="Ej: Peluches" /></div>
+        <div><label className="label">Posición</label><input name="position" type="number" defaultValue={nextPosition} className="input" /></div>
+        <SubmitButton className="btn-primary" pendingText="…">Crear</SubmitButton>
+      </div>
+      <FormMessage state={state} />
+    </form>
+  );
+}
+
+type C = { id: string; name: string; emoji: string | null; position: number; count: number };
+
+export function CategoryRow({ c }: { c: C }) {
+  const [state, action] = useFormState(saveCategoryAction, undefined);
+  return (
+    <div className="px-4 pt-3">
+      <div className="grid grid-cols-[64px_1fr_80px_auto] items-center gap-3">
+        <form id={`cat-${c.id}`} action={action} className="contents">
+          <input type="hidden" name="id" value={c.id} />
+          <input name="emoji" defaultValue={c.emoji ?? ""} className="input text-center" maxLength={4} />
+          <input name="name" defaultValue={c.name} required className="input" />
+          <input name="position" type="number" defaultValue={c.position} className="input" />
+        </form>
+        <div className="flex w-40 justify-end gap-2">
+          <SubmitInForm formId={`cat-${c.id}`} />
+          <form action={deleteCategoryAction}>
+            <input type="hidden" name="id" value={c.id} />
+            <ConfirmButton message={`¿Eliminar la categoría “${c.name}”? Sus ${c.count} producto(s) quedarán sin categoría.`} className="btn-danger px-3 py-1.5 text-xs">Eliminar</ConfirmButton>
+          </form>
+        </div>
+      </div>
+      <div className="mt-2"><FormMessage state={state} /></div>
+    </div>
+  );
+}
+
+function SubmitInForm({ formId }: { formId: string }) {
+  return <button type="submit" form={formId} className="btn-secondary px-3 py-1.5 text-xs">Guardar</button>;
+}

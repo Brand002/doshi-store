@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --font-sans: "Nunito"; }
+body { @apply bg-doshi-50/40 text-gray-900 antialiased; }
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-doshi-600 text-white shadow-sm hover:bg-doshi-700; }
+  .btn-secondary { @apply btn border border-doshi-200 bg-white text-doshi-800 hover:bg-doshi-50; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .btn-ghost { @apply btn text-doshi-800 hover:bg-doshi-100; }
+  .input { @apply w-full rounded-xl border border-doshi-200 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-doshi-500 focus:ring-4 focus:ring-doshi-100; }
+  .label { @apply mb-1 block text-sm font-semibold text-gray-700; }
+  .card { @apply rounded-2xl border border-doshi-100 bg-white shadow-sm; }
+  .badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold; }
+  .th { @apply px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500; }
+  .td { @apply px-4 py-3 text-sm; }
+}

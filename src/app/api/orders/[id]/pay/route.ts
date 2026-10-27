@@ -1,0 +1,21 @@
+// Reintentar el pago de un pedido pendiente/cancelado: genera una referencia nueva (Wompi exige referencias únicas).
+import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { db, orders } from "@/db";
+import { getCurrentUser } from "@/lib/auth";
+import { buildCheckoutUrl } from "@/lib/wompi";
+import { newReference } from "@/lib/orders";
+
+export async function POST(_: Request, { params }: { params: { id: string } }) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Debes iniciar sesión" }, { status: 401 });
+  const order = await db.query.orders.findFirst({ where: and(eq(orders.id, params.id), eq(orders.userId, user.id)) });
+  if (!order) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
+  if (order.status !== "PENDING_PAYMENT" && order.status !== "CANCELLED")
+    return NextResponse.json({ error: "Este pedido ya fue pagado" }, { status: 409 });
+
+  const [updated] = await db.update(orders)
+    .set({ reference: newReference(), status: "PENDING_PAYMENT", paymentStatus: null, wompiTransactionId: null })
+    .where(eq(orders.id, order.id)).returning();
+  return NextResponse.json({ checkoutUrl: buildCheckoutUrl(updated) });
+}

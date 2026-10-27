@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { and, asc, desc, eq, ilike, isNull, lte, or, type SQL } from "drizzle-orm";
+import { db, categories, products } from "@/db";
+import { formatCOP, productImage } from "@/lib/utils";
+import { ProductImage } from "@/components/product-image";
+import { PlusIcon, SearchIcon } from "@/components/icons";
+import { deleteProductAction, toggleProductAction } from "@/app/actions/admin";
+import { ConfirmButton } from "../confirm-button";
+
+type SP = { q?: string; categoria?: string; stock?: string; ok?: string };
+
+export default async function AdminProducts({ searchParams }: { searchParams: SP }) {
+  const where: (SQL | undefined)[] = [];
+  if (searchParams.q) where.push(or(ilike(products.name, `%${searchParams.q}%`), ilike(products.description, `%${searchParams.q}%`)));
+  if (searchParams.categoria === "sin") where.push(isNull(products.categoryId));
+  else if (searchParams.categoria) where.push(eq(products.categoryId, searchParams.categoria));
+  if (searchParams.stock === "bajo") where.push(lte(products.stock, 5));
+
+  const [rows, cats] = await Promise.all([
+    db.select({
+      id: products.id, name: products.name, slug: products.slug, price: products.price, stock: products.stock, active: products.active,
+      imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt, category: categories.name, emoji: categories.emoji,
+    }).from(products).leftJoin(categories, eq(products.categoryId, categories.id)).where(and(...where)).orderBy(desc(products.createdAt)),
+    db.select().from(categories).orderBy(asc(categories.position), asc(categories.name)),
+  ]);
+  const currentCat = cats.find((c) => c.id === searchParams.categoria);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-black text-doshi-950">Productos {currentCat && <span className="text-doshi-500">· {currentCat.emoji} {currentCat.name}</span>}</h1>
+          <p className="text-sm text-gray-500">{rows.length} resultado(s)</p>
+        </div>
+        <Link href="/admin/productos/nuevo" className="btn-primary"><PlusIcon className="h-4 w-4" /> Nuevo producto</Link>
+      </div>
+      {searchParams.ok && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">Producto guardado ✔</p>}
+
+      <form className="card flex flex-wrap gap-3 p-4">
+        <div className="relative min-w-[220px] flex-1">
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input name="q" defaultValue={searchParams.q} placeholder="Buscar producto…" className="input pl-9" />
+        </div>
+        <select name="categoria" defaultValue={searchParams.categoria ?? ""} className="input w-auto">
+          <option value="">Todas las categorías</option>
+          {cats.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
+          <option value="sin">Sin categoría</option>
+        </select>
+        <select name="stock" defaultValue={searchParams.stock ?? ""} className="input w-auto">
+          <option value="">Todo el stock</option><option value="bajo">Stock bajo (≤5)</option>
+        </select>
+        <button className="btn-secondary">Filtrar</button>
+      </form>
+
+      <div className="card overflow-x-auto">
+        <table className="w-full">
+          <thead className="bg-gray-50"><tr><th className="th">Producto</th><th className="th">Categoría</th><th className="th text-right">Precio</th><th className="th text-right">Stock</th><th className="th">Estado</th><th className="th text-right">Acciones</th></tr></thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.map((p) => (
+              <tr key={p.id} className="hover:bg-doshi-50/40">
+                <td className="td">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg"><ProductImage src={productImage(p)} alt={p.name} /></div>
+                    <Link href={`/admin/productos/${p.id}`} className="font-bold hover:text-doshi-700">{p.name}</Link>
+                  </div>
+                </td>
+                <td className="td text-gray-600">{p.category ? `${p.emoji} ${p.category}` : <span className="text-gray-400">Sin categoría</span>}</td>
+                <td className="td text-right font-bold">{formatCOP(p.price)}</td>
+                <td className={`td text-right font-bold ${p.stock <= 5 ? "text-amber-600" : ""}`}>{p.stock}</td>
+                <td className="td">
+                  <form action={toggleProductAction}><input type="hidden" name="id" value={p.id} />
+                    <button className={`badge ${p.active ? "bg-emerald-100 text-emerald-800" : "bg-gray-200 text-gray-600"}`} title="Clic para cambiar">{p.active ? "Visible" : "Oculto"}</button>
+                  </form>
+                </td>
+                <td className="td">
+                  <div className="flex justify-end gap-2">
+                    <Link href={`/admin/productos/${p.id}`} className="btn-secondary px-3 py-1.5 text-xs">Editar</Link>
+                    <form action={deleteProductAction}><input type="hidden" name="id" value={p.id} />
+                      <ConfirmButton message={`¿Eliminar “${p.name}”? Esta acción no se puede deshacer.`} className="btn-danger px-3 py-1.5 text-xs">Eliminar</ConfirmButton>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={6} className="td py-10 text-center text-gray-500">No hay productos con esos filtros.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
