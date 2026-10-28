@@ -45,6 +45,7 @@ export async function requireUser(next = "/") {
 
 export async function requireAdmin() {
   const u = await getCurrentUser();
-  if (!u || u.role !== "ADMIN") redirect("/login?next=/admin");
+  if (!u) redirect("/login?next=/admin");
+  if (u.role !== "ADMIN") redirect("/"); // rol leído de la base de datos: siempre actualizado
   return u;
 }
