@@ -15,6 +15,13 @@
       "when": 1793160889780,
       "tag": "0001_user_disabled",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793164376373,
+      "tag": "0002_owner_admin",
+      "breakpoints": true
     }
   ]
 }

@@ -30,9 +30,9 @@ const adminPass = process.env.ADMIN_PASSWORD || "Admin123*";
 const hash = await bcrypt.hash(adminPass, 10);
 
 await client.query(
-  `INSERT INTO users (id, name, email, password_hash, role)
-   VALUES ($1, 'Administrador', $2, $3, 'ADMIN')
-   ON CONFLICT (email) DO UPDATE SET role = 'ADMIN', password_hash = EXCLUDED.password_hash`,
+  `INSERT INTO users (id, name, email, password_hash, role, is_owner)
+   VALUES ($1, 'Administrador', $2, $3, 'ADMIN', true)
+   ON CONFLICT (email) DO UPDATE SET role = 'ADMIN', is_owner = true, password_hash = EXCLUDED.password_hash`,
   [randomUUID(), adminEmail, hash],
 );
 console.log(`✔ Admin listo: ${adminEmail}`);

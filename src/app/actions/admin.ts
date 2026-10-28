@@ -191,10 +191,12 @@ export async function deleteOrderAction(fd: FormData) {
 
 export async function setRoleAction(fd: FormData) {
   const me = await requireAdmin();
+  // Solo el admin principal puede dar o quitar el rol de administrador
+  if (!me.isOwner) return;
   const id = String(fd.get("id"));
   if (id === me.id) return; // no quitarse el admin a sí mismo
   const role = fd.get("role") === "ADMIN" ? "ADMIN" : "CUSTOMER";
-  await db.update(users).set({ role }).where(eq(users.id, id));
+  await db.update(users).set({ role }).where(and(eq(users.id, id), eq(users.isOwner, false)));
   revalidatePath("/admin/clientes");
 }
 
@@ -202,6 +204,9 @@ export async function toggleUserDisabledAction(fd: FormData) {
   const me = await requireAdmin();
   const id = String(fd.get("id"));
   if (id === me.id) return; // no inhabilitarse a sí mismo
+  const [target] = await db.select({ role: users.role, isOwner: users.isOwner }).from(users).where(eq(users.id, id));
+  if (!target || target.isOwner) return; // nadie puede inhabilitar al admin principal
+  if (target.role === "ADMIN" && !me.isOwner) return; // solo el principal puede inhabilitar a otros admins
   await db.update(users).set({ disabled: fd.get("disabled") === "true" }).where(eq(users.id, id));
   revalidatePath("/admin/clientes");
 }
