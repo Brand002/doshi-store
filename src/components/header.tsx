@@ -44,6 +44,12 @@ export async function Header() {
                 </>
               )}
             </nav>
+            <hr className="my-3 border-doshi-100" />
+            <p className="px-3 pb-1 text-xs font-black uppercase tracking-wider text-doshi-700">Ayuda</p>
+            <nav className="space-y-0.5">
+              <Link href="/ayuda#preguntas" className={drawerLink}>❓ Preguntas frecuentes</Link>
+              <Link href="/ayuda#asesor" className={drawerLink}>💬 Ayuda con un asesor</Link>
+            </nav>
           </Drawer>
         </div>
 
