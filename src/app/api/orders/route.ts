@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   for (const it of items) {
     const p = dbProducts.find((x) => x.id === it.productId);
     if (!p || !p.active) return NextResponse.json({ error: "Un producto de tu carrito ya no está disponible" }, { status: 409 });
-    if (p.stock < it.quantity) return NextResponse.json({ error: `Solo quedan ${p.stock} unidades de “${p.name}”` }, { status: 409 });
+    if (p.stock < it.quantity) return NextResponse.json({ error: p.stock <= 0 ? `“${p.name}” se agotó. Quítalo del carrito para continuar.` : `No hay suficientes unidades de “${p.name}”. Reduce la cantidad e intenta de nuevo.` }, { status: 409 });
     lines.push({ productId: p.id, name: p.name, price: p.price, quantity: it.quantity });
   }
 

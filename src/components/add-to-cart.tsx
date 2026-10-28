@@ -27,7 +27,7 @@ export function AddToCartButton({ product, compact = false }: { product: CardPro
     setTimeout(() => setAdded(false), 1400);
   };
 
-  if (product.stock <= 0) return <button disabled className="btn-secondary mt-3 w-full">Agotado</button>;
+  if (product.stock <= 0) return <button disabled className="btn-secondary mt-3 w-full">Sin stock</button>;
 
   return (
     <div className={`mt-3 flex gap-2 ${compact ? "" : "items-center"}`}>
@@ -39,7 +39,7 @@ export function AddToCartButton({ product, compact = false }: { product: CardPro
         </div>
       )}
       <button type="button" onClick={onAdd} disabled={left <= 0} className="btn-primary flex-1">
-        <CartIcon className="h-4 w-4" /> {added ? "¡Agregado!" : left <= 0 ? "Máximo en carrito" : "Agregar"}
+        <CartIcon className="h-4 w-4" /> {added ? "¡Agregado!" : left <= 0 ? "Límite alcanzado" : "Agregar"}
       </button>
     </div>
   );

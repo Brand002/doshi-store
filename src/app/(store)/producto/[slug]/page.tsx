@@ -23,14 +23,16 @@ export default async function ProductPage({ params }: { params: { slug: string }
         {" / "}<span className="text-gray-800">{p.name}</span>
       </nav>
       <div className="grid gap-8 md:grid-cols-2">
-        <div className="card aspect-square overflow-hidden"><ProductImage src={p.image} alt={p.name} emoji={p.emoji} /></div>
+        <div className="card aspect-square overflow-hidden"><ProductImage src={p.image} alt={p.name} emoji={p.emoji} soldOut={p.stock <= 0} /></div>
         <div className="flex flex-col">
           {p.category && <span className="text-sm font-bold uppercase tracking-wide text-doshi-500">{p.emoji} {p.category}</span>}
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>
           <p className="mt-4 text-3xl font-black text-doshi-700">{formatCOP(p.price)}</p>
-          <p className="mt-1 text-sm text-gray-500">{p.stock > 0 ? `${p.stock} disponibles` : "Agotado"}</p>
-          <p className="mt-6 whitespace-pre-line leading-relaxed text-gray-700">{p.description}</p>
           <div className="mt-6 max-w-sm"><AddToCartButton product={p} /></div>
+          <section className="mt-8 border-t border-doshi-100 pt-6">
+            <h2 className="text-lg font-black text-doshi-900">Descripción</h2>
+            <p className="mt-2 whitespace-pre-line leading-relaxed text-gray-700">{p.description || "Este producto aún no tiene descripción."}</p>
+          </section>
           <ul className="mt-8 space-y-2 text-sm text-gray-600">
             <li>🔒 Pago seguro con Wompi: PSE, Visa, Mastercard y Nequi</li>
             <li>🚚 Envíos a toda Colombia</li>

@@ -16,6 +16,12 @@ export async function getCategoriesWithCount(onlyActive = true) {
     .orderBy(asc(categories.position), asc(categories.name));
 }
 
+/**
+ * El cliente nunca recibe la cantidad real de inventario: solo "hay" (99 = tope por producto) o "no hay" (0).
+ * El stock real se valida en el servidor al crear el pedido.
+ */
+const publicStock = (n: number) => (n > 0 ? 99 : 0);
+
 const productColumns = {
   id: products.id, slug: products.slug, name: products.name, price: products.price, stock: products.stock,
   imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt, active: products.active,
@@ -40,12 +46,12 @@ export async function searchProducts(opts: { q?: string; category?: string; sort
   const rows = await db.select(productColumns).from(products)
     .leftJoin(categories, eq(products.categoryId, categories.id))
     .where(and(...where)).orderBy(order);
-  return rows.map((r) => ({ ...r, image: productImage(r) }));
+  return rows.map((r) => ({ ...r, image: productImage(r), stock: publicStock(r.stock) }));
 }
 
 export async function getProductBySlug(slug: string) {
   const [r] = await db.select(productColumns).from(products)
     .leftJoin(categories, eq(products.categoryId, categories.id))
     .where(and(eq(products.slug, slug), eq(products.active, true)));
-  return r ? { ...r, image: productImage(r) } : null;
+  return r ? { ...r, image: productImage(r), stock: publicStock(r.stock) } : null;
 }
