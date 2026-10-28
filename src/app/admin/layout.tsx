@@ -42,9 +42,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </Suspense>
         <Link href="/admin" className="rounded-xl bg-white px-2 py-1"><Logo /></Link>
         {toPrepare > 0 && <Link href="/admin/pedidos?estado=PAID" className="ml-auto rounded-full bg-pink-500 px-2.5 py-0.5 text-xs font-black text-white">{toPrepare} por alistar</Link>}
-        <form action={logoutAction} className={toPrepare > 0 ? "" : "ml-auto"}>
-          <button className="rounded-lg px-2 py-1.5 text-xs font-bold text-red-300 hover:bg-doshi-900" aria-label="Cerrar sesión">Salir</button>
-        </form>
       </header>
 
       {/* Menú lateral fijo en computador */}
