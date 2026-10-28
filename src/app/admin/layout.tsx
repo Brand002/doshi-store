@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getCategoriesWithCount } from "@/lib/queries";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
+import { Drawer } from "@/components/drawer";
 import { AdminNav } from "./admin-nav";
 
 export const dynamic = "force-dynamic";
@@ -17,18 +18,43 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     db.select({ toPrepare: count() }).from(orders).where(eq(orders.status, "PAID")),
     getCategoriesWithCount(false),
   ]);
+  const navCats = cats.map((c) => ({ id: c.id, name: c.name, emoji: c.emoji, count: c.count }));
+
+  const footer = (
+    <div className="mt-4 space-y-1 border-t border-doshi-900 pt-3">
+      <p className="px-3 pb-1 text-xs text-doshi-300">Sesión: {admin.name}</p>
+      <Link href="/" className="block rounded-lg px-3 py-2 text-sm text-doshi-200 hover:bg-doshi-900">↗ Ver tienda</Link>
+      <form action={logoutAction}>
+        <button className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-300 hover:bg-doshi-900">🚪 Cerrar sesión</button>
+      </form>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50 md:flex">
-      <aside className="border-b border-doshi-900 bg-doshi-950 text-doshi-100 md:fixed md:inset-y-0 md:w-64 md:overflow-y-auto md:border-b-0">
-        <div className="flex items-center justify-between p-4 md:block">
+      {/* Barra superior en celular: menú de 3 rayas + logo + cerrar sesión */}
+      <header className="sticky top-0 z-30 flex items-center gap-2 bg-doshi-950 px-3 py-2 md:hidden">
+        <Suspense>
+          <Drawer dark title={<span className="block rounded-xl bg-white px-3 py-1.5"><Logo /></span>}>
+            <AdminNav toPrepare={toPrepare} categories={navCats} />
+            {footer}
+          </Drawer>
+        </Suspense>
+        <Link href="/admin" className="rounded-xl bg-white px-2 py-1"><Logo /></Link>
+        {toPrepare > 0 && <Link href="/admin/pedidos?estado=PAID" className="ml-auto rounded-full bg-pink-500 px-2.5 py-0.5 text-xs font-black text-white">{toPrepare} por alistar</Link>}
+        <form action={logoutAction} className={toPrepare > 0 ? "" : "ml-auto"}>
+          <button className="rounded-lg px-2 py-1.5 text-xs font-bold text-red-300 hover:bg-doshi-900" aria-label="Cerrar sesión">Salir</button>
+        </form>
+      </header>
+
+      {/* Menú lateral fijo en computador */}
+      <aside className="hidden bg-doshi-950 text-doshi-100 md:fixed md:inset-y-0 md:block md:w-64 md:overflow-y-auto">
+        <div className="p-4">
           <Link href="/admin" className="block rounded-xl bg-white px-3 py-2"><Logo /></Link>
-          <p className="hidden px-1 pt-3 text-xs text-doshi-300 md:block">Sesión: {admin.name}</p>
         </div>
-        <Suspense><AdminNav toPrepare={toPrepare} categories={cats.map((c) => ({ id: c.id, name: c.name, emoji: c.emoji, count: c.count }))} /></Suspense>
-        <div className="hidden space-y-1 p-3 md:block">
-          <Link href="/" className="block rounded-lg px-3 py-2 text-sm text-doshi-200 hover:bg-doshi-900">↗ Ver tienda</Link>
-          <form action={logoutAction}><button className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-doshi-900">Cerrar sesión</button></form>
+        <div className="px-3 pb-4">
+          <Suspense><AdminNav toPrepare={toPrepare} categories={navCats} /></Suspense>
+          {footer}
         </div>
       </aside>
       <main className="flex-1 p-4 md:ml-64 md:p-8">{children}</main>

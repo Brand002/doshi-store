@@ -5,7 +5,7 @@ import { loginAction } from "@/app/actions/auth";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { DoshiMark } from "@/components/logo";
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, compra = false }: { next: string; compra?: boolean }) {
   const [state, action] = useFormState(loginAction, undefined);
   return (
     <div className="mx-auto max-w-md">
@@ -15,6 +15,7 @@ export function LoginForm({ next }: { next: string }) {
           <h1 className="text-2xl font-black text-doshi-950">¡Hola de nuevo!</h1>
           <p className="text-sm text-gray-500">Ingresa para comprar y ver tus pedidos</p>
         </div>
+        {compra && <p className="rounded-xl bg-doshi-50 px-3 py-2 text-center text-sm font-semibold text-doshi-800">🛒 Para agregar productos y comprar, primero inicia sesión o crea tu cuenta.</p>}
         <input type="hidden" name="next" value={next} />
         <div><label className="label">Correo</label><input name="email" type="email" required className="input" autoComplete="email" /></div>
         <div><label className="label">Contraseña</label><input name="password" type="password" required className="input" autoComplete="current-password" /></div>

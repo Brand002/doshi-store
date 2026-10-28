@@ -6,6 +6,7 @@ import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { OrderTimeline } from "@/components/order-timeline";
 import { OrderUpdateForm, PrintButton } from "./order-form";
+import { OrderMenu } from "../order-menu";
 
 export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
   const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, user: { columns: { email: true, name: true } } } });
@@ -16,7 +17,10 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href="/admin/pedidos" className="text-sm font-semibold text-doshi-700">← Pedidos</Link>
-        <PrintButton />
+        <div className="flex items-center gap-2">
+          <PrintButton />
+          <OrderMenu id={o.id} reference={o.reference} status={o.status} showDetail={false} redirectOnDelete />
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-black text-doshi-950">{o.reference}</h1>

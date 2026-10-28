@@ -5,6 +5,7 @@ import { formatCOP, formatDate, STATUS_LABEL } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { SearchIcon } from "@/components/icons";
 import { quickStatusAction } from "@/app/actions/admin";
+import { OrderMenu } from "./order-menu";
 
 const NEXT: Partial<Record<OrderStatus, [OrderStatus, string]>> = {
   PAID: ["PREPARING", "Empezar a alistar"],
@@ -12,7 +13,7 @@ const NEXT: Partial<Record<OrderStatus, [OrderStatus, string]>> = {
   SHIPPED: ["DELIVERED", "Marcar entregado"],
 };
 
-export default async function AdminOrders({ searchParams }: { searchParams: { estado?: string; q?: string } }) {
+export default async function AdminOrders({ searchParams }: { searchParams: { estado?: string; q?: string; eliminado?: string } }) {
   const estado = orderStatusEnum.enumValues.includes(searchParams.estado as OrderStatus) ? (searchParams.estado as OrderStatus) : undefined;
   const where: (SQL | undefined)[] = [estado ? eq(orders.status, estado) : undefined];
   if (searchParams.q) {
@@ -29,6 +30,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: { es
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-black text-doshi-950">Pedidos</h1>
+      {searchParams.eliminado && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">Pedido eliminado ✔</p>}
       <div className="flex flex-wrap gap-2">
         {tabs.map(([s, l]) => (
           <Link key={s} href={s ? `/admin/pedidos?estado=${s}` : "/admin/pedidos"}
@@ -45,9 +47,43 @@ export default async function AdminOrders({ searchParams }: { searchParams: { es
         </div>
         <button className="btn-secondary">Buscar</button>
       </form>
-      <div className="card overflow-x-auto">
+      {/* Celular: tarjetas */}
+      <div className="space-y-3 md:hidden">
+        {rows.map((o) => {
+          const next = NEXT[o.status];
+          return (
+            <div key={o.id} className="card space-y-2 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <Link href={`/admin/pedidos/${o.id}`} className="font-bold text-doshi-700">{o.reference}</Link>
+                  <p className="text-xs text-gray-500">{formatDate(o.createdAt)}</p>
+                </div>
+                <span className="font-black">{formatCOP(o.total)}</span>
+              </div>
+              <p className="text-sm">{o.shipName} · <span className="text-gray-500">{o.shipCity}</span></p>
+              <div className="text-xs text-gray-600">{o.items.map((i) => <div key={i.id}>{i.quantity} × {i.name}</div>)}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={o.status} />
+                {o.wompiTransactionId?.startsWith("DEMO-") && <span className="badge bg-amber-100 text-amber-800">Pago de prueba</span>}
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                {next && (
+                  <form action={quickStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value={next[0]} />
+                    <button className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs">{next[1]}</button>
+                  </form>
+                )}
+                <OrderMenu id={o.id} reference={o.reference} status={o.status} />
+              </div>
+            </div>
+          );
+        })}
+        {rows.length === 0 && <p className="card p-8 text-center text-gray-500">No hay pedidos.</p>}
+      </div>
+
+      {/* Computador: tabla */}
+      <div className="card hidden overflow-x-auto md:block">
         <table className="w-full">
-          <thead className="bg-gray-50"><tr><th className="th">Pedido</th><th className="th">Cliente / destino</th><th className="th">Productos</th><th className="th">Estado</th><th className="th text-right">Total</th><th className="th text-right">Acción</th></tr></thead>
+          <thead className="bg-gray-50"><tr><th className="th">Pedido</th><th className="th">Cliente / destino</th><th className="th">Productos</th><th className="th">Estado</th><th className="th text-right">Total</th><th className="th text-right">Acciones</th></tr></thead>
           <tbody className="divide-y divide-gray-100">
             {rows.map((o) => {
               const next = NEXT[o.status];
@@ -59,12 +95,15 @@ export default async function AdminOrders({ searchParams }: { searchParams: { es
                   <td className="td"><StatusBadge status={o.status} />{o.paymentMethod && <div className="mt-1 text-xs text-gray-500">{o.paymentMethod}</div>}
                     {o.wompiTransactionId?.startsWith("DEMO-") && <span className="badge mt-1 bg-amber-100 text-amber-800">Pago de prueba</span>}</td>
                   <td className="td text-right font-bold">{formatCOP(o.total)}</td>
-                  <td className="td text-right">
-                    {next ? (
-                      <form action={quickStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value={next[0]} />
-                        <button className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs">{next[1]}</button>
-                      </form>
-                    ) : <Link href={`/admin/pedidos/${o.id}`} className="btn-secondary px-3 py-1.5 text-xs">Ver</Link>}
+                  <td className="td">
+                    <div className="flex items-center justify-end gap-2">
+                      {next && (
+                        <form action={quickStatusAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value={next[0]} />
+                          <button className="btn-primary whitespace-nowrap px-3 py-1.5 text-xs">{next[1]}</button>
+                        </form>
+                      )}
+                      <OrderMenu id={o.id} reference={o.reference} status={o.status} />
+                    </div>
                   </td>
                 </tr>
               );

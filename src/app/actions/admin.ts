@@ -3,7 +3,8 @@ import { z } from "zod";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { db, categories, products, orders, users, orderStatusEnum } from "@/db";
+import { db, categories, products, orders, orderItems, users, orderStatusEnum, type OrderStatus } from "@/db";
+import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
 
@@ -115,17 +116,50 @@ export async function deleteCategoryAction(fd: FormData) {
 
 /* ───────────── Pedidos ───────────── */
 
+type Trx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Suma (sign=1) o resta (sign=-1) al inventario las unidades de un pedido. */
+async function adjustStock(trx: Trx, orderId: string, sign: 1 | -1) {
+  const items = await trx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  for (const it of items) {
+    if (!it.productId) continue;
+    await trx.update(products)
+      .set({ stock: sql`GREATEST(${products.stock} + ${sign * it.quantity}, 0)` })
+      .where(eq(products.id, it.productId));
+  }
+}
+
+/**
+ * Cambia el estado de un pedido manteniendo el inventario coherente:
+ *  - Al CANCELAR un pedido que ya había descontado stock, las unidades vuelven al inventario.
+ *  - Si un pedido cancelado y pagado se reactiva, se vuelve a descontar.
+ */
+async function changeStatus(id: string, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}) {
+  await db.transaction(async (trx) => {
+    const [o] = await trx.select().from(orders).where(eq(orders.id, id));
+    if (!o) return;
+    let stockDiscounted = o.stockDiscounted;
+    if (status === "CANCELLED" && o.stockDiscounted) {
+      await adjustStock(trx, id, 1);
+      stockDiscounted = false;
+    } else if (status !== "CANCELLED" && status !== "PENDING_PAYMENT" && !o.stockDiscounted && o.paymentStatus === "APPROVED") {
+      await adjustStock(trx, id, -1);
+      stockDiscounted = true;
+    }
+    await trx.update(orders).set({ ...extra, status, stockDiscounted }).where(eq(orders.id, id));
+  });
+}
+
 export async function updateOrderAction(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin();
   const id = String(fd.get("id"));
   const status = z.enum(orderStatusEnum.enumValues).safeParse(fd.get("status"));
   if (!status.success) return { error: "Estado inválido" };
-  await db.update(orders).set({
-    status: status.data,
+  await changeStatus(id, status.data, {
     carrier: String(fd.get("carrier") || "") || null,
     trackingNumber: String(fd.get("trackingNumber") || "") || null,
     adminNotes: String(fd.get("adminNotes") || "") || null,
-  }).where(eq(orders.id, id));
+  });
   revalidatePath("/admin", "layout");
   return { ok: "Pedido actualizado ✔" };
 }
@@ -133,8 +167,24 @@ export async function updateOrderAction(_: FormState, fd: FormData): Promise<For
 export async function quickStatusAction(fd: FormData) {
   await requireAdmin();
   const status = z.enum(orderStatusEnum.enumValues).parse(fd.get("status"));
-  await db.update(orders).set({ status }).where(eq(orders.id, String(fd.get("id"))));
+  await changeStatus(String(fd.get("id")), status);
   revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+}
+
+export async function deleteOrderAction(fd: FormData) {
+  await requireAdmin();
+  const id = String(fd.get("id"));
+  await db.transaction(async (trx) => {
+    const [o] = await trx.select().from(orders).where(eq(orders.id, id));
+    if (!o) return;
+    // Si el pedido no se había despachado, sus unidades vuelven al inventario
+    if (o.stockDiscounted && o.status !== "SHIPPED" && o.status !== "DELIVERED") await adjustStock(trx, id, 1);
+    await trx.delete(orders).where(eq(orders.id, id)); // los productos del pedido se borran en cascada
+  });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
+  if (fd.get("redirect")) redirect("/admin/pedidos?eliminado=1");
 }
 
 /* ───────────── Clientes ───────────── */
