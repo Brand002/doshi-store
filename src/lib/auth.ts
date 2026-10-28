@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -20,17 +21,20 @@ export function destroySession() {
   cookies().delete(SESSION_COOKIE);
 }
 
-export async function getSession() {
-  return verifySession(cookies().get(SESSION_COOKIE)?.value);
-}
-
-export async function getCurrentUser() {
-  const s = await getSession();
+/** Usuario de la sesión, leído de la base de datos (una vez por petición). Null si no existe o está inhabilitado. */
+export const getCurrentUser = cache(async () => {
+  const s = await verifySession(cookies().get(SESSION_COOKIE)?.value);
   if (!s) return null;
   const u = await db.query.users.findFirst({ where: eq(users.id, s.sub) });
-  if (!u) return null;
+  if (!u || u.disabled) return null;
   const { passwordHash: _ph, ...safe } = u;
   return safe;
+});
+
+/** Sesión activa: si el admin inhabilita la cuenta, la sesión deja de valer de inmediato. */
+export async function getSession(): Promise<SessionPayload | null> {
+  const u = await getCurrentUser();
+  return u ? { sub: u.id, role: u.role, name: u.name } : null;
 }
 
 export async function requireUser(next = "/") {

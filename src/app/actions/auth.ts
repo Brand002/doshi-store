@@ -52,6 +52,7 @@ export async function loginAction(_: FormState, fd: FormData): Promise<FormState
   const password = String(fd.get("password") || "");
   const u = await db.query.users.findFirst({ where: eq(users.email, email) });
   if (!u || !(await bcrypt.compare(password, u.passwordHash))) return { error: "Correo o contraseña incorrectos" };
+  if (u.disabled) return { error: "Tu cuenta está inhabilitada. Escríbenos si crees que es un error." };
   await createSession({ sub: u.id, role: u.role, name: u.name });
   let next = safeNext(fd.get("next"));
   if (next === "/" && u.role === "ADMIN") next = "/admin";

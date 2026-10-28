@@ -2,14 +2,15 @@ import { count, desc, eq, ilike, or, sum, inArray, and } from "drizzle-orm";
 import { db, orders, users } from "@/db";
 import { formatCOP, formatDate } from "@/lib/utils";
 import { getCurrentUser } from "@/lib/auth";
-import { setRoleAction } from "@/app/actions/admin";
+import { setRoleAction, toggleUserDisabledAction } from "@/app/actions/admin";
+import { ConfirmButton } from "../confirm-button";
 import { SearchIcon } from "@/components/icons";
 
 export default async function AdminCustomers({ searchParams }: { searchParams: { q?: string } }) {
   const me = await getCurrentUser();
   const t = searchParams.q ? `%${searchParams.q}%` : null;
   const rows = await db.select({
-    id: users.id, name: users.name, email: users.email, phone: users.phone, city: users.city, role: users.role, createdAt: users.createdAt,
+    id: users.id, name: users.name, email: users.email, phone: users.phone, city: users.city, role: users.role, disabled: users.disabled, createdAt: users.createdAt,
     orders: count(orders.id), spent: sum(orders.total),
   }).from(users)
     .leftJoin(orders, and(eq(orders.userId, users.id), inArray(orders.status, ["PAID", "PREPARING", "SHIPPED", "DELIVERED"])))
@@ -26,11 +27,11 @@ export default async function AdminCustomers({ searchParams }: { searchParams: {
       </form>
       <div className="card overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-gray-50"><tr><th className="th">Cliente</th><th className="th">Contacto</th><th className="th">Registro</th><th className="th text-right">Pedidos pagados</th><th className="th text-right">Total comprado</th><th className="th">Rol</th></tr></thead>
+          <thead className="bg-gray-50"><tr><th className="th">Cliente</th><th className="th">Contacto</th><th className="th">Registro</th><th className="th text-right">Pedidos pagados</th><th className="th text-right">Total comprado</th><th className="th">Rol</th><th className="th">Cuenta</th></tr></thead>
           <tbody className="divide-y divide-gray-100">
             {rows.map((u) => (
-              <tr key={u.id}>
-                <td className="td font-bold">{u.name}</td>
+              <tr key={u.id} className={u.disabled ? "bg-gray-50 text-gray-400" : ""}>
+                <td className="td font-bold">{u.name}{u.id === me?.id && <span className="ml-1 text-xs font-normal text-doshi-600">(tú)</span>}</td>
                 <td className="td">{u.email}<div className="text-xs text-gray-500">{u.phone} {u.city && `· ${u.city}`}</div></td>
                 <td className="td text-gray-500">{formatDate(u.createdAt)}</td>
                 <td className="td text-right">{u.orders}</td>
@@ -43,6 +44,22 @@ export default async function AdminCustomers({ searchParams }: { searchParams: {
                     </select>
                     {u.id !== me?.id && <button className="btn-ghost px-2 py-1 text-xs">Guardar</button>}
                   </form>
+                </td>
+                <td className="td">
+                  <div className="flex items-center gap-2">
+                    <span className={`badge ${u.disabled ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"}`}>{u.disabled ? "Inhabilitada" : "Activa"}</span>
+                    {u.id !== me?.id && (
+                      <form action={toggleUserDisabledAction}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <input type="hidden" name="disabled" value={u.disabled ? "false" : "true"} />
+                        {u.disabled ? (
+                          <button className="btn-secondary whitespace-nowrap px-3 py-1 text-xs">Habilitar</button>
+                        ) : (
+                          <ConfirmButton message={`¿Inhabilitar la cuenta de ${u.name}? No podrá iniciar sesión ni comprar hasta que la habilites de nuevo. Sus pedidos se conservan.`} className="btn-danger whitespace-nowrap px-3 py-1 text-xs">Inhabilitar</ConfirmButton>
+                        )}
+                      </form>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

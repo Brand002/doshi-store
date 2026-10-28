@@ -30,6 +30,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: roleEnum("role").notNull().default("CUSTOMER"),
+  disabled: boolean("disabled").notNull().default(false), // cuenta inhabilitada por el admin
   phone: text("phone"),
   documentType: text("document_type"),
   documentNumber: text("document_number"),

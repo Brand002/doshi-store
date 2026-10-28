@@ -3,7 +3,7 @@ const fs = require("fs"), bcrypt = require("bcryptjs"), { randomUUID } = require
 const q = (v) => (typeof v === "number" ? v : `'${String(v).replace(/'/g, "''")}'`);
 const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 let out = "-- Doshi Store: tablas + seguridad + datos iniciales. Ejecutar UNA vez en Supabase > SQL Editor.\n";
-out += fs.readFileSync("drizzle/0000_init.sql", "utf8").replace(/--> statement-breakpoint\n?/g, "") + "\n";
+for (const f of fs.readdirSync("drizzle").filter((f) => f.endsWith(".sql")).sort()) out += fs.readFileSync(`drizzle/${f}`, "utf8").replace(/--> statement-breakpoint\n?/g, "\n") + "\n";
 for (const t of ["users", "categories", "products", "orders", "order_items"]) out += `ALTER TABLE "${t}" ENABLE ROW LEVEL SECURITY;\n`;
 out += `\nINSERT INTO users (id,name,email,password_hash,role) VALUES (${q(randomUUID())},'Administrador','admin@doshi.co',${q(bcrypt.hashSync("Admin123*", 10))},'ADMIN') ON CONFLICT (email) DO NOTHING;\n`;
 const cats = [["Mugs","mugs","☕"],["Camisetas","camisetas","👕"],["Pines","pines","📌"],["Botones","botones","🔘"],["Llaveros","llaveros","🔑"],["Stickers","stickers","🌟"],["Posters","posters","🖼️"],["Postales","postales","💌"]];

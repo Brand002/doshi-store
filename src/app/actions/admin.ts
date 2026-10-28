@@ -197,3 +197,11 @@ export async function setRoleAction(fd: FormData) {
   await db.update(users).set({ role }).where(eq(users.id, id));
   revalidatePath("/admin/clientes");
 }
+
+export async function toggleUserDisabledAction(fd: FormData) {
+  const me = await requireAdmin();
+  const id = String(fd.get("id"));
+  if (id === me.id) return; // no inhabilitarse a sí mismo
+  await db.update(users).set({ disabled: fd.get("disabled") === "true" }).where(eq(users.id, id));
+  revalidatePath("/admin/clientes");
+}
