@@ -25,6 +25,21 @@ if (!url.startsWith("pglite:")) {
   console.log("✔ RLS activado (tablas protegidas de la API pública de Supabase)");
 }
 
+// Trigger que marca cuándo un producto agotado vuelve a tener stock (para el carrusel de novedades)
+await client.query(`CREATE OR REPLACE FUNCTION public.products_track_restock() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $fn$
+BEGIN
+  IF NEW.stock > 0 AND COALESCE(OLD.stock, 0) <= 0 THEN
+    NEW.restocked_at := now();
+  END IF;
+  RETURN NEW;
+END
+$fn$`);
+await client.query(`DROP TRIGGER IF EXISTS products_restock ON public.products`);
+await client.query(`CREATE TRIGGER products_restock BEFORE UPDATE OF stock ON public.products
+FOR EACH ROW EXECUTE FUNCTION public.products_track_restock()`);
+console.log("✔ Trigger de reposición de stock listo");
+
 const adminEmail = (process.env.ADMIN_EMAIL || "admin@doshi.co").toLowerCase();
 const adminPass = process.env.ADMIN_PASSWORD || "Admin123*";
 const hash = await bcrypt.hash(adminPass, 10);

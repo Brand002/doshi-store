@@ -67,6 +67,8 @@ export const products = pgTable(
     imageData: bytea("image_data"),
     imageMime: text("image_mime"),
     categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
+    // Se llena SOLO (trigger en la base de datos) cuando el stock pasa de 0 a más de 0
+    restockedAt: timestamp("restocked_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

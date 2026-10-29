@@ -55,3 +55,31 @@ export async function getProductBySlug(slug: string) {
     .where(and(eq(products.slug, slug), eq(products.active, true)));
   return r ? { ...r, image: productImage(r), stock: publicStock(r.stock) } : null;
 }
+
+/**
+ * Novedades para el carrusel del inicio (automático):
+ *  - "NEW": productos creados en los últimos N días.
+ *  - "RESTOCK": productos que estaban agotados y volvieron a tener inventario en los últimos N días
+ *    (la fecha la pone un trigger de la base de datos, sin intervención del admin).
+ * Solo productos visibles y con stock. Ordenados por el evento más reciente.
+ */
+export async function getNovedades(limit = 10) {
+  const days = Number(process.env.NOVEDADES_DIAS ?? 15);
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const rows = await db.select({ ...productColumns, restockedAt: products.restockedAt, createdAt: products.createdAt })
+    .from(products)
+    .leftJoin(categories, eq(products.categoryId, categories.id))
+    .where(and(
+      eq(products.active, true),
+      sql`${products.stock} > 0`,
+      or(sql`${products.createdAt} >= ${since}`, sql`${products.restockedAt} >= ${since}`),
+    ))
+    .orderBy(desc(sql`GREATEST(${products.createdAt}, COALESCE(${products.restockedAt}, ${products.createdAt}))`))
+    .limit(limit);
+
+  return rows.map((r) => {
+    // Si se repuso después de creado (y dentro de la ventana), se anuncia como "volvió"
+    const restock = !!r.restockedAt && r.restockedAt >= since && r.restockedAt.getTime() - r.createdAt.getTime() > 60_000;
+    return { ...r, image: productImage(r), stock: publicStock(r.stock), kind: restock ? ("RESTOCK" as const) : ("NEW" as const) };
+  });
+}

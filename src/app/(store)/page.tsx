@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { ProductCard } from "@/components/product-card";
 import { DoshiMark } from "@/components/logo";
-import { getCategoriesWithCount, searchProducts } from "@/lib/queries";
+import { getCategoriesWithCount, getNovedades, searchProducts } from "@/lib/queries";
+import { NovedadesCarousel } from "@/components/novedades-carousel";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +11,11 @@ type SP = { q?: string; categoria?: string; orden?: string };
 
 export default async function Home({ searchParams }: { searchParams: SP }) {
   const q = searchParams.q?.trim() || undefined;
-  const [cats, items] = await Promise.all([
+  const showHome = !q && !searchParams.categoria;
+  const [cats, items, novedades] = await Promise.all([
     getCategoriesWithCount(),
     searchProducts({ q, category: searchParams.categoria, sort: searchParams.orden }),
+    showHome ? getNovedades() : Promise.resolve([]),
   ]);
   const current = cats.find((c) => c.slug === searchParams.categoria);
   const title = q ? `Resultados para “${q}”` : current ? `${current.emoji} ${current.name}` : "Todos los productos";
@@ -39,6 +42,8 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
           </div>
         </section>
       )}
+
+      {showHome && <NovedadesCarousel items={novedades} />}
 
       <div className="flex flex-col gap-6 md:flex-row">
         <CategorySidebar categories={cats} active={searchParams.categoria} q={q} />

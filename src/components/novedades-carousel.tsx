@@ -1,0 +1,110 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ProductImage } from "./product-image";
+import { formatCOP } from "@/lib/utils";
+
+type Item = { id: string; slug: string; name: string; price: number; image: string | null; emoji: string | null; category: string | null; kind: "NEW" | "RESTOCK" };
+
+/** Carrusel automático de novedades: avanza solo, se pausa al pasar el mouse o tocarlo, y se puede deslizar. */
+export function NovedadesCarousel({ items }: { items: Item[] }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const goTo = useCallback((i: number) => {
+    const el = track.current;
+    if (!el) return;
+    const n = items.length;
+    const next = ((i % n) + n) % n;
+    const slide = el.children[next] as HTMLElement | undefined;
+    if (slide) el.scrollTo({ left: slide.offsetLeft - el.offsetLeft, behavior: "smooth" });
+    setIndex(next);
+  }, [items.length]);
+
+  // Avance automático cada 4.5 s
+  useEffect(() => {
+    if (paused || items.length < 2) return;
+    const t = setInterval(() => {
+      const el = track.current;
+      // si ya se ve el final, vuelve al inicio
+      if (el && el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) goTo(0);
+      else goTo(index + 1);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [paused, index, goTo, items.length]);
+
+  // Sincroniza los puntos cuando el usuario desliza con el dedo
+  const onScroll = () => {
+    const el = track.current;
+    if (!el) return;
+    const children = Array.from(el.children) as HTMLElement[];
+    let best = 0, bestDist = Infinity;
+    children.forEach((c, i) => {
+      const d = Math.abs(c.offsetLeft - el.offsetLeft - el.scrollLeft);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    setIndex(best);
+  };
+
+  if (items.length === 0) return null;
+
+  return (
+    <section
+      aria-label="Novedades"
+      className="mb-8"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setTimeout(() => setPaused(false), 4000)}
+    >
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-black text-doshi-950">✨ Novedades</h2>
+          <p className="text-sm text-gray-500">Lo nuevo y lo que volvió a estar disponible</p>
+        </div>
+        {items.length > 1 && (
+          <div className="flex gap-2">
+            <button type="button" aria-label="Anterior" onClick={() => goTo(index - 1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-doshi-200 bg-white text-lg font-bold text-doshi-800 hover:bg-doshi-50">‹</button>
+            <button type="button" aria-label="Siguiente" onClick={() => goTo(index + 1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-doshi-200 bg-white text-lg font-bold text-doshi-800 hover:bg-doshi-50">›</button>
+          </div>
+        )}
+      </div>
+
+      <div
+        ref={track}
+        onScroll={onScroll}
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {items.map((p) => (
+          <Link
+            key={p.id}
+            href={`/producto/${p.slug}`}
+            className="card group relative flex w-[78%] shrink-0 snap-start overflow-hidden sm:w-[48%] lg:w-[32%]"
+          >
+            <div className="h-36 w-36 shrink-0 overflow-hidden sm:h-40 sm:w-40">
+              <ProductImage src={p.image} alt={p.name} emoji={p.emoji} className="transition duration-300 group-hover:scale-105" />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
+              <span className={`badge w-fit ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>
+                {p.kind === "NEW" ? "🆕 Nuevo" : "🔄 ¡Volvió!"}
+              </span>
+              {p.category && <span className="text-xs font-bold uppercase tracking-wide text-doshi-500">{p.category}</span>}
+              <span className="line-clamp-2 font-bold leading-snug group-hover:text-doshi-700">{p.name}</span>
+              <span className="text-lg font-black text-doshi-900">{formatCOP(p.price)}</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {items.length > 1 && (
+        <div className="mt-2 flex justify-center gap-1.5">
+          {items.map((p, i) => (
+            <button key={p.id} type="button" aria-label={`Ir a ${p.name}`} onClick={() => goTo(i)}
+              className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-doshi-600" : "w-2 bg-doshi-200"}`} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
