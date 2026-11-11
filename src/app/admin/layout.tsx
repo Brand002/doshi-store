@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {footer}
         </div>
       </aside>
-      <main className="flex-1 p-4 md:ml-64 md:p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-4 md:ml-64 md:p-8">{children}</main>
     </div>
   );
 }

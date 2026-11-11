@@ -7,6 +7,7 @@ import { db, categories, products, orders, orderItems, users, orderStatusEnum, t
 import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
+import { ensureShipmentForOrder } from "@/lib/shipments";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -148,6 +149,10 @@ async function changeStatus(id: string, status: OrderStatus, extra: Partial<type
     }
     await trx.update(orders).set({ ...extra, status, stockDiscounted }).where(eq(orders.id, id));
   });
+  // Al alistar o enviar un pedido se genera su guía automáticamente (si aún no tiene)
+  if (status === "PREPARING" || status === "SHIPPED") {
+    try { await ensureShipmentForOrder(id); } catch (e) { console.error("[guías] no se pudo crear la guía automática", e); }
+  }
 }
 
 export async function updateOrderAction(_: FormState, fd: FormData): Promise<FormState> {

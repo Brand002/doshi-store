@@ -10,6 +10,35 @@ const STATEMENTS = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "disabled" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "is_owner" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "restocked_at" timestamp with time zone`,
+  `CREATE TABLE IF NOT EXISTS "shipments" (
+     "id" text PRIMARY KEY NOT NULL,
+     "tracking" text NOT NULL,
+     "order_id" text,
+     "status" text DEFAULT 'Generada' NOT NULL,
+     "carrier" text DEFAULT 'Servientrega' NOT NULL,
+     "service" text DEFAULT 'ESTÁNDAR' NOT NULL,
+     "payment" text DEFAULT 'contado' NOT NULL,
+     "cod_amount" integer,
+     "notes" text,
+     "sender" jsonb NOT NULL,
+     "recipient" jsonb NOT NULL,
+     "pkg" jsonb NOT NULL,
+     "auto_created" boolean DEFAULT false NOT NULL,
+     "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+     "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+     CONSTRAINT "shipments_tracking_unique" UNIQUE("tracking"),
+     CONSTRAINT "shipments_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."orders"("id") ON DELETE set null
+   )`,
+  `CREATE INDEX IF NOT EXISTS "shipments_order_idx" ON "shipments" ("order_id")`,
+  `CREATE INDEX IF NOT EXISTS "shipments_status_idx" ON "shipments" ("status")`,
+  `CREATE TABLE IF NOT EXISTS "settings" (
+     "key" text PRIMARY KEY NOT NULL,
+     "value" jsonb NOT NULL,
+     "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+   )`,
+  // Protege las tablas nuevas de la API pública de Supabase (la app es dueña de las tablas y no se ve afectada)
+  `ALTER TABLE "shipments" ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE "settings" ENABLE ROW LEVEL SECURITY`,
   `CREATE OR REPLACE FUNCTION public.products_track_restock() RETURNS trigger
    LANGUAGE plpgsql SET search_path = public AS $fn$
    BEGIN

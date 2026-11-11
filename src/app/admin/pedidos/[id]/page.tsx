@@ -7,9 +7,10 @@ import { StatusBadge } from "@/components/status-badge";
 import { OrderTimeline } from "@/components/order-timeline";
 import { OrderUpdateForm, PrintButton } from "./order-form";
 import { OrderMenu } from "../order-menu";
+import { generateGuideForOrderAction } from "@/app/actions/shipments";
 
 export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
-  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, user: { columns: { email: true, name: true } } } });
+  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, user: { columns: { email: true, name: true } } } });
   if (!o) notFound();
   const units = o.items.reduce((a, i) => a + i.quantity, 0);
 
@@ -71,7 +72,24 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
           </section>
         </div>
 
-        <aside className="print:hidden"><OrderUpdateForm o={o} /></aside>
+        <aside className="space-y-6 print:hidden">
+          <section className="card space-y-3 p-5">
+            <h2 className="text-lg font-black">🚚 Guía de envío</h2>
+            {o.shipments[0] ? (
+              <>
+                <p className="text-sm"><span className="font-mono font-bold">{o.shipments[0].tracking}</span> · {o.shipments[0].carrier} · <span className="font-semibold">{o.shipments[0].status}</span></p>
+                {!(+o.shipments[0].pkg.peso > 0) && <p className="rounded-lg bg-amber-50 p-2 text-xs font-semibold text-amber-800">Falta el peso del paquete: complétalo antes de imprimir.</p>}
+                <Link href={`/admin/guias?guia=${o.shipments[0].id}`} className="btn-primary w-full">Ver, editar o imprimir la guía</Link>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-gray-500">Se crea sola al pasar el pedido a “Alistando”, o puedes crearla ahora con los datos de envío del cliente.</p>
+                <form action={generateGuideForOrderAction}><input type="hidden" name="orderId" value={o.id} /><button className="btn-primary w-full">Generar guía</button></form>
+              </>
+            )}
+          </section>
+          <OrderUpdateForm o={o} />
+        </aside>
       </div>
     </div>
   );

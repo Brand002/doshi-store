@@ -29,6 +29,13 @@
       "when": 1793240855210,
       "tag": "0003_restock",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794440278963,
+      "tag": "0004_shipments",
+      "breakpoints": true
     }
   ]
 }

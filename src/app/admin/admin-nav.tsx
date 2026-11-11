@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BoxIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon } from "@/components/icons";
+import { BoxIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
 
 type Cat = { id: string; name: string; emoji: string | null; count: number };
 
@@ -19,6 +19,7 @@ export function AdminNav({ toPrepare, categories }: { toPrepare: number; categor
         <ClipboardIcon /> Pedidos
         {toPrepare > 0 && <span className="ml-auto rounded-full bg-pink-500 px-2 text-xs font-black text-white">{toPrepare}</span>}
       </Link>
+      <Link href="/admin/guias" className={link("/admin/guias")}><TruckIcon /> Guías de envío</Link>
       <Link href="/admin/productos" className={link("/admin/productos")}><BoxIcon /> Productos</Link>
 
       <div className="mt-4 flex items-center justify-between px-3 pb-1 pt-2">

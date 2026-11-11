@@ -1,6 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
-  pgTable, text, integer, boolean, timestamp, pgEnum, index, customType,
+  pgTable, text, integer, boolean, timestamp, pgEnum, index, customType, jsonb,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -121,6 +121,42 @@ export const orderItems = pgTable("order_items", {
   quantity: integer("quantity").notNull(),
 });
 
+/* ───────── Guías de envío ───────── */
+
+export type GuideParty = { nombre: string; doc: string; tel: string; email?: string; dir: string; barrio?: string; ciudad: string; depto: string; pais: string; cp: string };
+export type GuidePackage = { peso: string; largo: string; ancho: string; alto: string; piezas: string; contenido: string; valor: string; moneda: string };
+export { GUIDE_STATUSES, type GuideStatus } from "@/lib/guide-statuses";
+import type { GuideStatus } from "@/lib/guide-statuses";
+
+export const shipments = pgTable(
+  "shipments",
+  {
+    id: id(),
+    tracking: text("tracking").notNull().unique(), // PK + AAMMDD + 5 dígitos + dígito de control (Luhn)
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    status: text("status").$type<GuideStatus>().notNull().default("Generada"),
+    carrier: text("carrier").notNull().default("Servientrega"),
+    service: text("service").notNull().default("ESTÁNDAR"),
+    payment: text("payment").$type<"contado" | "contraentrega">().notNull().default("contado"),
+    codAmount: integer("cod_amount"), // valor a cobrar en contraentrega
+    notes: text("notes"),
+    sender: jsonb("sender").$type<GuideParty>().notNull(),
+    recipient: jsonb("recipient").$type<GuideParty>().notNull(),
+    pkg: jsonb("pkg").$type<GuidePackage>().notNull(),
+    autoCreated: boolean("auto_created").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("shipments_order_idx").on(t.orderId), index("shipments_status_idx").on(t.status)],
+);
+
+/** Ajustes sencillos clave → valor (remitente fijo de las guías, etc.) */
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
 export const usersRelations = relations(users, ({ many }) => ({ orders: many(orders) }));
 export const categoriesRelations = relations(categories, ({ many }) => ({ products: many(products) }));
 export const productsRelations = relations(products, ({ one }) => ({
@@ -129,6 +165,10 @@ export const productsRelations = relations(products, ({ one }) => ({
 export const ordersRelations = relations(orders, ({ one, many }) => ({
   user: one(users, { fields: [orders.userId], references: [users.id] }),
   items: many(orderItems),
+  shipments: many(shipments),
+}));
+export const shipmentsRelations = relations(shipments, ({ one }) => ({
+  order: one(orders, { fields: [shipments.orderId], references: [orders.id] }),
 }));
 export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
@@ -140,6 +180,7 @@ export type Category = typeof categories.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
+export type Shipment = typeof shipments.$inferSelect;
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 
 export { sql };
