@@ -1,6 +1,6 @@
-import { desc, eq } from "drizzle-orm";
-import { db, orders, shipments } from "@/db";
-import { getSender, guideDraftFromOrder } from "@/lib/shipments";
+import { desc, eq, inArray } from "drizzle-orm";
+import { db, orderItems, orders, shipments } from "@/db";
+import { contentByCategory, getSender, guideDraftFromOrder, legacyContent } from "@/lib/shipments";
 import { emptyPackage, emptyParty, type GuideForm } from "@/lib/guides";
 import { GuidesManager, type GuideRow } from "./guides-manager";
 
@@ -13,6 +13,20 @@ export default async function GuidesPage({ searchParams }: { searchParams: { ped
       .orderBy(desc(shipments.createdAt)).limit(1000),
     getSender(),
   ]);
+
+  // Guías creadas con el formato anterior (nombre completo de cada producto): se pasan a cantidades por categoría.
+  // Solo se cambian si el contenido sigue exactamente como se generó (no se tocan los que el admin editó a mano).
+  const linked = rows.filter((r) => r.s.orderId);
+  if (linked.length) {
+    const items = await db.select().from(orderItems).where(inArray(orderItems.orderId, linked.map((r) => r.s.orderId!)));
+    for (const r of linked) {
+      const its = items.filter((i) => i.orderId === r.s.orderId);
+      if (!its.length || r.s.pkg?.contenido !== legacyContent(its)) continue;
+      const contenido = await contentByCategory(its);
+      r.s.pkg = { ...r.s.pkg, contenido };
+      await db.update(shipments).set({ pkg: r.s.pkg }).where(eq(shipments.id, r.s.id));
+    }
+  }
 
   const history: GuideRow[] = rows.map(({ s, orderRef }) => ({
     id: s.id, tracking: s.tracking, status: s.status, createdAt: s.createdAt.toISOString(), orderId: s.orderId, orderRef,

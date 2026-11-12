@@ -222,7 +222,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
             <p className="col-span-2 text-xs text-gray-500 md:col-span-6">
               {vol ? <>Peso volumétrico (L×A×H ÷ 5000): <b className="text-gray-800">{vol.toFixed(2)} kg</b> · Se cobra el mayor: <b className="text-gray-800">{Math.max(real, vol).toFixed(2)} kg</b></> : "Agrega las medidas para calcular el peso volumétrico."}
             </p>
-            <label className={`${lab} col-span-2 md:col-span-6`}>Contenido {req}<input className={input} value={form.pkg.contenido} onChange={(e) => setP("contenido", e.target.value)} placeholder="2 mugs, 5 stickers" /></label>
+            <label className={`${lab} col-span-2 md:col-span-6`}>Contenido {req}<input className={input} value={form.pkg.contenido} onChange={(e) => setP("contenido", e.target.value)} placeholder="Mugs 2, Stickers 5" /></label>
             <label className={`${lab} col-span-1 md:col-span-3`}>Valor declarado {req}<input className={input} type="number" min="0" step="100" value={form.pkg.valor} onChange={(e) => setP("valor", e.target.value)} /></label>
             <label className={`${lab} col-span-1 md:col-span-3`}>Moneda
               <select className={input} value={form.pkg.moneda} onChange={(e) => setP("moneda", e.target.value)}>

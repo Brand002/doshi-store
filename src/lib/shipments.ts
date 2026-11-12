@@ -1,6 +1,6 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { db, orders, settings, shipments, type GuideParty } from "@/db";
+import { eq, inArray } from "drizzle-orm";
+import { db, categories, orders, products, settings, shipments, type GuideParty } from "@/db";
 import { DEFAULT_SENDER, emptyPackage, emptyParty, makeTracking } from "./guides";
 
 export async function getSender(): Promise<GuideParty> {
@@ -22,6 +22,29 @@ export async function uniqueTracking() {
   throw new Error("No se pudo generar un número de guía único");
 }
 
+type Item = { productId: string | null; name: string; quantity: number };
+
+/**
+ * Contenido de la guía agrupado por categoría, sin nombres de producto: "Pines 10, Mugs 3, Camisetas 10".
+ * Los productos sin categoría (o ya borrados) se cuentan como "Otros".
+ */
+export async function contentByCategory(items: Item[]) {
+  const ids = [...new Set(items.map((i) => i.productId).filter(Boolean))] as string[];
+  const rows = ids.length
+    ? await db.select({ id: products.id, cat: categories.name }).from(products).leftJoin(categories, eq(products.categoryId, categories.id)).where(inArray(products.id, ids))
+    : [];
+  const catOf = new Map(rows.map((r) => [r.id, r.cat]));
+  const totals = new Map<string, number>();
+  for (const it of items) {
+    const cat = (it.productId && catOf.get(it.productId)) || "Otros";
+    totals.set(cat, (totals.get(cat) ?? 0) + it.quantity);
+  }
+  return [...totals].map(([cat, n]) => `${cat} ${n}`).join(", ");
+}
+
+/** Formato anterior ("1 Mug Doshi Clásico, 2 Pin…"): sirve para actualizar las guías automáticas viejas */
+export const legacyContent = (items: Item[]) => items.map((i) => `${i.quantity} ${i.name}`).join(", ").slice(0, 180);
+
 /** Datos de la guía a partir de un pedido (destinatario = datos de envío del cliente) */
 export async function guideDraftFromOrder(orderId: string) {
   const o = await db.query.orders.findFirst({ where: eq(orders.id, orderId), with: { items: true } });
@@ -34,7 +57,7 @@ export async function guideDraftFromOrder(orderId: string) {
       dir: o.shipAddress, ciudad: o.shipCity, depto: o.shipDepartment, pais: o.shipCountry || "Colombia", cp: o.shipPostalCode ?? "",
     }),
     pkg: emptyPackage({
-      contenido: o.items.map((i) => `${i.quantity} ${i.name}`).join(", ").slice(0, 180),
+      contenido: await contentByCategory(o.items),
       valor: String(o.subtotal),
       piezas: "1",
     }),
