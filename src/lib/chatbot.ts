@@ -69,37 +69,47 @@ PEDIDOS
 ${ordersInfo}`;
 }
 
-/** Llama a Google Gemini. Si el modelo principal está saturado o no existe, intenta con el de respaldo. */
+/** Llama a Google Gemini. Acepta claves de Google AI Studio (AIza…) y de Vertex AI modo exprés (AQ.…).
+ *  Si el modelo principal está saturado o no existe, intenta con el de respaldo. */
 export async function askGemini(system: string, messages: ChatMsg[]): Promise<string> {
-  const key = process.env.GEMINI_API_KEY!;
-  const models = [process.env.GEMINI_MODEL || "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const key = process.env.GEMINI_API_KEY!.trim();
+  const models = [...new Set([process.env.GEMINI_MODEL || "gemini-2.5-flash", "gemini-2.5-flash-lite"])];
   const contents = messages.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }));
+  const base = process.env.GEMINI_BASE_URL;
+  const endpoints = (model: string) => {
+    const m = encodeURIComponent(model);
+    const studio = `${base || "https://generativelanguage.googleapis.com"}/v1beta/models/${m}:generateContent`;
+    const vertex = `${base || "https://aiplatform.googleapis.com"}/v1/publishers/google/models/${m}:generateContent`;
+    return key.startsWith("AQ.") ? [vertex, studio] : [studio, vertex];
+  };
 
   let lastErr = "";
-  for (const model of [...new Set(models)]) {
-    const res = await fetch(`${process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com"}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 700,
-          ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-        },
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const text: string = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
-      if (text) return text;
-      lastErr = "respuesta vacía";
-      continue;
+  for (const model of models) {
+    for (const url of endpoints(model)) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents,
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 700,
+            ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
+        }),
+        signal: AbortSignal.timeout(25_000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const text: string = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+        if (text) return text;
+        lastErr = `respuesta vacía (${data?.candidates?.[0]?.finishReason ?? data?.promptFeedback?.blockReason ?? "?"})`;
+        continue;
+      }
+      lastErr = `${res.status} ${new URL(url).host} ${(await res.text()).replace(/\s+/g, " ").slice(0, 300)}`;
+      // 400/401/403: clave no válida para este servicio → probar el otro; 404/429/5xx: probar el otro modelo
     }
-    lastErr = `${res.status} ${(await res.text()).slice(0, 300)}`;
-    if (![404, 429, 500, 503].includes(res.status)) break;
   }
   throw new Error(`Gemini: ${lastErr}`);
 }

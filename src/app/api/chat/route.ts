@@ -37,13 +37,15 @@ export async function POST(req: Request) {
   while (msgs.length && msgs[0].role !== "user") msgs = msgs.slice(1);
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return NextResponse.json({ error: "Mensaje inválido" }, { status: 400 });
 
+  const user = await getCurrentUser().catch(() => null);
   try {
-    const user = await getCurrentUser();
     const system = await buildSystemPrompt(user ? { id: user.id, name: user.name } : null);
     const reply = await askGemini(system, msgs);
     return NextResponse.json({ reply });
   } catch (e) {
     console.error("[chatbot]", e);
+    // Al administrador se le muestra el error técnico para poder diagnosticarlo
+    if (user?.role === "ADMIN") return NextResponse.json({ reply: `Tuve un problema para responder.\n\nDetalle técnico (solo lo ve el admin): ${String((e as Error).message).slice(0, 400)}` });
     return NextResponse.json({ reply: `Tuve un problema para responder. Intenta de nuevo en un momento o escríbenos a **${SITE.supportEmail}**.` });
   }
 }
