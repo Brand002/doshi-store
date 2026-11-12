@@ -39,7 +39,8 @@ export async function POST(req: Request) {
   // Confirmación del service worker: el dispositivo recibió la notificación (no requiere sesión; solo marca la hora)
   const raw = await req.clone().json().catch(() => null);
   if (raw?.action === "ack" && typeof raw.endpoint === "string") {
-    await db.update(pushSubscriptions).set({ lastAckAt: new Date() }).where(eq(pushSubscriptions.endpoint, raw.endpoint.slice(0, 1000)));
+    const shownErr = raw.shown === false ? { lastStatus: `NO-MOSTRADA ${String(raw.error ?? "").slice(0, 150)}` } : {};
+    await db.update(pushSubscriptions).set({ lastAckAt: new Date(), ...shownErr }).where(eq(pushSubscriptions.endpoint, raw.endpoint.slice(0, 1000)));
     return NextResponse.json({ ok: true });
   }
   const me = await admin();

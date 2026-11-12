@@ -183,8 +183,8 @@ export function AdminAppPanel() {
               <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 px-3 py-2">
                 <span className="font-bold text-gray-800">{deviceName(d.userAgent)}{d.current && <span className="ml-1 rounded-full bg-doshi-100 px-2 text-[11px] text-doshi-800">este</span>}</span>
                 <span className="text-xs text-gray-500">Último envío: {when(d.lastSentAt)}</span>
-                {d.lastSentAt && <span className={`rounded-full px-2 text-[11px] font-bold ${accepted ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`} title={d.lastStatus ?? ""}>{accepted ? "Enviada ✓" : `Error ${d.lastStatus?.split(" ")[0]}`}</span>}
-                {d.lastSentAt && accepted && <span className={`rounded-full px-2 text-[11px] font-bold ${got ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{got ? "Recibida ✓" : "No confirmada en el dispositivo"}</span>}
+                {d.lastSentAt && <span className={`rounded-full px-2 text-[11px] font-bold ${accepted ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`} title={d.lastStatus ?? ""}>{accepted ? "Enviada ✓" : d.lastStatus?.startsWith("NO-MOSTRADA") ? `El dispositivo no pudo mostrarla: ${d.lastStatus.slice(12)}` : `Error ${d.lastStatus?.split(" ")[0]}`}</span>}
+                {d.lastSentAt && accepted && <span className={`rounded-full px-2 text-[11px] font-bold ${got ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{got ? "Recibida y mostrada ✓" : "No confirmada en el dispositivo"}</span>}
                 <button type="button" onClick={() => removeDevice(d.id)} className="ml-auto text-xs text-red-600 hover:underline">Quitar</button>
               </li>
             );

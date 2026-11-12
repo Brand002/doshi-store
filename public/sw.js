@@ -1,6 +1,6 @@
 /* Service worker de Doshi Admin: notificaciones push y página sin conexión. No guarda datos de la tienda en caché. */
 const OFFLINE = "/offline.html";
-const CACHE = "doshi-admin-v2";
+const CACHE = "doshi-admin-v3";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png"])).then(() => self.skipWaiting()));
@@ -18,20 +18,24 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: "Doshi Admin", body: e.data && e.data.text() }; }
-  // Avisa al servidor que la notificación llegó a este dispositivo (diagnóstico)
-  const ack = self.registration.pushManager.getSubscription().then((s) => s && fetch("/api/push", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ack", endpoint: s.endpoint }),
+  const ack = (extra) => self.registration.pushManager.getSubscription().then((s) => s && fetch("/api/push", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ack", endpoint: s.endpoint, ...extra }),
   })).catch(() => {});
-  e.waitUntil(Promise.all([ack, self.registration.showNotification(d.title || "Doshi Admin", {
-    body: d.body || "",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/badge-96.png",
-    tag: d.tag,
-    renotify: Boolean(d.tag),
-    data: { url: d.url || "/admin" },
-    vibrate: [120, 60, 120],
-    requireInteraction: true,
-  })]));
+  e.waitUntil(
+    self.registration.showNotification(d.title || "Doshi Admin", {
+      body: d.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      tag: d.tag,
+      renotify: Boolean(d.tag),
+      data: { url: d.url || "/admin" },
+      vibrate: [120, 60, 120],
+      requireInteraction: true,
+    })
+      // Confirma al servidor que el aviso se mostró (o por qué no)
+      .then(() => ack({ shown: true }))
+      .catch((err) => ack({ shown: false, error: String(err && err.message || err) })),
+  );
 });
 
 self.addEventListener("notificationclick", (e) => {
