@@ -111,6 +111,22 @@ export async function fetchTransaction(id: string): Promise<WompiTransaction | n
  * puede llamarse desde el webhook y desde la página de retorno sin duplicar nada.
  */
 export async function applyTransaction(tx: WompiTransaction) {
+  const before = await db.query.orders.findFirst({ where: eq(orders.reference, tx.reference) });
+  const result = await applyTransactionInner(tx);
+  // Aviso al celular de los administradores la primera vez que el pedido queda pagado
+  if (tx.status === "APPROVED" && before && !before.stockDiscounted && result?.status === "PAID") {
+    const { notifyAdmins } = await import("@/lib/push");
+    await notifyAdmins({
+      title: "🛒 Nuevo pedido pagado",
+      body: `${result.reference} · ${result.shipName} · $${result.total.toLocaleString("es-CO")}`,
+      url: `/admin/pedidos/${result.id}`,
+      tag: `order-${result.id}`,
+    });
+  }
+  return result;
+}
+
+async function applyTransactionInner(tx: WompiTransaction) {
   const order = await db.query.orders.findFirst({ where: eq(orders.reference, tx.reference) });
   if (!order) return null;
 

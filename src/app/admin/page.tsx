@@ -3,6 +3,7 @@ import { count, desc, eq, inArray, sql, sum } from "drizzle-orm";
 import { db, orders, products, users } from "@/db";
 import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
+import { AdminAppPanel } from "@/components/admin-app";
 
 export default async function AdminHome() {
   const paidStatuses = ["PAID", "PREPARING", "SHIPPED", "DELIVERED"] as const;
@@ -26,6 +27,7 @@ export default async function AdminHome() {
   return (
     <div className="space-y-8">
       <h1 className="text-3xl font-black text-doshi-950">Resumen</h1>
+      <AdminAppPanel />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {cards.map((c) => {
           const inner = (

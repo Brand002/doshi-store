@@ -196,6 +196,17 @@ export const chatMessages = pgTable(
   (t) => [index("chat_msg_conv_idx").on(t.conversationId, t.createdAt)],
 );
 
+/** Celulares/computadores de administradores que aceptaron recibir notificaciones (Web Push) */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  createdAt: createdAt(),
+});
+
 export const chatConversationsRelations = relations(chatConversations, ({ many, one }) => ({
   messages: many(chatMessages),
   user: one(users, { fields: [chatConversations.userId], references: [users.id] }),

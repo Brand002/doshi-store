@@ -1,0 +1,68 @@
+import "server-only";
+import webpush from "web-push";
+import { and, eq, inArray } from "drizzle-orm";
+import { db, pushSubscriptions, settings, users } from "@/db";
+
+/**
+ * Notificaciones al celular de los administradores (Web Push, gratis).
+ * Las llaves VAPID se crean solas la primera vez y se guardan en la base de datos (tabla settings),
+ * así no hay que configurar nada en Vercel.
+ */
+type Keys = { publicKey: string; privateKey: string };
+const g = globalThis as unknown as { __vapid?: Promise<Keys> };
+
+export function getVapidKeys(): Promise<Keys> {
+  g.__vapid ??= (async () => {
+    if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+      return { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+    }
+    const [row] = await db.select().from(settings).where(eq(settings.key, "vapid_keys"));
+    if (row) return row.value as Keys;
+    const keys = webpush.generateVAPIDKeys();
+    await db.insert(settings).values({ key: "vapid_keys", value: keys }).onConflictDoNothing();
+    const [saved] = await db.select().from(settings).where(eq(settings.key, "vapid_keys")); // por si otra instancia la creó primero
+    return (saved?.value as Keys) ?? keys;
+  })().catch((e) => { g.__vapid = undefined; throw e; });
+  return g.__vapid;
+}
+
+export type PushPayload = { title: string; body: string; url: string; tag?: string };
+
+async function send(subs: (typeof pushSubscriptions.$inferSelect)[], payload: PushPayload) {
+  if (!subs.length) return { sent: 0 };
+  const keys = await getVapidKeys();
+  webpush.setVapidDetails(`mailto:${process.env.PUSH_CONTACT_EMAIL || "atencion_cliente@gmail.com"}`, keys.publicKey, keys.privateKey);
+  const dead: string[] = [];
+  let sent = 0;
+  await Promise.allSettled(
+    subs.map((s) =>
+      webpush
+        .sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 60 * 60 * 24, urgency: "high", timeout: 8000 })
+        .then(() => { sent++; })
+        .catch((e: { statusCode?: number }) => {
+          if (e?.statusCode === 404 || e?.statusCode === 410) dead.push(s.id); // el celular ya no acepta: se borra
+          else console.error("[push] error", e?.statusCode, e);
+        }),
+    ),
+  );
+  if (dead.length) await db.delete(pushSubscriptions).where(inArray(pushSubscriptions.id, dead));
+  return { sent };
+}
+
+/** Envía la notificación a todos los administradores activos que la activaron. Nunca lanza error. */
+export async function notifyAdmins(payload: PushPayload) {
+  try {
+    const subs = await db.select({ s: pushSubscriptions }).from(pushSubscriptions)
+      .innerJoin(users, eq(users.id, pushSubscriptions.userId))
+      .where(and(eq(users.role, "ADMIN"), eq(users.disabled, false)));
+    return await send(subs.map((r) => r.s), payload);
+  } catch (e) {
+    console.error("[push] no se pudo notificar", e);
+    return { sent: 0 };
+  }
+}
+
+export async function notifyUser(userId: string, payload: PushPayload) {
+  const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId));
+  return send(subs, payload);
+}

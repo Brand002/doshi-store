@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { askGemini, buildSystemPrompt, chatbotEnabled, type ChatMsg } from "@/lib/chatbot";
 import { addMessage, createConversation, getConversation, messagesAfter, toPublic } from "@/lib/live-chat";
 import { SITE } from "@/lib/site";
+import { notifyAdmins } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,7 @@ export async function POST(req: Request) {
     if (conv.status !== "waiting" && conv.status !== "active") {
       await db.update(chatConversations).set({ status: "waiting", handoffAt: new Date(), adminId: null, adminName: null, adminSeenAt: null }).where(eq(chatConversations.id, conv.id));
       await addMessage(conv.id, "system", `Te estamos conectando con un asesor 🙋. Escribe aquí tu consulta y te responderemos en este mismo chat (${SITE.supportHours}).`);
+      await notifyAdmins({ title: "💬 Cliente pide un asesor", body: `${user?.name ?? conv.name} quiere hablar con un asesor`, url: `/admin/chats?chat=${conv.id}`, tag: `chat-${conv.id}` });
     }
     return NextResponse.json({ ...base, status: "waiting" });
   }
@@ -81,6 +83,9 @@ export async function POST(req: Request) {
 
   // Con un asesor (o esperándolo): no responde la IA, el mensaje le llega al administrador
   if (conv.status === "waiting" || conv.status === "active") {
+    // Aviso al celular solo si ningún admin tiene el chat abierto en este momento
+    const seen = conv.adminSeenAt ? Date.now() - conv.adminSeenAt.getTime() : Infinity;
+    if (seen > 60_000) await notifyAdmins({ title: `💬 ${conv.name}`, body: message.slice(0, 140), url: `/admin/chats?chat=${conv.id}`, tag: `chat-${conv.id}` });
     return NextResponse.json({ ...base, status: conv.status, messages: [toPublic(userMsg)] });
   }
   if (conv.status === "closed") await db.update(chatConversations).set({ status: "bot" }).where(eq(chatConversations.id, conv.id));

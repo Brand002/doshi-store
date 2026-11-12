@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+import { RegisterAdminSW } from "@/components/admin-app";
 import { Suspense } from "react";
 import { count, eq } from "drizzle-orm";
 import { db, orders, chatConversations } from "@/db";
@@ -11,7 +13,13 @@ import { AdminNav } from "./admin-nav";
 import { ThemeSelector } from "@/components/theme-selector";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Administrador" };
+export const metadata: Metadata = {
+  title: "Administrador",
+  manifest: "/doshi-admin.webmanifest",
+  appleWebApp: { capable: true, title: "Doshi Admin", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/icon-192.png" },
+};
+export const viewport: Viewport = { themeColor: "#240a4d" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
@@ -38,6 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-gray-50 md:flex">
+      <RegisterAdminSW />
       {/* Barra superior en celular: menú de 3 rayas + logo + cerrar sesión */}
       <header className="sticky top-0 z-30 flex items-center gap-2 bg-doshi-950 px-3 py-2 md:hidden">
         <Suspense>

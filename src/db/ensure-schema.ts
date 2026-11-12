@@ -65,11 +65,23 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "chat_conv_status_idx" ON "chat_conversations" ("status")`,
   `CREATE INDEX IF NOT EXISTS "chat_conv_last_idx" ON "chat_conversations" ("last_message_at")`,
   `CREATE INDEX IF NOT EXISTS "chat_msg_conv_idx" ON "chat_messages" ("conversation_id","created_at")`,
+  `CREATE TABLE IF NOT EXISTS "push_subscriptions" (
+     "id" text PRIMARY KEY NOT NULL,
+     "user_id" text NOT NULL,
+     "endpoint" text NOT NULL,
+     "p256dh" text NOT NULL,
+     "auth" text NOT NULL,
+     "user_agent" text,
+     "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+     CONSTRAINT "push_subscriptions_endpoint_unique" UNIQUE("endpoint"),
+     CONSTRAINT "push_subscriptions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade
+   )`,
   // Protege las tablas nuevas de la API pública de Supabase (la app es dueña de las tablas y no se ve afectada)
   `ALTER TABLE "shipments" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "settings" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "chat_conversations" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "chat_messages" ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE "push_subscriptions" ENABLE ROW LEVEL SECURITY`,
   `CREATE OR REPLACE FUNCTION public.products_track_restock() RETURNS trigger
    LANGUAGE plpgsql SET search_path = public AS $fn$
    BEGIN
