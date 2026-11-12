@@ -6,3 +6,7 @@ node_modules
 next-env.d.ts
 .data
 *.zip
+
+# App Android: la llave de firma es secreta, no se sube a GitHub
+app-android/
+*.keystore

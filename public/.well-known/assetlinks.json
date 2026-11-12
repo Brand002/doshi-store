@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.doshi_store.admin",
+        "sha256_cert_fingerprints": ["C6:7E:0D:02:14:34:D3:24:F0:E3:0D:FB:09:2A:F8:9B:89:B7:18:5A:5C:36:E7:93:A2:E9:D4:B0:73:47:3C:02"]
+      }
+    }]
