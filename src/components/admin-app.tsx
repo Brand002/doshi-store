@@ -66,20 +66,36 @@ export function AdminAppPanel() {
 
   async function enable() {
     setBusy(true); setMsg(null);
+    let step = "permiso";
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") { setPush(perm === "denied" ? "denied" : "off"); return; }
-      const { publicKey } = await fetch("/api/push").then((r) => r.json());
-      const reg = await navigator.serviceWorker.ready;
+      step = "servidor";
+      const kr = await fetch("/api/push", { cache: "no-store" });
+      if (!kr.ok) throw new Error(`El servidor respondió ${kr.status}`);
+      const { publicKey } = await kr.json();
+      step = "servicio";
+      const reg = await Promise.race([
+        navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => navigator.serviceWorker.ready),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error("El servicio de la app no arrancó")), 10000)),
+      ]);
+      step = "suscripción";
       let sub = await reg.pushManager.getSubscription();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(publicKey) });
+      step = "guardar";
       const res = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "subscribe", subscription: sub.toJSON() }) });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error(`El servidor respondió ${res.status}`);
       setPush("on");
       await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "test" }) });
       setMsg("Listo ✔ Te enviamos una notificación de prueba.");
-    } catch {
-      setMsg("No se pudieron activar. Intenta de nuevo.");
+    } catch (e) {
+      const brave = Boolean((navigator as unknown as { brave?: unknown }).brave);
+      const detail = e instanceof Error ? e.message : String(e);
+      setMsg(
+        brave && step === "suscripción"
+          ? "Brave bloquea las notificaciones push. Ve a brave://settings/privacy, activa “Usar los servicios de Google para mensajes push”, reinicia Brave e inténtalo de nuevo (o usa Chrome / la app)."
+          : `No se pudieron activar (paso: ${step}). ${detail}`,
+      );
     } finally { setBusy(false); }
   }
 
@@ -116,7 +132,7 @@ export function AdminAppPanel() {
               : push === "unsupported" ? (ios && !standalone ? "En iPhone: primero instala la app (Compartir → Agregar a inicio) y ábrela desde el ícono." : "Este navegador no permite notificaciones.")
               : "Recibe en el celular un aviso cuando llegue un pedido pagado o un cliente pida un asesor."}
           </p>
-          {msg && <p className="mt-1 text-xs font-semibold text-emerald-700">{msg}</p>}
+          {msg && <p className={`mt-1 text-xs font-semibold ${msg.startsWith("Listo") || msg.includes("enviada") ? "text-emerald-700" : "text-red-600"}`}>{msg}</p>}
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
