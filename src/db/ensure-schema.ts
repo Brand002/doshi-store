@@ -82,6 +82,9 @@ const STATEMENTS = [
   `ALTER TABLE "chat_conversations" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "chat_messages" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "push_subscriptions" ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE "push_subscriptions" ADD COLUMN IF NOT EXISTS "last_status" text`,
+  `ALTER TABLE "push_subscriptions" ADD COLUMN IF NOT EXISTS "last_sent_at" timestamp with time zone`,
+  `ALTER TABLE "push_subscriptions" ADD COLUMN IF NOT EXISTS "last_ack_at" timestamp with time zone`,
   `CREATE OR REPLACE FUNCTION public.products_track_restock() RETURNS trigger
    LANGUAGE plpgsql SET search_path = public AS $fn$
    BEGIN

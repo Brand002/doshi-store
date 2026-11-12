@@ -1,6 +1,6 @@
 /* Service worker de Doshi Admin: notificaciones push y página sin conexión. No guarda datos de la tienda en caché. */
 const OFFLINE = "/offline.html";
-const CACHE = "doshi-admin-v1";
+const CACHE = "doshi-admin-v2";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png"])).then(() => self.skipWaiting()));
@@ -18,7 +18,11 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: "Doshi Admin", body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Doshi Admin", {
+  // Avisa al servidor que la notificación llegó a este dispositivo (diagnóstico)
+  const ack = self.registration.pushManager.getSubscription().then((s) => s && fetch("/api/push", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ack", endpoint: s.endpoint }),
+  })).catch(() => {});
+  e.waitUntil(Promise.all([ack, self.registration.showNotification(d.title || "Doshi Admin", {
     body: d.body || "",
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-96.png",
@@ -26,7 +30,8 @@ self.addEventListener("push", (e) => {
     renotify: Boolean(d.tag),
     data: { url: d.url || "/admin" },
     vibrate: [120, 60, 120],
-  }));
+    requireInteraction: true,
+  })]));
 });
 
 self.addEventListener("notificationclick", (e) => {

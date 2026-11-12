@@ -35,15 +35,20 @@ async function send(subs: (typeof pushSubscriptions.$inferSelect)[], payload: Pu
   const dead: string[] = [];
   let sent = 0;
   await Promise.allSettled(
-    subs.map((s) =>
-      webpush
-        .sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 60 * 60 * 24, urgency: "high", timeout: 8000 })
-        .then(() => { sent++; })
-        .catch((e: { statusCode?: number }) => {
-          if (e?.statusCode === 404 || e?.statusCode === 410) dead.push(s.id); // el celular ya no acepta: se borra
-          else console.error("[push] error", e?.statusCode, e);
-        }),
-    ),
+    subs.map(async (s) => {
+      let status: string;
+      try {
+        const r = await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 60 * 60 * 24, urgency: "high", timeout: 8000 });
+        status = String(r.statusCode);
+        sent++;
+      } catch (e) {
+        const err = e as { statusCode?: number; body?: string; message?: string };
+        status = `${err.statusCode ?? "ERR"} ${(err.body || err.message || "").slice(0, 120)}`;
+        if (err.statusCode === 404 || err.statusCode === 410) dead.push(s.id); // el celular ya no acepta: se borra
+        else console.error("[push] error", status);
+      }
+      await db.update(pushSubscriptions).set({ lastStatus: status, lastSentAt: new Date() }).where(eq(pushSubscriptions.id, s.id)).catch(() => {});
+    }),
   );
   if (dead.length) await db.delete(pushSubscriptions).where(inArray(pushSubscriptions.id, dead));
   return { sent };

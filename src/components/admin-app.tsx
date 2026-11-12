@@ -10,7 +10,7 @@ const g = globalThis as unknown as { __bip?: BIPEvent | null };
 export function RegisterAdminSW() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).then((r) => r.update()).catch(() => {});
     const onBip = (e: Event) => { e.preventDefault(); g.__bip = e as BIPEvent; window.dispatchEvent(new Event("doshi:installable")); };
     window.addEventListener("beforeinstallprompt", onBip);
     return () => window.removeEventListener("beforeinstallprompt", onBip);
@@ -25,6 +25,15 @@ function b64ToUint8(base64: string) {
 }
 
 type PushState = "loading" | "unsupported" | "denied" | "off" | "on";
+type Device = { id: string; current: boolean; userAgent: string | null; service: string; lastStatus: string | null; lastSentAt: string | null; lastAckAt: string | null; createdAt: string };
+
+const when = (d: string | null) => d ? new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" }).format(new Date(d)) : "—";
+function deviceName(ua: string | null) {
+  if (!ua) return "Dispositivo";
+  const os = /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iPhone" : /windows/i.test(ua) ? "Windows" : /mac os/i.test(ua) ? "Mac" : "Otro";
+  const br = /edg\//i.test(ua) ? "Edge" : /opr\//i.test(ua) ? "Opera" : /chrome|crios/i.test(ua) ? "Chrome / app" : /firefox/i.test(ua) ? "Firefox" : /safari/i.test(ua) ? "Safari" : "Navegador";
+  return `${os} · ${br}`;
+}
 
 /** Tarjeta "App y notificaciones" del Resumen del admin */
 export function AdminAppPanel() {
@@ -34,6 +43,13 @@ export function AdminAppPanel() {
   const [installable, setInstallable] = useState(false);
   const [standalone, setStandalone] = useState(false);
   const [ios, setIos] = useState(false);
+  const [devices, setDevices] = useState<Device[]>([]);
+
+  async function refreshDevices(endpoint?: string) {
+    const r = await fetch(`/api/push${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ""}`, { cache: "no-store" }).then((x) => x.json()).catch(() => ({}));
+    if (Array.isArray(r.devices)) setDevices(r.devices);
+    return r;
+  }
 
   useEffect(() => {
     setStandalone(window.matchMedia("(display-mode: standalone)").matches || document.referrer.startsWith("android-app://"));
@@ -48,8 +64,8 @@ export function AdminAppPanel() {
       if (Notification.permission === "denied") return setPush("denied");
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
+      const r = await refreshDevices(sub?.endpoint);
       if (!sub) return setPush("off");
-      const r = await fetch(`/api/push?endpoint=${encodeURIComponent(sub.endpoint)}`).then((x) => x.json()).catch(() => ({}));
       setPush(r.subscribed ? "on" : "off");
     })().catch(() => setPush("unsupported"));
     return () => window.removeEventListener("doshi:installable", f);
@@ -88,6 +104,7 @@ export function AdminAppPanel() {
       setPush("on");
       await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "test" }) });
       setMsg("Listo ✔ Te enviamos una notificación de prueba.");
+      setTimeout(() => refreshDevices(sub!.endpoint), 4000);
     } catch (e) {
       const brave = Boolean((navigator as unknown as { brave?: unknown }).brave);
       const detail = e instanceof Error ? e.message : String(e);
@@ -109,18 +126,27 @@ export function AdminAppPanel() {
         await sub.unsubscribe();
       }
       setPush("off");
+      refreshDevices();
     } finally { setBusy(false); }
+  }
+
+  async function removeDevice(id: string) {
+    await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "remove", id }) });
+    refreshDevices();
   }
 
   async function test() {
     setBusy(true); setMsg(null);
     const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "test" }) }).then((x) => x.json()).catch(() => ({}));
-    setMsg(r.ok ? "Notificación de prueba enviada ✔" : "No se pudo enviar. Desactiva y vuelve a activar.");
+    setMsg(r.ok ? "Notificación de prueba enviada ✔ Revisa la lista: “Recibida” confirma que llegó al dispositivo." : "No se pudo enviar. Desactiva y vuelve a activar.");
     setBusy(false);
+    const sub = await navigator.serviceWorker.ready.then((g) => g.pushManager.getSubscription()).catch(() => null);
+    setTimeout(() => refreshDevices(sub?.endpoint), 4000);
   }
 
   return (
-    <section className="card flex flex-col gap-4 p-5 md:flex-row md:items-center">
+    <section className="card p-5">
+    <div className="flex flex-col gap-4 md:flex-row md:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="h-14 w-14 shrink-0 rounded-2xl" />
@@ -145,6 +171,27 @@ export function AdminAppPanel() {
           </>
         )}
       </div>
+    </div>
+    {devices.length > 0 && (
+      <div className="mt-4 border-t pt-3">
+        <p className="mb-2 text-xs font-black uppercase tracking-wider text-gray-500">Tus dispositivos con notificaciones</p>
+        <ul className="space-y-2 text-sm">
+          {devices.map((d) => {
+            const accepted = d.lastStatus?.startsWith("20");
+            const got = d.lastAckAt && d.lastSentAt && new Date(d.lastAckAt).getTime() >= new Date(d.lastSentAt).getTime() - 5000;
+            return (
+              <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 px-3 py-2">
+                <span className="font-bold text-gray-800">{deviceName(d.userAgent)}{d.current && <span className="ml-1 rounded-full bg-doshi-100 px-2 text-[11px] text-doshi-800">este</span>}</span>
+                <span className="text-xs text-gray-500">Último envío: {when(d.lastSentAt)}</span>
+                {d.lastSentAt && <span className={`rounded-full px-2 text-[11px] font-bold ${accepted ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`} title={d.lastStatus ?? ""}>{accepted ? "Enviada ✓" : `Error ${d.lastStatus?.split(" ")[0]}`}</span>}
+                {d.lastSentAt && accepted && <span className={`rounded-full px-2 text-[11px] font-bold ${got ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{got ? "Recibida ✓" : "No confirmada en el dispositivo"}</span>}
+                <button type="button" onClick={() => removeDevice(d.id)} className="ml-auto text-xs text-red-600 hover:underline">Quitar</button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    )}
     </section>
   );
 }

@@ -204,6 +204,9 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   p256dh: text("p256dh").notNull(),
   auth: text("auth").notNull(),
   userAgent: text("user_agent"),
+  lastStatus: text("last_status"), // respuesta del servicio push del navegador al último envío (201 = aceptada)
+  lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+  lastAckAt: timestamp("last_ack_at", { withTimezone: true }), // el celular confirmó que recibió la notificación
   createdAt: createdAt(),
 });
 
