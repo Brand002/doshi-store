@@ -57,7 +57,7 @@ export async function Header() {
         <div className="order-3 w-full md:order-none md:flex-1"><SearchBar /></div>
         <nav className="ml-auto flex items-center gap-1 md:ml-0">
           {s ? (
-            <details className="group relative hidden md:block">
+            <details data-dropdown className="group relative hidden md:block">
               <summary className="btn-ghost cursor-pointer list-none">
                 <UserIcon /> <span className="max-w-[10rem] truncate">{s.name.split(" ")[0]}</span>
               </summary>

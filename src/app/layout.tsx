@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/components/cart-context";
 import { AuthProvider } from "@/components/auth-context";
+import { DropdownAutoClose } from "@/components/dropdown-autoclose";
 import { getCurrentUser, getSession } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen font-sans">
         <AuthProvider user={user}>
           <CartProvider>{children}</CartProvider>
+          <DropdownAutoClose />
         </AuthProvider>
       </body>
     </html>

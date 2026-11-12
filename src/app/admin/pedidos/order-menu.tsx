@@ -38,12 +38,12 @@ export function OrderMenu({ id, reference, status, showDetail = true, redirectOn
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     const onScroll = () => place(); // el menú sigue al botón si se hace scroll
-    document.addEventListener("mousedown", close);
+    document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", esc);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onScroll);
     return () => {
-      document.removeEventListener("mousedown", close);
+      document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", esc);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onScroll);
