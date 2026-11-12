@@ -1,6 +1,6 @@
 /* Service worker de Doshi Admin: notificaciones push y página sin conexión. No guarda datos de la tienda en caché. */
 const OFFLINE = "/offline.html";
-const CACHE = "doshi-admin-v3";
+const CACHE = "doshi-admin-v4";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png"])).then(() => self.skipWaiting()));
@@ -21,7 +21,11 @@ self.addEventListener("push", (e) => {
   const ack = (extra) => self.registration.pushManager.getSubscription().then((s) => s && fetch("/api/push", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ack", endpoint: s.endpoint, ...extra }),
   })).catch(() => {});
-  e.waitUntil(
+  // Número en el ícono de la app (barra de tareas de Windows / celular)
+  const badge = typeof d.badge === "number" && self.navigator.setAppBadge
+    ? (d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(() => {})
+    : Promise.resolve();
+  e.waitUntil(Promise.all([badge,
     self.registration.showNotification(d.title || "Doshi Admin", {
       body: d.body || "",
       icon: "/icons/icon-192.png",
@@ -35,7 +39,7 @@ self.addEventListener("push", (e) => {
       // Confirma al servidor que el aviso se mostró (o por qué no)
       .then(() => ack({ shown: true }))
       .catch((err) => ack({ shown: false, error: String(err && err.message || err) })),
-  );
+  ]));
 });
 
 self.addEventListener("notificationclick", (e) => {

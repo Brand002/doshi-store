@@ -1,7 +1,7 @@
 import "server-only";
 import webpush from "web-push";
-import { and, eq, inArray } from "drizzle-orm";
-import { db, pushSubscriptions, settings, users } from "@/db";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { db, chatConversations, orders, pushSubscriptions, settings, users } from "@/db";
 
 /**
  * Notificaciones al celular de los administradores (Web Push, gratis).
@@ -26,7 +26,23 @@ export function getVapidKeys(): Promise<Keys> {
   return g.__vapid;
 }
 
-export type PushPayload = { title: string; body: string; url: string; tag?: string };
+export type PushPayload = { title: string; body: string; url: string; tag?: string; badge?: number };
+
+/**
+ * Número para el ícono de la app (barra de tareas / celular): pedidos pagados por alistar
+ * + chats esperando asesor + chats en atención con mensajes del cliente sin leer.
+ */
+export async function getAdminBadge() {
+  const [[{ toPrepare }], [{ waiting }], [{ unread }]] = await Promise.all([
+    db.select({ toPrepare: count() }).from(orders).where(eq(orders.status, "PAID")),
+    db.select({ waiting: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting")),
+    db.select({ unread: count() }).from(chatConversations).where(and(
+      eq(chatConversations.status, "active"),
+      sql`EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = chat_conversations.id AND m.role = 'user' AND m.created_at > COALESCE(chat_conversations.admin_seen_at, 'epoch'::timestamptz))`,
+    )),
+  ]);
+  return { toPrepare, waiting, unread, total: toPrepare + waiting + unread };
+}
 
 async function send(subs: (typeof pushSubscriptions.$inferSelect)[], payload: PushPayload) {
   if (!subs.length) return { sent: 0 };
@@ -57,6 +73,7 @@ async function send(subs: (typeof pushSubscriptions.$inferSelect)[], payload: Pu
 /** Envía la notificación a todos los administradores activos que la activaron. Nunca lanza error. */
 export async function notifyAdmins(payload: PushPayload) {
   try {
+    payload = { ...payload, badge: (await getAdminBadge().catch(() => null))?.total };
     const subs = await db.select({ s: pushSubscriptions }).from(pushSubscriptions)
       .innerJoin(users, eq(users.id, pushSubscriptions.userId))
       .where(and(eq(users.role, "ADMIN"), eq(users.disabled, false)));

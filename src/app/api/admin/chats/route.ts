@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, desc, eq, gt, inArray, sql, count } from "drizzle-orm";
 import { db, chatConversations } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
+import { getAdminBadge } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   const filtro = new URL(req.url).searchParams.get("filtro") ?? "abiertos";
 
   const [{ waiting }] = await db.select({ waiting: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting"));
-  if (filtro === "contador") return NextResponse.json({ waiting });
+  if (filtro === "contador") return NextResponse.json({ waiting, badge: await getAdminBadge().catch(() => null) });
 
   const where = filtro === "todos"
     ? gt(chatConversations.lastMessageAt, new Date(Date.now() - 30 * 24 * 3600 * 1000))

@@ -11,9 +11,19 @@ function useWaitingChats(initial: number) {
   const [n, setN] = useState(initial);
   useEffect(() => {
     let alive = true;
-    const tick = () => fetch("/api/admin/chats?filtro=contador", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => { if (alive && d) setN(d.waiting); }).catch(() => {});
+    const tick = () => fetch("/api/admin/chats?filtro=contador", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => {
+      if (!alive || !d) return;
+      setN(d.waiting);
+      // Número en el ícono de la app instalada (barra de tareas / celular)
+      const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+      const total = d.badge?.total ?? 0;
+      if (nav.setAppBadge) (total > 0 ? nav.setAppBadge(total) : nav.clearAppBadge!()).catch(() => {});
+    }).catch(() => {});
+    tick();
     const t = setInterval(tick, 15000);
-    return () => { alive = false; clearInterval(t); };
+    const onVis = () => { if (document.visibilityState === "visible") tick(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, []);
   return n;
 }
