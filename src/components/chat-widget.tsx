@@ -107,7 +107,34 @@ export function ChatWidget() {
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
   }, [msgs, busy, open]);
-  useEffect(() => { if (open) { setUnread(0); setTimeout(() => inputRef.current?.focus(), 50); } }, [open]);
+  // En computador se enfoca el campo al abrir; en celular no, para que el teclado no tape el chat de entrada
+  useEffect(() => {
+    if (!open) return;
+    setUnread(0);
+    if (window.matchMedia("(min-width: 640px)").matches) setTimeout(() => inputRef.current?.focus(), 50);
+  }, [open]);
+
+  // Celular (iPhone/Android): el chat ocupa exactamente el área visible, también cuando sale el teclado,
+  // para que el campo y el botón de enviar siempre se vean. Además se bloquea el scroll de la página de fondo.
+  const [vp, setVp] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!open || window.matchMedia("(min-width: 640px)").matches) { setVp(null); return; }
+    const vv = window.visualViewport;
+    const update = () => setVp(vv ? { h: vv.height, top: vv.offsetTop } : { h: window.innerHeight, top: 0 });
+    update();
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [vp?.h]);
 
   async function post(payload: Record<string, unknown>) {
     const res = await fetch("/api/chat", {
@@ -179,9 +206,10 @@ export function ChatWidget() {
         <section
           role="dialog"
           aria-label="Chat de atención al cliente"
-          className="fixed inset-0 z-50 flex flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-3rem)] sm:w-[390px] sm:rounded-2xl sm:border sm:border-doshi-100 sm:shadow-2xl"
+          style={vp ? { height: vp.h, top: vp.top, bottom: "auto" } : undefined}
+          className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-white pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:pb-0 sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-3rem)] sm:w-[390px] sm:rounded-2xl sm:border sm:border-doshi-100 sm:shadow-2xl"
         >
-          <header className={`flex items-center gap-3 px-4 py-3 text-white sm:rounded-t-2xl ${human ? "bg-gradient-to-r from-emerald-700 to-emerald-500" : "bg-gradient-to-r from-doshi-700 to-doshi-500"}`}>
+          <header className={`flex shrink-0 items-center gap-3 px-4 py-3 text-white sm:rounded-t-2xl ${human ? "bg-gradient-to-r from-emerald-700 to-emerald-500" : "bg-gradient-to-r from-doshi-700 to-doshi-500"}`}>
             <span className="grid h-10 w-10 place-items-center rounded-full bg-white">{human ? <span className="text-xl">🙋</span> : <DoshiMark className="h-8 w-8" />}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-black leading-tight">{status === "active" ? (adminName ?? "Asesor") : status === "waiting" ? "Esperando un asesor…" : "Doshi · Asistente"}</p>
@@ -191,7 +219,7 @@ export function ChatWidget() {
             <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar chat" className="grid h-8 w-8 place-items-center rounded-lg text-xl hover:bg-white/15">×</button>
           </header>
 
-          <div ref={list} className="flex-1 space-y-3 overflow-y-auto bg-doshi-50/40 px-3 py-4 text-sm">
+          <div ref={list} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-doshi-50/40 px-3 py-4 text-sm">
             {shown.map((m) => {
               if (m.role === "system") return <p key={m.id} className="mx-auto max-w-[90%] rounded-xl bg-gray-100 px-3 py-2 text-center text-xs text-gray-600">{m.content}</p>;
               const mine = m.role === "user";
@@ -226,7 +254,7 @@ export function ChatWidget() {
             {error && <p className="text-center text-xs font-semibold text-red-600">{error}</p>}
           </div>
 
-          <form className="flex items-end gap-2 border-t border-doshi-100 p-3" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+          <form className="flex shrink-0 items-end gap-2 border-t border-doshi-100 p-3" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             <textarea
               ref={inputRef}
               rows={1}
@@ -235,11 +263,11 @@ export function ChatWidget() {
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
               placeholder={human ? "Escribe tu mensaje al asesor…" : "Escribe tu pregunta…"}
-              className="max-h-28 min-h-[42px] flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-doshi-500 focus:outline-none focus:ring-2 focus:ring-doshi-200"
+              className="max-h-28 min-h-[44px] min-w-0 flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2.5 text-base sm:text-sm focus:border-doshi-500 focus:outline-none focus:ring-2 focus:ring-doshi-200"
             />
-            <button type="submit" disabled={busy || !text.trim()} className="btn-primary h-[42px] px-4 disabled:opacity-50" aria-label="Enviar">➤</button>
+            <button type="submit" disabled={busy || !text.trim()} className="btn-primary h-[44px] shrink-0 px-4 disabled:opacity-50" aria-label="Enviar">➤</button>
           </form>
-          <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-gray-400">
+          <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 text-[11px] text-gray-400">
             {human
               ? <button type="button" onClick={endHuman} className="font-semibold text-gray-500 underline hover:text-red-600">Terminar chat con el asesor</button>
               : <button type="button" onClick={handoff} disabled={busy} className="font-semibold text-emerald-700 underline hover:text-emerald-800">🙋 Hablar con un asesor</button>}

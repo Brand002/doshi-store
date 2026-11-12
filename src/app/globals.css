@@ -30,3 +30,8 @@ input::-ms-reveal, input::-ms-clear { display: none; }
   #print-root { display: block !important; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #print-root .guide-label { width: 100mm !important; max-width: none !important; height: 150mm !important; aspect-ratio: auto !important; margin: 0 !important; }
 }
+
+/* iPhone hace zoom al escribir en campos con letra menor a 16 px: en celular todos los campos usan 16 px */
+@media (max-width: 639px) {
+  input, textarea, select { font-size: 16px !important; }
+}
