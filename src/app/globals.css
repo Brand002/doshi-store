@@ -18,3 +18,6 @@ body { @apply bg-doshi-50/40 text-gray-900 antialiased; }
   .th { @apply px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-gray-500; }
   .td { @apply px-4 py-3 text-sm; }
 }
+
+/* Edge trae su propio ojo en los campos de contraseña: se oculta para no duplicar el nuestro */
+input::-ms-reveal, input::-ms-clear { display: none; }

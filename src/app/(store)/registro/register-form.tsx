@@ -1,4 +1,5 @@
 "use client";
+import { PasswordInput } from "@/components/forms/password-input";
 import Link from "next/link";
 import { useFormState } from "react-dom";
 import { registerAction } from "@/app/actions/auth";
@@ -17,8 +18,8 @@ export function RegisterForm({ next }: { next: string }) {
         <input type="hidden" name="next" value={next} />
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className="label">Correo</label><input name="email" type="email" required className="input" autoComplete="email" /></div>
-          <div><label className="label">Contraseña</label><input name="password" type="password" minLength={8} required className="input" autoComplete="new-password" /></div>
-          <div><label className="label">Confirmar contraseña</label><input name="confirm" type="password" minLength={8} required className="input" autoComplete="new-password" /></div>
+          <div><label className="label">Contraseña</label><PasswordInput name="password" minLength={8} required className="input" autoComplete="new-password" /></div>
+          <div><label className="label">Confirmar contraseña</label><PasswordInput name="confirm" minLength={8} required className="input" autoComplete="new-password" /></div>
         </fieldset>
         <hr className="border-doshi-100" />
         <ProfileFields />
