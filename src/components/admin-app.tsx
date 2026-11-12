@@ -42,6 +42,8 @@ export function AdminAppPanel() {
   const [msg, setMsg] = useState<string | null>(null);
   const [installable, setInstallable] = useState(false);
   const [standalone, setStandalone] = useState(false);
+  const [installed, setInstalled] = useState(false); // ya instalada en este equipo (abierta en el navegador)
+  const [howTo, setHowTo] = useState(false);
   const [ios, setIos] = useState(false);
   const [devices, setDevices] = useState<Device[]>([]);
 
@@ -53,6 +55,9 @@ export function AdminAppPanel() {
 
   useEffect(() => {
     setStandalone(window.matchMedia("(display-mode: standalone)").matches || document.referrer.startsWith("android-app://"));
+    // ¿La app ya está instalada en este equipo? (Chrome, Edge y Brave en PC/Android)
+    const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    nav.getInstalledRelatedApps?.().then((apps) => setInstalled(apps.length > 0)).catch(() => {});
     setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
     setInstallable(Boolean(g.__bip));
     const f = () => setInstallable(true);
@@ -73,7 +78,7 @@ export function AdminAppPanel() {
 
   async function install() {
     const e = g.__bip;
-    if (!e) return;
+    if (!e) { setHowTo((v) => !v); return; } // el navegador no ofrece el botón automático: se muestran los pasos
     await e.prompt();
     await e.userChoice.catch(() => null);
     g.__bip = null;
@@ -162,7 +167,9 @@ export function AdminAppPanel() {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {installable && !standalone && <button type="button" onClick={install} className="btn-secondary">⬇️ Instalar app</button>}
+        {standalone ? <span className="self-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">✓ Estás en la app</span>
+          : installed && !installable ? <button type="button" onClick={() => setHowTo((v) => !v)} className="btn-ghost text-xs">✓ App instalada en este equipo</button>
+          : <button type="button" onClick={install} className="btn-secondary">⬇️ Instalar app</button>}
         {push === "off" && <button type="button" disabled={busy} onClick={enable} className="btn-primary">🔔 Activar notificaciones</button>}
         {push === "on" && (
           <>
@@ -172,6 +179,19 @@ export function AdminAppPanel() {
         )}
       </div>
     </div>
+    {howTo && !standalone && (
+      <div className="mt-4 rounded-xl bg-doshi-50 p-4 text-sm text-gray-700">
+        {installed ? (
+          <p><b>La app ya está instalada en este equipo.</b> Ábrela desde su ícono <b>Doshi Admin</b> en el menú Inicio, el escritorio o la barra de tareas. Si la desinstalaste, recarga esta página y vuelve a tocar “Instalar app”.</p>
+        ) : (
+          <ul className="list-disc space-y-1 pl-5">
+            <li><b>PC (Chrome, Edge o Brave):</b> toca el ícono de instalar <b>⊕</b> a la derecha de la barra de direcciones, o el menú <b>⋮ → Guardar y compartir / Aplicaciones → Instalar Doshi Admin</b>.</li>
+            <li><b>Android:</b> menú <b>⋮ → Instalar app</b> o <b>Agregar a la pantalla principal</b> (o usa el archivo .apk).</li>
+            <li><b>iPhone (Safari):</b> botón <b>Compartir → Agregar a inicio</b>.</li>
+          </ul>
+        )}
+      </div>
+    )}
     {devices.length > 0 && (
       <div className="mt-4 border-t pt-3">
         <p className="mb-2 text-xs font-black uppercase tracking-wider text-gray-500">Tus dispositivos con notificaciones</p>
