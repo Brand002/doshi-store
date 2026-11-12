@@ -25,9 +25,8 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 /* Impresión de guías: solo se imprime la etiqueta de 10 × 15 cm */
 #print-root { display: none; }
 @media print {
-  @page { size: 100mm 150mm; margin: 0; }
   body > *:not(#print-root) { display: none !important; }
   body { background: #fff !important; }
-  #print-root { display: block !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-root { display: block !important; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #print-root .guide-label { width: 100mm !important; max-width: none !important; height: 150mm !important; aspect-ratio: auto !important; margin: 0 !important; }
 }

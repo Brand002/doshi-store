@@ -11,7 +11,7 @@ import {
 import { deleteGuideAction, saveGuideAction, saveSenderAction, setGuideStatusAction } from "@/app/actions/shipments";
 import { ShippingLabel } from "./shipping-label";
 import { downloadGuidePdf } from "./guide-pdf";
-import { PrintGuide, type PrintJob } from "./print-guide";
+import { PAPER_SIZES, PrintGuide, loadPaper, savePaper, type PaperSize, type PrintJob } from "./print-guide";
 
 export type GuideRow = {
   id: string; tracking: string; status: string; createdAt: string; orderId: string | null; orderRef: string | null; autoCreated: boolean;
@@ -40,6 +40,8 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
   const [draftTrk, setDraftTrk] = useState(initial?.tracking ?? "");
   const [now, setNow] = useState("");
   const [printJob, setPrintJob] = useState<PrintJob>(null);
+  const [paper, setPaper] = useState<PaperSize>("4x6");
+  useEffect(() => { setPaper(loadPaper()); }, []);
   useEffect(() => {
     setNow(new Date().toISOString());
     if (!initial?.tracking) setDraftTrk(makeTracking());
@@ -259,6 +261,14 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
             <button type="button" className="btn-secondary" onClick={() => pdf(form, form.tracking ?? draftTrk, createdAt)}>Descargar PDF</button>
             <button type="button" className="btn-ghost" onClick={() => reset()}>Limpiar formulario</button>
           </div>
+          <label className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <span className="font-semibold">Papel de impresión:</span>
+            <select className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" value={paper}
+              onChange={(e) => { const v = e.target.value as PaperSize; setPaper(v); savePaper(v); }}>
+              {(Object.keys(PAPER_SIZES) as PaperSize[]).map((k) => <option key={k} value={k}>{PAPER_SIZES[k].label}</option>)}
+            </select>
+            <span className="text-xs text-slate-400">Se recuerda en este equipo.</span>
+          </label>
         </div>
 
         <aside className="space-y-2 xl:sticky xl:top-8">
@@ -334,7 +344,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
         </div>
       </section>
 
-      <PrintGuide job={printJob} />
+      <PrintGuide job={printJob} paper={paper} />
       <datalist id="deptos">{DEPARTAMENTOS.map((d) => <option key={d}>{d}</option>)}</datalist>
     </div>
   );
