@@ -2,7 +2,7 @@
 import type { GuideForm } from "@/lib/guides";
 import { fdate, money, volKg } from "@/lib/guides";
 
-export async function downloadGuidePdf(g: GuideForm, tracking: string, createdAt: Date | string) {
+async function buildGuidePdf(g: GuideForm, tracking: string, createdAt: Date | string) {
   const [{ jsPDF }, { default: JsBarcode }] = await Promise.all([import("jspdf"), import("jsbarcode")]);
   const doc = new jsPDF({ unit: "mm", format: [100, 150], orientation: "portrait" });
   const r = g.sender, d = g.recipient, p = g.pkg, L = 4, W = 92;
@@ -68,5 +68,11 @@ export async function downloadGuidePdf(g: GuideForm, tracking: string, createdAt
   }
   doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.text(fdate(createdAt), 96, py + 2.3, { align: "right" });
   doc.setLineWidth(0.3); doc.line(2, py + 7, 98, py + 7); doc.setFontSize(6.5); doc.text("Recibí conforme:", L, py + 12.5); doc.line(25, py + 12.5, 94, py + 12.5);
+  return doc;
+}
+
+/** Descarga el PDF de la guía */
+export async function downloadGuidePdf(g: GuideForm, tracking: string, createdAt: Date | string) {
+  const doc = await buildGuidePdf(g, tracking, createdAt);
   doc.save(`guia-${tracking}.pdf`);
 }

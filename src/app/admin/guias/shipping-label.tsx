@@ -4,7 +4,7 @@ import type { GuideForm } from "@/lib/guides";
 import { fdate, money, volKg } from "@/lib/guides";
 
 /** Etiqueta 10 × 15 cm en blanco y negro, como sale en una impresora térmica. Se actualiza mientras se escribe. */
-export function ShippingLabel({ g, tracking, createdAt }: { g: GuideForm; tracking: string; createdAt: Date | string }) {
+export function ShippingLabel({ g, tracking, createdAt, onReady }: { g: GuideForm; tracking: string; createdAt: Date | string; onReady?: () => void }) {
   const svg = useRef<SVGSVGElement>(null);
   const r = g.sender, d = g.recipient, p = g.pkg;
   const vol = volKg(p), fact = Math.max(+p.peso || 0, vol);
@@ -18,13 +18,15 @@ export function ShippingLabel({ g, tracking, createdAt }: { g: GuideForm; tracki
         JsBarcode(svg.current, tracking || "PK", { format: "CODE128", displayValue: false, height: 56, width: 2, margin: 0, background: "transparent" });
         svg.current.setAttribute("preserveAspectRatio", "none");
       } catch { /* código inválido: se deja vacío */ }
+      onReady?.();
     });
     return () => { alive = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracking]);
 
   const cell = "border-r border-black px-1.5 py-1 last:border-r-0";
   return (
-    <div className="mx-auto grid aspect-[2/3] w-full max-w-[380px] grid-rows-[auto_auto_auto_1fr_auto_auto_auto_auto] border-2 border-black bg-white font-[Arial,Helvetica,sans-serif] text-[10.5px] leading-tight text-black">
+    <div className="guide-label mx-auto grid aspect-[2/3] w-full max-w-[380px] grid-rows-[auto_auto_auto_1fr_auto_auto_auto_auto] border-2 border-black bg-white font-[Arial,Helvetica,sans-serif] text-[10.5px] leading-tight text-black">
       <div className="flex items-stretch justify-between border-b-2 border-black">
         <div className="px-2 py-1.5 text-sm font-extrabold uppercase">
           {r.nombre || "Remitente"}

@@ -27,9 +27,13 @@ export function money(v: string | number | null | undefined, cur = "COP") {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+/** Fecha en hora de Colombia (igual en el servidor y en el navegador) */
 export const fdate = (d: Date | string) => {
-  const x = new Date(d);
-  return `${pad(x.getDate())}/${pad(x.getMonth() + 1)}/${x.getFullYear()} ${pad(x.getHours())}:${pad(x.getMinutes())}`;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(new Date(d)).map((p) => [p.type, p.value]),
+  );
+  return `${parts.day}/${parts.month}/${parts.year} ${parts.hour === "24" ? "00" : parts.hour}:${parts.minute}`;
 };
 
 /** Dígito de control Luhn */

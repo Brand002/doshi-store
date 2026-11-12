@@ -79,7 +79,10 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
               <>
                 <p className="text-sm"><span className="font-mono font-bold">{o.shipments[0].tracking}</span> · {o.shipments[0].carrier} · <span className="font-semibold">{o.shipments[0].status}</span></p>
                 {!(+o.shipments[0].pkg.peso > 0) && <p className="rounded-lg bg-amber-50 p-2 text-xs font-semibold text-amber-800">Falta el peso del paquete: complétalo antes de imprimir.</p>}
-                <Link href={`/admin/guias?guia=${o.shipments[0].id}`} className="btn-primary w-full">Ver, editar o imprimir la guía</Link>
+                <div className="grid gap-2">
+                  {+o.shipments[0].pkg.peso > 0 && <Link href={`/admin/guias?guia=${o.shipments[0].id}&imprimir=1`} className="btn-primary w-full">🖨️ Imprimir guía</Link>}
+                  <Link href={`/admin/guias?guia=${o.shipments[0].id}`} className="btn-secondary w-full">Ver o editar la guía</Link>
+                </div>
               </>
             ) : (
               <>

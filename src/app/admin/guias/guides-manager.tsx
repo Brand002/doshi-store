@@ -11,6 +11,7 @@ import {
 import { deleteGuideAction, saveGuideAction, saveSenderAction, setGuideStatusAction } from "@/app/actions/shipments";
 import { ShippingLabel } from "./shipping-label";
 import { downloadGuidePdf } from "./guide-pdf";
+import { PrintGuide, type PrintJob } from "./print-guide";
 
 export type GuideRow = {
   id: string; tracking: string; status: string; createdAt: string; orderId: string | null; orderRef: string | null; autoCreated: boolean;
@@ -30,12 +31,20 @@ const newForm = (sender: GuideParty): GuideForm => ({
   sender, recipient: emptyParty(), pkg: emptyPackage(),
 });
 
-export function GuidesManager({ history, sender, initial, initialNote }: {
-  history: GuideRow[]; sender: GuideParty; initial: GuideForm | null; initialNote: string | null;
+export function GuidesManager({ history, sender, initial, initialNote, autoPrint = false }: {
+  history: GuideRow[]; sender: GuideParty; initial: GuideForm | null; initialNote: string | null; autoPrint?: boolean;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<GuideForm>(initial ?? newForm(sender));
-  const [draftTrk, setDraftTrk] = useState(() => initial?.tracking ?? makeTracking());
+  // El número de guía de prueba y la fecha se generan en el navegador (evita diferencias con el servidor)
+  const [draftTrk, setDraftTrk] = useState(initial?.tracking ?? "");
+  const [now, setNow] = useState("");
+  const [printJob, setPrintJob] = useState<PrintJob>(null);
+  useEffect(() => {
+    setNow(new Date().toISOString());
+    if (!initial?.tracking) setDraftTrk(makeTracking());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(initialNote ? { text: initialNote } : null);
   const [pending, start] = useTransition();
   const [q, setQ] = useState("");
@@ -43,7 +52,7 @@ export function GuidesManager({ history, sender, initial, initialNote }: {
   const [senderOpen, setSenderOpen] = useState(false);
 
   const editing = !!form.id;
-  const createdAt = useMemo(() => history.find((h) => h.id === form.id)?.createdAt ?? new Date().toISOString(), [history, form.id]);
+  const createdAt = useMemo(() => history.find((h) => h.id === form.id)?.createdAt ?? (now || "2000-01-01T00:00:00Z"), [history, form.id, now]);
 
   useEffect(() => {
     if (!msg) return;
@@ -79,9 +88,21 @@ export function GuidesManager({ history, sender, initial, initialNote }: {
 
   async function pdf(g: GuideForm, trk: string, when: string) {
     const err = validateGuide(g);
-    if (err) { setMsg({ text: `Completa la guía antes de imprimir: ${err}`, bad: true }); return; }
+    if (err) { setMsg({ text: `Completa la guía antes de descargarla: ${err}`, bad: true }); return; }
     try { await downloadGuidePdf(g, trk, when); } catch { setMsg({ text: "No se pudo generar el PDF. Intenta de nuevo.", bad: true }); }
   }
+
+  function print(g: GuideForm, trk: string, when: string) {
+    const err = validateGuide(g);
+    if (err) { setMsg({ text: `Completa la guía antes de imprimir: ${err}`, bad: true }); return; }
+    setPrintJob({ id: Date.now(), g, tracking: trk, createdAt: when });
+  }
+
+  // Llegó desde "Imprimir guía" en el detalle del pedido: abre la impresión directamente
+  useEffect(() => {
+    if (autoPrint && initial?.tracking) print(initial, initial.tracking, createdAt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function saveSender() {
     start(async () => {
@@ -234,6 +255,7 @@ export function GuidesManager({ history, sender, initial, initialNote }: {
 
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-primary" disabled={pending} onClick={save}>{pending ? "Guardando…" : editing ? "Guardar cambios" : "Guardar guía"}</button>
+            <button type="button" className="btn-secondary" onClick={() => print(form, form.tracking ?? draftTrk, createdAt)}>🖨️ Imprimir guía</button>
             <button type="button" className="btn-secondary" onClick={() => pdf(form, form.tracking ?? draftTrk, createdAt)}>Descargar PDF</button>
             <button type="button" className="btn-ghost" onClick={() => reset()}>Limpiar formulario</button>
           </div>
@@ -243,7 +265,7 @@ export function GuidesManager({ history, sender, initial, initialNote }: {
           <h2 className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-doshi-700">
             Vista de la guía <span className="font-mono font-medium normal-case tracking-normal text-gray-500">{form.tracking ?? draftTrk}</span>
           </h2>
-          <ShippingLabel g={form} tracking={form.tracking ?? draftTrk} createdAt={createdAt} />
+          <ShippingLabel g={form} tracking={form.tracking ?? (draftTrk || "PK000000000000")} createdAt={createdAt} />
           <p className="text-xs text-gray-500">{editing ? "Guía guardada. Los cambios se ven aquí antes de guardarlos." : "Así se verá impresa. Se actualiza mientras escribes; el número se confirma al guardar."}</p>
         </aside>
       </div>
@@ -290,6 +312,7 @@ export function GuidesManager({ history, sender, initial, initialNote }: {
                     <td className="td">
                       <div className="flex justify-end gap-1">
                         <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={() => reset(h.form)}>Editar</button>
+                        <button type="button" className="btn-primary px-2.5 py-1 text-xs" title="Abrir la impresión de la guía" onClick={() => print(h.form, h.tracking, h.createdAt)}>🖨️ Imprimir</button>
                         <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={() => pdf(h.form, h.tracking, h.createdAt)}>PDF</button>
                         <button type="button" className="btn-secondary px-2.5 py-1 text-xs" title="Copiar los datos en una guía nueva"
                           onClick={() => { reset({ ...h.form, id: undefined, tracking: undefined, orderId: null, orderRef: null }); setMsg({ text: "Datos copiados en una guía nueva. Revisa y guarda." }); }}>Repetir envío</button>
@@ -311,6 +334,7 @@ export function GuidesManager({ history, sender, initial, initialNote }: {
         </div>
       </section>
 
+      <PrintGuide job={printJob} />
       <datalist id="deptos">{DEPARTAMENTOS.map((d) => <option key={d}>{d}</option>)}</datalist>
     </div>
   );

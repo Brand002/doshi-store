@@ -6,7 +6,7 @@ import { GuidesManager, type GuideRow } from "./guides-manager";
 
 export const metadata = { title: "Guías de envío" };
 
-export default async function GuidesPage({ searchParams }: { searchParams: { pedido?: string; guia?: string } }) {
+export default async function GuidesPage({ searchParams }: { searchParams: { pedido?: string; guia?: string; imprimir?: string } }) {
   const [rows, sender] = await Promise.all([
     db.select({ s: shipments, orderRef: orders.reference }).from(shipments)
       .leftJoin(orders, eq(shipments.orderId, orders.id))
@@ -43,5 +43,5 @@ export default async function GuidesPage({ searchParams }: { searchParams: { ped
     initial = history.find((h) => h.id === searchParams.guia)?.form ?? null;
   }
 
-  return <GuidesManager history={history} sender={sender} initial={initial} initialNote={note} />;
+  return <GuidesManager history={history} sender={sender} initial={initial} initialNote={note} autoPrint={searchParams.imprimir === "1" && !!searchParams.guia} />;
 }
