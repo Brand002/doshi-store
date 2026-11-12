@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { count, eq } from "drizzle-orm";
-import { db, orders } from "@/db";
+import { db, orders, chatConversations } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { getCategoriesWithCount } from "@/lib/queries";
 import { logoutAction } from "@/app/actions/auth";
@@ -14,9 +14,10 @@ export const metadata = { title: "Administrador" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [[{ toPrepare }], cats] = await Promise.all([
+  const [[{ toPrepare }], cats, [{ waitingChats }]] = await Promise.all([
     db.select({ toPrepare: count() }).from(orders).where(eq(orders.status, "PAID")),
     getCategoriesWithCount(false),
+    db.select({ waitingChats: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting")).catch(() => [{ waitingChats: 0 }]),
   ]);
   const navCats = cats.map((c) => ({ id: c.id, name: c.name, emoji: c.emoji, count: c.count }));
 
@@ -36,11 +37,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-30 flex items-center gap-2 bg-doshi-950 px-3 py-2 md:hidden">
         <Suspense>
           <Drawer dark title={<span className="block rounded-xl bg-white px-3 py-1.5"><Logo /></span>}>
-            <AdminNav toPrepare={toPrepare} categories={navCats} />
+            <AdminNav toPrepare={toPrepare} categories={navCats} waitingChats={waitingChats} />
             {footer}
           </Drawer>
         </Suspense>
         <Link href="/admin" className="rounded-xl bg-white px-2 py-1"><Logo /></Link>
+        {waitingChats > 0 && <Link href="/admin/chats" className="ml-auto rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-black text-white">💬 {waitingChats}</Link>}
         {toPrepare > 0 && <Link href="/admin/pedidos?estado=PAID" className="ml-auto rounded-full bg-pink-500 px-2.5 py-0.5 text-xs font-black text-white">{toPrepare} por alistar</Link>}
       </header>
 
@@ -50,7 +52,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin" className="block rounded-xl bg-white px-3 py-2"><Logo /></Link>
         </div>
         <div className="px-3 pb-4">
-          <Suspense><AdminNav toPrepare={toPrepare} categories={navCats} /></Suspense>
+          <Suspense><AdminNav toPrepare={toPrepare} categories={navCats} waitingChats={waitingChats} /></Suspense>
           {footer}
         </div>
       </aside>

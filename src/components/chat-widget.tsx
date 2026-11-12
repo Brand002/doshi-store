@@ -1,16 +1,20 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { DoshiMark } from "@/components/logo";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Role = "user" | "bot" | "admin" | "system";
+type Msg = { id: string; role: Role; content: string; authorName: string | null; createdAt: string };
+type Status = "bot" | "waiting" | "active" | "closed";
+type Conv = { id: string; token: string };
 
-const KEY = "doshi_chat";
-const GREETING: Msg = { role: "assistant", content: "¡Hola! Soy **Doshi** 🐾, el asistente de la tienda. Te ayudo con productos, precios, envíos, pagos y el estado de tus pedidos. ¿Qué necesitas?" };
+const KEY = "doshi_chat_conv";
+const GREETING: Msg = { id: "greeting", role: "bot", authorName: null, createdAt: "", content: "¡Hola! Soy **Doshi** 🐾, el asistente de la tienda. Te ayudo con productos, precios, envíos, pagos y el estado de tus pedidos. Si lo prefieres, te conecto con un asesor. ¿Qué necesitas?" };
 const SUGGESTIONS = ["¿Qué me recomiendas para regalar?", "¿Dónde está mi pedido?", "¿Cuánto cuesta el envío?", "¿Cómo puedo pagar?"];
+const HANDOFF_TAG = /\s*\[ASESOR\]\s*/g;
 
 /** Convierte **negrita** y [texto](/ruta) en elementos seguros (solo enlaces internos de la tienda). */
-function inline(text: string, keyBase: string) {
+function inline(text: string, keyBase: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   const re = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0, m: RegExpExecArray | null, i = 0;
@@ -26,13 +30,12 @@ function inline(text: string, keyBase: string) {
 }
 
 function Rich({ text }: { text: string }) {
-  const lines = text.split("\n");
   return (
     <>
-      {lines.map((l, i) => {
+      {text.replace(HANDOFF_TAG, " ").trim().split("\n").map((l, i) => {
+        if (!l.trim()) return <div key={i} className="h-1.5" />;
         const bullet = /^\s*[-*•]\s+/.test(l);
         const content = inline(l.replace(/^\s*[-*•]\s+/, ""), `l${i}`);
-        if (!l.trim()) return <div key={i} className="h-1.5" />;
         return bullet
           ? <div key={i} className="flex gap-1.5"><span>•</span><span>{content}</span></div>
           : <Fragment key={i}><p>{content}</p></Fragment>;
@@ -41,50 +44,121 @@ function Rich({ text }: { text: string }) {
   );
 }
 
+const loadConv = (): Conv | null => {
+  try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v?.id && v?.token ? v : null; } catch { return null; }
+};
+const saveConv = (c: Conv | null) => {
+  try { if (c) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
+};
+
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([GREETING]);
+  const [conv, setConv] = useState<Conv | null>(null);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [status, setStatus] = useState<Status>("bot");
+  const [adminName, setAdminName] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
 
-  // La conversación se conserva mientras la pestaña esté abierta
-  useEffect(() => {
-    try { const s = sessionStorage.getItem(KEY); if (s) { const v = JSON.parse(s); if (Array.isArray(v) && v.length) setMsgs(v); } } catch { /* sin almacenamiento */ }
+  const merge = useCallback((incoming: Msg[]) => {
+    if (!incoming.length) return;
+    setMsgs((prev) => {
+      const seen = new Set(prev.map((m) => m.id));
+      const fresh = incoming.filter((m) => !seen.has(m.id));
+      if (!fresh.length) return prev;
+      if (!openRef.current) setUnread((u) => u + fresh.filter((m) => m.role === "admin").length);
+      return [...prev, ...fresh];
+    });
   }, []);
+
+  const lastAt = msgs.length ? msgs[msgs.length - 1].createdAt : null;
+
+  const poll = useCallback(async (c: Conv, after: string | null) => {
+    const q = new URLSearchParams({ id: c.id, token: c.token, ...(after ? { after } : {}) });
+    const res = await fetch(`/api/chat?${q}`, { cache: "no-store" });
+    if (res.status === 404) { saveConv(null); setConv(null); setMsgs([]); setStatus("bot"); return; }
+    if (!res.ok) return;
+    const data = await res.json();
+    setStatus(data.status);
+    setAdminName(data.adminName ?? null);
+    merge(data.messages ?? []);
+  }, [merge]);
+
+  // Recupera la conversación guardada en este navegador
   useEffect(() => {
-    try { sessionStorage.setItem(KEY, JSON.stringify(msgs.slice(-40))); } catch { /* sin almacenamiento */ }
+    const c = loadConv();
+    if (c) { setConv(c); poll(c, null).catch(() => {}); }
+  }, [poll]);
+
+  // Mientras hay un asesor (o se espera uno) se consultan los mensajes nuevos cada pocos segundos
+  useEffect(() => {
+    if (!conv || status === "bot") return;
+    const human = status === "waiting" || status === "active";
+    const t = setInterval(() => { poll(conv, lastAt).catch(() => {}); }, human ? (open ? 3500 : 10000) : 20000);
+    return () => clearInterval(t);
+  }, [conv, status, open, lastAt, poll]);
+
+  useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
-  }, [msgs, busy]);
-  useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 50); }, [open]);
+  }, [msgs, busy, open]);
+  useEffect(() => { if (open) { setUnread(0); setTimeout(() => inputRef.current?.focus(), 50); } }, [open]);
+
+  async function post(payload: Record<string, unknown>) {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...(conv ?? {}), ...payload }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "No pude enviar tu mensaje, intenta de nuevo.");
+    if (data.id && data.token && (!conv || conv.id !== data.id)) { const c = { id: data.id, token: data.token }; setConv(c); saveConv(c); }
+    if (data.status) setStatus(data.status);
+    merge(data.messages ?? []);
+    return data;
+  }
 
   async function send(raw: string) {
     const content = raw.trim().slice(0, 1000);
     if (!content || busy) return;
-    const next = [...msgs, { role: "user" as const, content }];
-    setMsgs(next);
     setText("");
+    setError(null);
     setBusy(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next.filter((m) => m !== GREETING && m.content !== GREETING.content) }),
-      });
-      const data = await res.json().catch(() => ({}));
-      setMsgs((m) => [...m, { role: "assistant", content: data.reply || data.error || "No pude responder, intenta de nuevo." }]);
-    } catch {
-      setMsgs((m) => [...m, { role: "assistant", content: "Parece que no hay conexión. Intenta de nuevo en un momento." }]);
-    } finally {
-      setBusy(false);
-    }
+    try { await post({ action: "message", message: content }); }
+    catch (e) { setError((e as Error).message); setText(content); }
+    finally { setBusy(false); }
   }
 
-  function clear() {
-    setMsgs([GREETING]);
-    try { sessionStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
+  async function handoff() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await post({ action: "handoff" });
+      await poll({ id: data.id, token: data.token }, lastAt);
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   }
+
+  async function endHuman() {
+    if (!conv) return;
+    try { await post({ action: "end" }); await poll(conv, lastAt); } catch { /* ignorar */ }
+  }
+
+  async function reset() {
+    if (conv && (status === "waiting" || status === "active")) await endHuman();
+    saveConv(null); setConv(null); setMsgs([]); setStatus("bot"); setAdminName(null); setError(null);
+  }
+
+  const human = status === "waiting" || status === "active";
+  const shown = [GREETING, ...msgs];
+  const lastBot = [...msgs].reverse().find((m) => m.role !== "user");
+  const offerHandoff = !human && !busy && lastBot?.role === "bot" && /\[ASESOR\]/.test(lastBot.content);
 
   return (
     <>
@@ -96,7 +170,8 @@ export function ChatWidget() {
           className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-doshi-600 py-2 pl-2 pr-4 font-bold text-white shadow-lg shadow-doshi-900/30 transition hover:bg-doshi-700 sm:bottom-6 sm:right-6"
         >
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white"><DoshiMark className="h-7 w-7" /></span>
-          ¿Te ayudo?
+          {human ? "Chat con asesor" : "¿Te ayudo?"}
+          {unread > 0 && <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-pink-500 px-1.5 text-xs font-black">{unread}</span>}
         </button>
       )}
 
@@ -106,44 +181,52 @@ export function ChatWidget() {
           aria-label="Chat de atención al cliente"
           className="fixed inset-0 z-50 flex flex-col bg-white sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-3rem)] sm:w-[390px] sm:rounded-2xl sm:border sm:border-doshi-100 sm:shadow-2xl"
         >
-          <header className="flex items-center gap-3 bg-gradient-to-r from-doshi-700 to-doshi-500 px-4 py-3 text-white sm:rounded-t-2xl">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-white"><DoshiMark className="h-8 w-8" /></span>
+          <header className={`flex items-center gap-3 px-4 py-3 text-white sm:rounded-t-2xl ${human ? "bg-gradient-to-r from-emerald-700 to-emerald-500" : "bg-gradient-to-r from-doshi-700 to-doshi-500"}`}>
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-white">{human ? <span className="text-xl">🙋</span> : <DoshiMark className="h-8 w-8" />}</span>
             <div className="min-w-0 flex-1">
-              <p className="font-black leading-tight">Doshi · Asistente</p>
-              <p className="text-xs text-doshi-100">Asistente con IA</p>
+              <p className="truncate font-black leading-tight">{status === "active" ? (adminName ?? "Asesor") : status === "waiting" ? "Esperando un asesor…" : "Doshi · Asistente"}</p>
+              <p className="text-xs text-white/80">{status === "active" ? "Asesor de Doshi Store" : status === "waiting" ? "Te responderemos en este chat" : "Asistente con IA"}</p>
             </div>
-            <button type="button" onClick={clear} className="rounded-lg px-2 py-1 text-xs font-semibold text-doshi-50 hover:bg-white/15" title="Empezar una conversación nueva">Nuevo chat</button>
+            <button type="button" onClick={reset} className="rounded-lg px-2 py-1 text-xs font-semibold text-white/90 hover:bg-white/15" title="Empezar una conversación nueva">Nuevo chat</button>
             <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar chat" className="grid h-8 w-8 place-items-center rounded-lg text-xl hover:bg-white/15">×</button>
           </header>
 
           <div ref={list} className="flex-1 space-y-3 overflow-y-auto bg-doshi-50/40 px-3 py-4 text-sm">
-            {msgs.map((m, i) => (
-              <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                <div className={`max-w-[85%] space-y-0.5 rounded-2xl px-3.5 py-2 leading-relaxed ${m.role === "user" ? "rounded-br-sm bg-doshi-600 text-white" : "rounded-bl-sm border border-doshi-100 bg-white text-gray-800"}`}>
-                  {m.role === "user" ? <p className="whitespace-pre-wrap">{m.content}</p> : <Rich text={m.content} />}
+            {shown.map((m) => {
+              if (m.role === "system") return <p key={m.id} className="mx-auto max-w-[90%] rounded-xl bg-gray-100 px-3 py-2 text-center text-xs text-gray-600">{m.content}</p>;
+              const mine = m.role === "user";
+              return (
+                <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
+                  <div className={`max-w-[85%] space-y-0.5 rounded-2xl px-3.5 py-2 leading-relaxed ${mine ? "rounded-br-sm bg-doshi-600 text-white" : m.role === "admin" ? "rounded-bl-sm border border-emerald-200 bg-emerald-50 text-gray-800" : "rounded-bl-sm border border-doshi-100 bg-white text-gray-800"}`}>
+                    {m.role === "admin" && <p className="text-[11px] font-black text-emerald-700">{m.authorName ?? "Asesor"} · Asesor</p>}
+                    {mine ? <p className="whitespace-pre-wrap">{m.content}</p> : <Rich text={m.content} />}
+                  </div>
                 </div>
-              </div>
-            ))}
-            {busy && (
+              );
+            })}
+            {busy && !human && (
               <div className="flex justify-start">
                 <div className="flex gap-1 rounded-2xl rounded-bl-sm border border-doshi-100 bg-white px-4 py-3" aria-label="Escribiendo">
                   {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-doshi-400" style={{ animationDelay: `${d}ms` }} />)}
                 </div>
               </div>
             )}
-            {msgs.length === 1 && !busy && (
+            {offerHandoff && (
+              <div className="flex justify-center">
+                <button type="button" onClick={handoff} className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow hover:bg-emerald-700">🙋 Hablar con un asesor</button>
+              </div>
+            )}
+            {msgs.length === 0 && !busy && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {SUGGESTIONS.map((s) => (
                   <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-doshi-200 bg-white px-3 py-1.5 text-xs font-semibold text-doshi-700 hover:bg-doshi-50">{s}</button>
                 ))}
               </div>
             )}
+            {error && <p className="text-center text-xs font-semibold text-red-600">{error}</p>}
           </div>
 
-          <form
-            className="flex items-end gap-2 border-t border-doshi-100 p-3"
-            onSubmit={(e) => { e.preventDefault(); send(text); }}
-          >
+          <form className="flex items-end gap-2 border-t border-doshi-100 p-3" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             <textarea
               ref={inputRef}
               rows={1}
@@ -151,12 +234,17 @@ export function ChatWidget() {
               maxLength={1000}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
-              placeholder="Escribe tu pregunta…"
+              placeholder={human ? "Escribe tu mensaje al asesor…" : "Escribe tu pregunta…"}
               className="max-h-28 min-h-[42px] flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-doshi-500 focus:outline-none focus:ring-2 focus:ring-doshi-200"
             />
             <button type="submit" disabled={busy || !text.trim()} className="btn-primary h-[42px] px-4 disabled:opacity-50" aria-label="Enviar">➤</button>
           </form>
-          <p className="pb-2 text-center text-[10px] text-gray-400">Las respuestas las genera una IA y pueden tener errores.</p>
+          <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-gray-400">
+            {human
+              ? <button type="button" onClick={endHuman} className="font-semibold text-gray-500 underline hover:text-red-600">Terminar chat con el asesor</button>
+              : <button type="button" onClick={handoff} disabled={busy} className="font-semibold text-emerald-700 underline hover:text-emerald-800">🙋 Hablar con un asesor</button>}
+            <span>{human ? "Atención humana" : "Respuestas generadas por IA"}</span>
+          </div>
         </section>
       )}
     </>

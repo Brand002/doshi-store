@@ -1,51 +1,110 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { desc, eq, inArray, and } from "drizzle-orm";
+import { db, chatConversations, chatMessages } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { askGemini, buildSystemPrompt, chatbotEnabled } from "@/lib/chatbot";
+import { askGemini, buildSystemPrompt, chatbotEnabled, type ChatMsg } from "@/lib/chatbot";
+import { addMessage, createConversation, getConversation, messagesAfter, toPublic } from "@/lib/live-chat";
 import { SITE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-const body = z.object({
-  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(1000) })).min(1).max(40),
-});
-
-// Límite sencillo por IP (en memoria, por instancia): evita que alguien agote la cuota gratis de Gemini
+// Límite sencillo por IP (en memoria, por instancia): evita abusos y que se agote la cuota gratis de Gemini
 const hits = new Map<string, number[]>();
-function limited(ip: string) {
+function limited(ip: string, max = 12) {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
   recent.push(now);
   hits.set(ip, recent);
   if (hits.size > 5000) hits.clear();
-  return recent.length > 12;
+  return recent.length > max;
+}
+const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
+
+const fallback = `Por ahora no puedo responder automáticamente 😿. Puedes hablar con un asesor con el botón de abajo, revisar [Ayuda](/ayuda) o escribirnos a **${SITE.supportEmail}**. [ASESOR]`;
+
+/** GET /api/chat?id=&token=&after= → estado de la conversación y mensajes nuevos (el widget lo consulta cada pocos segundos cuando hay un asesor). */
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const conv = await getConversation(u.searchParams.get("id"), u.searchParams.get("token"));
+  if (!conv) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const msgs = await messagesAfter(conv.id, u.searchParams.get("after"));
+  return NextResponse.json({ status: conv.status, adminName: conv.adminName, messages: msgs.map(toPublic) });
 }
 
-const fallback = `Por ahora no puedo responder automáticamente 😿. Revisa las preguntas frecuentes en [Ayuda](/ayuda) o escríbenos a **${SITE.supportEmail}** (${SITE.supportHours}).`;
+const postBody = z.object({
+  id: z.string().optional(),
+  token: z.string().optional(),
+  action: z.enum(["message", "handoff", "end"]).default("message"),
+  message: z.string().trim().max(1000).optional(),
+});
 
+/** POST /api/chat → enviar mensaje, pedir asesor ("handoff") o terminar la atención con el asesor ("end"). */
 export async function POST(req: Request) {
-  const parsed = body.safeParse(await req.json().catch(() => null));
+  const parsed = postBody.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Mensaje inválido" }, { status: 400 });
-
-  if (!chatbotEnabled()) return NextResponse.json({ reply: fallback, configured: false });
-
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
-  if (limited(ip)) return NextResponse.json({ reply: "Vas muy rápido 😅. Espera un momento y vuelve a escribirme." });
-
-  // Solo las últimas 12 intervenciones, y la conversación debe empezar con el cliente
-  let msgs = parsed.data.messages.slice(-12);
-  while (msgs.length && msgs[0].role !== "user") msgs = msgs.slice(1);
-  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return NextResponse.json({ error: "Mensaje inválido" }, { status: 400 });
+  const { action, message } = parsed.data;
+  if (limited(ipOf(req), 20)) return NextResponse.json({ error: "Vas muy rápido 😅. Espera un momento y vuelve a escribirme." }, { status: 429 });
 
   const user = await getCurrentUser().catch(() => null);
-  try {
-    const system = await buildSystemPrompt(user ? { id: user.id, name: user.name } : null);
-    const reply = await askGemini(system, msgs);
-    return NextResponse.json({ reply });
-  } catch (e) {
-    console.error("[chatbot]", e);
-    // Al administrador se le muestra el error técnico para poder diagnosticarlo
-    if (user?.role === "ADMIN") return NextResponse.json({ reply: `Tuve un problema para responder.\n\nDetalle técnico (solo lo ve el admin): ${String((e as Error).message).slice(0, 400)}` });
-    return NextResponse.json({ reply: `Tuve un problema para responder. Intenta de nuevo en un momento o escríbenos a **${SITE.supportEmail}**.` });
+  let conv = await getConversation(parsed.data.id, parsed.data.token);
+  if (!conv) {
+    if (action !== "message" && action !== "handoff") return NextResponse.json({ error: "not_found" }, { status: 404 });
+    conv = await createConversation(user ? { id: user.id, name: user.name, email: user.email } : null);
+  } else if (user && !conv.userId) {
+    // El visitante inició sesión después: se asocia el chat a su cuenta
+    await db.update(chatConversations).set({ userId: user.id, name: user.name, email: user.email }).where(eq(chatConversations.id, conv.id));
   }
+  const base = { id: conv.id, token: conv.token };
+
+  /* ── Pedir un asesor ── */
+  if (action === "handoff") {
+    if (conv.status !== "waiting" && conv.status !== "active") {
+      await db.update(chatConversations).set({ status: "waiting", handoffAt: new Date(), adminId: null, adminName: null, adminSeenAt: null }).where(eq(chatConversations.id, conv.id));
+      await addMessage(conv.id, "system", `Te estamos conectando con un asesor 🙋. Escribe aquí tu consulta y te responderemos en este mismo chat (${SITE.supportHours}).`);
+    }
+    return NextResponse.json({ ...base, status: "waiting" });
+  }
+
+  /* ── Terminar la atención con el asesor y volver al bot ── */
+  if (action === "end") {
+    if (conv.status === "waiting" || conv.status === "active") {
+      await db.update(chatConversations).set({ status: "closed" }).where(eq(chatConversations.id, conv.id));
+      await addMessage(conv.id, "system", "Terminaste la conversación con el asesor. Si necesitas algo más, aquí sigue Doshi 🐾.");
+    }
+    return NextResponse.json({ ...base, status: "closed" });
+  }
+
+  /* ── Mensaje del cliente ── */
+  if (!message) return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
+  const userMsg = await addMessage(conv.id, "user", message);
+
+  // Con un asesor (o esperándolo): no responde la IA, el mensaje le llega al administrador
+  if (conv.status === "waiting" || conv.status === "active") {
+    return NextResponse.json({ ...base, status: conv.status, messages: [toPublic(userMsg)] });
+  }
+  if (conv.status === "closed") await db.update(chatConversations).set({ status: "bot" }).where(eq(chatConversations.id, conv.id));
+
+  let reply: string;
+  if (!chatbotEnabled()) reply = fallback;
+  else if (limited(`ai:${ipOf(req)}`)) reply = "Vas muy rápido 😅. Espera un momento y vuelve a escribirme.";
+  else {
+    try {
+      // Historial reciente de esta conversación (cliente, bot y asesor) para que la IA tenga contexto
+      const recent = await db.select().from(chatMessages)
+        .where(and(eq(chatMessages.conversationId, conv.id), inArray(chatMessages.role, ["user", "bot", "admin"])))
+        .orderBy(desc(chatMessages.createdAt)).limit(12);
+      let history: ChatMsg[] = recent.reverse().map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.content.replace(/\s*\[ASESOR\]\s*$/, "") }));
+      while (history.length && history[0].role !== "user") history = history.slice(1);
+      const system = await buildSystemPrompt(user ? { id: user.id, name: user.name } : null);
+      reply = await askGemini(system, history);
+    } catch (e) {
+      console.error("[chatbot]", e);
+      reply = user?.role === "ADMIN"
+        ? `Tuve un problema para responder.\n\nDetalle técnico (solo lo ve el admin): ${String((e as Error).message).slice(0, 400)}`
+        : `Tuve un problema para responder. Si quieres, te conecto con un asesor. [ASESOR]`;
+    }
+  }
+  const botMsg = await addMessage(conv.id, "bot", reply.slice(0, 4000));
+  return NextResponse.json({ ...base, status: "bot", messages: [toPublic(userMsg), toPublic(botMsg)] });
 }

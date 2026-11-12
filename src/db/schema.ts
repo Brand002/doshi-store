@@ -157,6 +157,52 @@ export const settings = pgTable("settings", {
   updatedAt: updatedAt(),
 });
 
+/* ───────── Chat de atención (bot + asesor humano) ───────── */
+
+export const CHAT_STATUSES = ["bot", "waiting", "active", "closed"] as const; // bot · esperando asesor · con asesor · cerrado
+export type ChatStatus = (typeof CHAT_STATUSES)[number];
+export type ChatRole = "user" | "bot" | "admin" | "system";
+
+export const chatConversations = pgTable(
+  "chat_conversations",
+  {
+    id: id(),
+    token: text("token").notNull(), // secreto que guarda el navegador del cliente para leer su chat
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull().default("Visitante"),
+    email: text("email"),
+    status: text("status").$type<ChatStatus>().notNull().default("bot"),
+    adminId: text("admin_id").references(() => users.id, { onDelete: "set null" }),
+    adminName: text("admin_name"),
+    handoffAt: timestamp("handoff_at", { withTimezone: true }),
+    adminSeenAt: timestamp("admin_seen_at", { withTimezone: true }),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("chat_conv_status_idx").on(t.status), index("chat_conv_last_idx").on(t.lastMessageAt)],
+);
+
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: id(),
+    conversationId: text("conversation_id").notNull().references(() => chatConversations.id, { onDelete: "cascade" }),
+    role: text("role").$type<ChatRole>().notNull(),
+    content: text("content").notNull(),
+    authorName: text("author_name"),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 6 }).notNull().defaultNow(),
+  },
+  (t) => [index("chat_msg_conv_idx").on(t.conversationId, t.createdAt)],
+);
+
+export const chatConversationsRelations = relations(chatConversations, ({ many, one }) => ({
+  messages: many(chatMessages),
+  user: one(users, { fields: [chatConversations.userId], references: [users.id] }),
+}));
+export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
+  conversation: one(chatConversations, { fields: [chatMessages.conversationId], references: [chatConversations.id] }),
+}));
+
 export const usersRelations = relations(users, ({ many }) => ({ orders: many(orders) }));
 export const categoriesRelations = relations(categories, ({ many }) => ({ products: many(products) }));
 export const productsRelations = relations(products, ({ one }) => ({
@@ -181,6 +227,8 @@ export type Product = typeof products.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type Shipment = typeof shipments.$inferSelect;
+export type ChatConversation = typeof chatConversations.$inferSelect;
+export type ChatMessage = typeof chatMessages.$inferSelect;
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 
 export { sql };

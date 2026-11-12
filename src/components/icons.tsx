@@ -14,3 +14,4 @@ export const TrashIcon = ({ className }: P) => base(<><path d="M3 6h18M8 6V4a2 2
 export const PlusIcon = ({ className }: P) => base(<path d="M12 5v14M5 12h14" />, className);
 export const UsersIcon = ({ className }: P) => base(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></>, className);
 export const TruckIcon = ({ className }: P) => base(<><path d="M1 3h15v13H1z" /><path d="M16 8h4l3 3v5h-7z" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></>, className);
+export const ChatIcon = ({ className }: P) => base(<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />, className);

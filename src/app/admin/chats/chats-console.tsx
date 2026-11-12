@@ -1,0 +1,196 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+type Row = {
+  id: string; name: string; email: string | null; userId: string | null; status: "bot" | "waiting" | "active" | "closed";
+  adminName: string | null; adminId: string | null; lastMessageAt: string; last: string | null; unread: number;
+};
+type Msg = { id: string; role: "user" | "bot" | "admin" | "system"; content: string; authorName: string | null; createdAt: string };
+type Detail = { conversation: Row & { createdAt: string }; orders: { id: string; reference: string; status: string; total: string }[] };
+
+const BADGE: Record<Row["status"], string> = {
+  waiting: "bg-amber-100 text-amber-800",
+  active: "bg-emerald-100 text-emerald-800",
+  closed: "bg-gray-200 text-gray-700",
+  bot: "bg-doshi-100 text-doshi-800",
+};
+const LABEL: Record<Row["status"], string> = { waiting: "Esperando", active: "En atención", closed: "Cerrado", bot: "Solo bot" };
+const time = (d: string) => new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short", timeZone: "America/Bogota" }).format(new Date(d));
+const clean = (s: string) => s.replace(/\s*\[ASESOR\]\s*/g, " ").replace(/\*\*/g, "").trim();
+
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = 0.08;
+    o.start(); o.stop(ctx.currentTime + 0.18);
+  } catch { /* sin audio */ }
+}
+
+export function ChatsConsole({ initialId }: { initialId: string | null }) {
+  const [filter, setFilter] = useState<"abiertos" | "todos">("abiertos");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [me, setMe] = useState<string | null>(null);
+  const [sel, setSel] = useState<string | null>(initialId);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  const waitingRef = useRef<number | null>(null);
+
+  const loadList = useCallback(async () => {
+    const res = await fetch(`/api/admin/chats?filtro=${filter}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    setRows(data.chats);
+    setMe(data.me);
+    setLoaded(true);
+    if (waitingRef.current !== null && data.waiting > waitingRef.current) beep(); // aviso sonoro cuando llega un cliente nuevo
+    waitingRef.current = data.waiting;
+  }, [filter]);
+
+  useEffect(() => {
+    loadList().catch(() => {});
+    const t = setInterval(() => loadList().catch(() => {}), 5000);
+    return () => clearInterval(t);
+  }, [loadList]);
+
+  const lastAt = msgs.length ? msgs[msgs.length - 1].createdAt : null;
+
+  const loadChat = useCallback(async (id: string, after: string | null) => {
+    const res = await fetch(`/api/admin/chats/${id}${after ? `?after=${encodeURIComponent(after)}` : ""}`, { cache: "no-store" });
+    if (!res.ok) { if (res.status === 404) { setSel(null); setDetail(null); } return; }
+    const data = await res.json();
+    if (!after) { setDetail({ conversation: data.conversation, orders: data.orders }); setMsgs(data.messages); }
+    else {
+      setDetail((d) => (d ? { ...d, conversation: data.conversation } : d));
+      setMsgs((prev) => { const seen = new Set(prev.map((m) => m.id)); return [...prev, ...data.messages.filter((m: Msg) => !seen.has(m.id))]; });
+    }
+  }, []);
+
+  useEffect(() => {
+    setMsgs([]); setDetail(null);
+    if (sel) loadChat(sel, null).catch(() => {});
+  }, [sel, loadChat]);
+
+  useEffect(() => {
+    if (!sel) return;
+    const t = setInterval(() => loadChat(sel, lastAt).catch(() => {}), 3000);
+    return () => clearInterval(t);
+  }, [sel, lastAt, loadChat]);
+
+  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs.length]);
+
+  async function act(action: "reply" | "take" | "close" | "delete", message?: string) {
+    if (!sel) return;
+    if (action === "delete" && !confirm("¿Eliminar esta conversación para siempre? No se puede deshacer.")) return;
+    setSending(true);
+    try {
+      const res = await fetch(`/api/admin/chats/${sel}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, message }) });
+      if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? "No se pudo completar"); return; }
+      if (action === "delete") { setSel(null); setDetail(null); setMsgs([]); }
+      else await loadChat(sel, lastAt);
+      if (action === "reply") setText("");
+      loadList().catch(() => {});
+    } finally { setSending(false); }
+  }
+
+  const c = detail?.conversation;
+  const open = c && (c.status === "waiting" || c.status === "active");
+  const mine = c?.status === "active" && c.adminId === me;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      {/* Lista de conversaciones */}
+      <aside className={`card overflow-hidden p-0 ${sel ? "hidden lg:block" : ""}`}>
+        <div className="flex gap-1 border-b p-2">
+          {(["abiertos", "todos"] as const).map((f) => (
+            <button key={f} type="button" onClick={() => setFilter(f)}
+              className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-bold ${filter === f ? "bg-doshi-600 text-white" : "text-gray-600 hover:bg-gray-100"}`}>
+              {f === "abiertos" ? "Por atender" : "Últimos 30 días"}
+            </button>
+          ))}
+        </div>
+        <ul className="max-h-[70vh] divide-y overflow-y-auto">
+          {loaded && rows.length === 0 && (
+            <li className="p-6 text-center text-sm text-gray-500">{filter === "abiertos" ? "No hay clientes esperando un asesor 🎉" : "Sin conversaciones recientes."}</li>
+          )}
+          {rows.map((r) => (
+            <li key={r.id}>
+              <button type="button" onClick={() => setSel(r.id)} className={`block w-full px-3 py-3 text-left hover:bg-doshi-50 ${sel === r.id ? "bg-doshi-50" : ""}`}>
+                <div className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate font-bold text-gray-900">{r.name}</span>
+                  {r.unread > 0 && r.status !== "closed" && <span className="rounded-full bg-pink-500 px-2 text-xs font-black text-white">{r.unread}</span>}
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${BADGE[r.status]}`}>{LABEL[r.status]}</span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-gray-500">{r.last ? clean(r.last) : "—"}</p>
+                <p className="text-[11px] text-gray-400">{time(r.lastMessageAt)}{r.adminName && r.status === "active" ? ` · ${r.adminName}` : ""}</p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      {/* Conversación */}
+      <section className={`card flex h-[75vh] min-h-[480px] flex-col overflow-hidden p-0 ${sel ? "" : "hidden lg:flex"}`}>
+        {!c ? (
+          <div className="grid flex-1 place-items-center p-6 text-center text-sm text-gray-500">{sel ? "Cargando…" : "Elige una conversación de la lista."}</div>
+        ) : (
+          <>
+            <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+              <button type="button" onClick={() => setSel(null)} className="rounded-lg px-2 py-1 text-lg lg:hidden" aria-label="Volver">←</button>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-black text-gray-900">{c.name} <span className={`ml-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-bold ${BADGE[c.status]}`}>{LABEL[c.status]}</span></p>
+                <p className="truncate text-xs text-gray-500">{c.email ?? "Visitante sin cuenta"}{c.adminName && c.status === "active" ? ` · Atiende: ${c.adminName}` : ""}</p>
+              </div>
+              {c.status === "waiting" && <button type="button" disabled={sending} onClick={() => act("take")} className="btn-primary px-3 py-1.5 text-sm">Atender</button>}
+              {c.status === "active" && !mine && <button type="button" disabled={sending} onClick={() => act("take")} className="btn-secondary px-3 py-1.5 text-sm">Tomar el chat</button>}
+              {open && <button type="button" disabled={sending} onClick={() => act("close")} className="btn-secondary px-3 py-1.5 text-sm">Cerrar chat</button>}
+              <button type="button" disabled={sending} onClick={() => act("delete")} className="rounded-lg px-2 py-1.5 text-sm text-red-600 hover:bg-red-50" title="Eliminar conversación">🗑</button>
+            </header>
+
+            {detail.orders.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 border-b bg-gray-50 px-4 py-2 text-xs">
+                <span className="font-bold text-gray-500">Pedidos:</span>
+                {detail.orders.map((o) => (
+                  <Link key={o.id} href={`/admin/pedidos/${o.id}`} target="_blank" className="rounded-full border bg-white px-2 py-0.5 font-semibold text-doshi-700 hover:bg-doshi-50">{o.reference} · {o.status} · {o.total}</Link>
+                ))}
+              </div>
+            )}
+
+            <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto bg-gray-50/60 px-4 py-4 text-sm">
+              {msgs.map((m) => {
+                if (m.role === "system") return <p key={m.id} className="mx-auto max-w-[90%] text-center text-xs text-gray-500">— {m.content} · {time(m.createdAt)} —</p>;
+                const right = m.role === "admin";
+                return (
+                  <div key={m.id} className={right ? "flex justify-end" : "flex justify-start"}>
+                    <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${right ? "rounded-br-sm bg-emerald-600 text-white" : m.role === "bot" ? "rounded-bl-sm border border-doshi-100 bg-doshi-50 text-gray-700" : "rounded-bl-sm border bg-white text-gray-900"}`}>
+                      <p className={`text-[11px] font-bold ${right ? "text-emerald-100" : "text-gray-400"}`}>{m.role === "bot" ? "🤖 Bot" : m.role === "admin" ? `${m.authorName ?? "Asesor"}` : c.name} · {time(m.createdAt)}</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">{m.role === "bot" ? clean(m.content) : m.content}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <form className="flex items-end gap-2 border-t p-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act("reply", text.trim()); }}>
+              <textarea
+                rows={2}
+                value={text}
+                maxLength={2000}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim()) act("reply", text.trim()); } }}
+                placeholder={open ? "Escribe tu respuesta al cliente… (Enter para enviar)" : "El chat está cerrado. Si escribes, se vuelve a abrir con el cliente."}
+                className="min-h-[52px] flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+              />
+              <button type="submit" disabled={sending || !text.trim()} className="h-[52px] rounded-xl bg-emerald-600 px-4 font-bold text-white hover:bg-emerald-700 disabled:opacity-50">Enviar</button>
+            </form>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

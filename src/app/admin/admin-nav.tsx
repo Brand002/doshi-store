@@ -1,11 +1,25 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BoxIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
+import { useEffect, useState } from "react";
+import { BoxIcon, ChatIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
 
 type Cat = { id: string; name: string; emoji: string | null; count: number };
 
-export function AdminNav({ toPrepare, categories }: { toPrepare: number; categories: Cat[] }) {
+/** Cuántos clientes están esperando un asesor (se actualiza cada 15 s). */
+function useWaitingChats(initial: number) {
+  const [n, setN] = useState(initial);
+  useEffect(() => {
+    let alive = true;
+    const tick = () => fetch("/api/admin/chats?filtro=contador", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => { if (alive && d) setN(d.waiting); }).catch(() => {});
+    const t = setInterval(tick, 15000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+  return n;
+}
+
+export function AdminNav({ toPrepare, categories, waitingChats = 0 }: { toPrepare: number; categories: Cat[]; waitingChats?: number }) {
+  const waiting = useWaitingChats(waitingChats);
   const path = usePathname();
   const sp = useSearchParams();
   const activeCat = sp.get("categoria");
@@ -18,6 +32,10 @@ export function AdminNav({ toPrepare, categories }: { toPrepare: number; categor
       <Link href="/admin/pedidos" className={link("/admin/pedidos")}>
         <ClipboardIcon /> Pedidos
         {toPrepare > 0 && <span className="ml-auto rounded-full bg-pink-500 px-2 text-xs font-black text-white">{toPrepare}</span>}
+      </Link>
+      <Link href="/admin/chats" className={link("/admin/chats")}>
+        <ChatIcon /> Chats con clientes
+        {waiting > 0 && <span className="ml-auto animate-pulse rounded-full bg-emerald-500 px-2 text-xs font-black text-white">{waiting}</span>}
       </Link>
       <Link href="/admin/guias" className={link("/admin/guias")}><TruckIcon /> Guías de envío</Link>
       <Link href="/admin/productos" className={link("/admin/productos")}><BoxIcon /> Productos</Link>
