@@ -71,8 +71,7 @@ export type GuideForm = {
 
 /** Valida una guía; devuelve el primer error o null */
 export function validateGuide(g: GuideForm): string | null {
-  const r = g.recipient, s = g.sender, p = g.pkg;
-  if (!s.nombre.trim() || !s.ciudad.trim()) return "El remitente necesita nombre y ciudad.";
+  const r = g.recipient, p = g.pkg; // el remitente es opcional: se puede dejar en blanco para llenarlo a mano
   const req: [string, string][] = [[r.nombre, "nombre del destinatario"], [r.tel, "teléfono del destinatario"], [r.dir, "dirección"], [r.ciudad, "ciudad"], [r.depto, "departamento / estado"], [r.cp, "código postal"], [p.peso, "peso"], [p.contenido, "contenido"], [p.valor, "valor declarado"]];
   for (const [v, name] of req) if (!String(v ?? "").trim()) return `Falta el ${name}.`;
   if (+p.peso <= 0) return "El peso debe ser mayor que 0.";

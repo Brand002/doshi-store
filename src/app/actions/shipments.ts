@@ -92,7 +92,6 @@ export async function deleteGuideAction(id: string) {
 export async function saveSenderAction(sender: GuideForm["sender"]) {
   await requireAdmin();
   const s = party.parse(sender);
-  if (!s.nombre || !s.ciudad) return { ok: false as const, error: "El remitente necesita nombre y ciudad." };
   await setSender(s);
   return { ok: true as const };
 }

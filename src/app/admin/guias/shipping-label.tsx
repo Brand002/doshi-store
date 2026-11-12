@@ -29,7 +29,7 @@ export function ShippingLabel({ g, tracking, createdAt, onReady }: { g: GuideFor
     <div className="guide-label mx-auto grid aspect-[2/3] w-full max-w-[380px] grid-rows-[auto_auto_auto_1fr_auto_auto_auto_auto] border-2 border-black bg-white font-[Arial,Helvetica,sans-serif] text-[10.5px] leading-tight text-black">
       <div className="flex items-stretch justify-between border-b-2 border-black">
         <div className="px-2 py-1.5 text-sm font-extrabold uppercase">
-          {r.nombre || "Remitente"}
+          {r.nombre || "\u00a0"}
           <small className="block text-[9px] font-semibold tracking-wider">{g.carrier} · GUÍA DE ENVÍO</small>
         </div>
         <div className="flex items-center bg-black px-2.5 text-[15px] font-extrabold text-white">{g.service}</div>
@@ -40,8 +40,13 @@ export function ShippingLabel({ g, tracking, createdAt, onReady }: { g: GuideFor
       </div>
       <div className="border-b border-black px-2.5 py-1.5">
         <div className="text-[8.5px] font-extrabold uppercase tracking-widest">Remite</div>
-        {r.nombre}{r.doc && ` · ${r.doc}`}{r.tel && ` · Tel ${r.tel}`}
-        <br /><span className="text-gray-600">{[r.dir, r.ciudad, r.depto, r.pais].filter(Boolean).join(", ")}</span>
+        {/* Lo que no se llenó sale como línea en blanco para escribir a mano */}
+        <div className="flex gap-2">
+          <span className="min-w-0 flex-1">{r.nombre || <Blank label="Nombre" />}</span>
+          <span className="shrink-0">{r.tel ? `Tel ${r.tel}` : <Blank label="Tel" w="w-20" />}</span>
+        </div>
+        {r.doc && <div>{r.doc}</div>}
+        <div className="text-gray-600">{[r.dir, r.ciudad, r.depto, r.pais].filter(Boolean).join(", ") || <Blank label="Dirección" />}</div>
       </div>
       <div className="grid content-start gap-0.5 border-b-2 border-black px-2.5 py-2">
         <div className="text-[8.5px] font-extrabold uppercase tracking-widest">Destinatario</div>
@@ -74,4 +79,9 @@ export function ShippingLabel({ g, tracking, createdAt, onReady }: { g: GuideFor
       </div>
     </div>
   );
+}
+
+/** Espacio en blanco con línea para llenar a mano */
+function Blank({ label, w = "flex-1" }: { label: string; w?: string }) {
+  return <span className="inline-flex w-full items-end gap-1 text-[9px] text-gray-500">{label}:<span className={`${w} mb-[2px] inline-block border-b border-black`} /></span>;
 }

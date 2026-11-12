@@ -27,8 +27,18 @@ async function buildGuidePdf(g: GuideForm, tracking: string, createdAt: Date | s
   // remitente
   let y = 48; doc.setFont("helvetica", "bold"); doc.setFontSize(6); doc.text("REMITE", L, y);
   doc.setFont("helvetica", "normal"); doc.setFontSize(7.5);
-  const rl = doc.splitTextToSize([r.nombre, r.doc, r.tel ? `Tel ${r.tel}` : ""].filter(Boolean).join(" · ") + "\n" + [r.dir, r.ciudad, r.depto, r.pais].filter(Boolean).join(", "), W).slice(0, 3);
-  doc.text(rl, L, y + 3.5); y += 3.5 + rl.length * 3.2 + 1;
+  // Lo que el remitente dejó vacío sale como línea en blanco para escribir a mano
+  const blank = (label: string, x: number, yy: number, x2: number) => {
+    doc.setFontSize(6); doc.text(`${label}:`, x, yy); const lx = x + doc.getTextWidth(`${label}:`) + 1;
+    doc.setLineWidth(0.2); doc.line(lx, yy + 0.4, x2, yy + 0.4); doc.setLineWidth(0.6); doc.setFontSize(7.5);
+  };
+  y += 3.5;
+  if (r.nombre) doc.text(doc.splitTextToSize([r.nombre, r.doc].filter(Boolean).join(" · "), r.tel ? 62 : W)[0], L, y); else blank("Nombre", L, y, r.tel ? 62 : 66);
+  if (r.tel) doc.text(`Tel ${r.tel}`, 96, y, { align: "right" }); else blank("Tel", 69, y, 96);
+  y += 3.6;
+  const addr = [r.dir, r.ciudad, r.depto, r.pais].filter(Boolean).join(", ");
+  if (addr) { const al = doc.splitTextToSize(addr, W).slice(0, 2); doc.text(al, L, y); y += al.length * 3.2; } else { blank("Dirección", L, y, 96); y += 3.2; }
+  y += 1;
   doc.setLineWidth(0.3); doc.line(2, y, 98, y); doc.setLineWidth(0.6);
   // destinatario
   y += 4; doc.setFont("helvetica", "bold"); doc.setFontSize(6); doc.text("DESTINATARIO", L, y);

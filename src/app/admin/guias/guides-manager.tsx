@@ -109,7 +109,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
   function saveSender() {
     start(async () => {
       const res = await saveSenderAction(form.sender);
-      setMsg(res.ok ? { text: "Remitente guardado. Se usará en todas las guías nuevas." } : { text: res.error, bad: true });
+      void res; setMsg({ text: "Remitente guardado. Se usará en todas las guías nuevas." });
       if (res.ok) setSenderOpen(false);
     });
   }
@@ -172,16 +172,17 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
           <fieldset className="card grid gap-3 p-4">
             <legend className="px-1 text-xs font-black uppercase tracking-wider text-doshi-700">Remitente</legend>
             <button type="button" onClick={() => setSenderOpen((o) => !o)} className="flex items-center justify-between text-left text-sm font-semibold">
-              <span>{[form.sender.nombre, form.sender.ciudad].filter(Boolean).join(" · ") || "Sin remitente"}</span>
+              <span>{[form.sender.nombre, form.sender.ciudad].filter(Boolean).join(" · ") || "En blanco (para llenar a mano)"}</span>
               <span className="text-xs text-doshi-600">{senderOpen ? "Cerrar" : "Editar"}</span>
             </button>
+            {senderOpen && <p className="text-xs text-gray-500">Todos los datos del remitente son opcionales. Lo que dejes vacío sale como línea en blanco en la guía para escribirlo a mano.</p>}
             {senderOpen && (
               <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-                <label className={`${lab} col-span-2 md:col-span-3`}>Nombre o tienda {req}<input className={input} value={form.sender.nombre} onChange={(e) => setS("nombre", e.target.value)} /></label>
+                <label className={`${lab} col-span-2 md:col-span-3`}>Nombre o tienda<input className={input} value={form.sender.nombre} onChange={(e) => setS("nombre", e.target.value)} /></label>
                 <label className={`${lab} col-span-2 md:col-span-3`}>NIT / C.C.<input className={input} value={form.sender.doc} onChange={(e) => setS("doc", e.target.value)} /></label>
                 <label className={`${lab} col-span-2`}>Teléfono<input className={input} value={form.sender.tel} onChange={(e) => setS("tel", e.target.value)} inputMode="tel" /></label>
                 <label className={`${lab} col-span-2 md:col-span-4`}>Dirección<input className={input} value={form.sender.dir} onChange={(e) => setS("dir", e.target.value)} /></label>
-                <label className={`${lab} col-span-1 md:col-span-2`}>Ciudad {req}<input className={input} value={form.sender.ciudad} onChange={(e) => setS("ciudad", e.target.value)} /></label>
+                <label className={`${lab} col-span-1 md:col-span-2`}>Ciudad<input className={input} value={form.sender.ciudad} onChange={(e) => setS("ciudad", e.target.value)} /></label>
                 <label className={`${lab} col-span-1 md:col-span-2`}>Departamento<input className={input} value={form.sender.depto} onChange={(e) => setS("depto", e.target.value)} list="deptos" /></label>
                 <label className={`${lab} col-span-1`}>País<input className={input} value={form.sender.pais} onChange={(e) => setS("pais", e.target.value)} /></label>
                 <label className={`${lab} col-span-1`}>C. postal<input className={input} value={form.sender.cp} onChange={(e) => setS("cp", e.target.value)} inputMode="numeric" /></label>
