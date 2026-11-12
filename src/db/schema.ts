@@ -32,6 +32,7 @@ export const users = pgTable("users", {
   role: roleEnum("role").notNull().default("CUSTOMER"),
   disabled: boolean("disabled").notNull().default(false), // cuenta inhabilitada por el admin
   isOwner: boolean("is_owner").notNull().default(false), // admin principal: el único que puede dar o quitar el rol de admin
+  theme: text("theme").$type<"light" | "dark" | "system">().notNull().default("light"), // apariencia: claro, oscuro o automático
   phone: text("phone"),
   documentType: text("document_type"),
   documentNumber: text("document_number"),

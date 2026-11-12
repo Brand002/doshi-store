@@ -10,6 +10,7 @@ const STATEMENTS = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "disabled" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "is_owner" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "restocked_at" timestamp with time zone`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "theme" text DEFAULT 'light' NOT NULL`,
   `CREATE TABLE IF NOT EXISTS "shipments" (
      "id" text PRIMARY KEY NOT NULL,
      "tracking" text NOT NULL,

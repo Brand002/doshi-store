@@ -6,6 +6,7 @@ import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { PayAgainButton } from "@/components/pay-again-button";
 import { ProfileForm, PasswordForm } from "./forms";
+import { ThemeSelector } from "@/components/theme-selector";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mi cuenta" };
@@ -43,6 +44,11 @@ export default async function AccountPage() {
           <h2 className="mb-1 text-lg font-black">Mis datos</h2>
           <p className="mb-4 text-sm text-gray-500">{user.email}</p>
           <ProfileForm user={user} />
+        </section>
+        <section className="card p-6">
+          <h2 className="mb-1 text-lg font-black">Apariencia</h2>
+          <p className="mb-3 text-sm text-gray-500">Elige cómo quieres ver la tienda.</p>
+          <ThemeSelector initial={user.theme} />
         </section>
         <section className="card p-6">
           <h2 className="mb-4 text-lg font-black">Cambiar contraseña</h2>

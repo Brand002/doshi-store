@@ -8,6 +8,7 @@ import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
 import { Drawer } from "@/components/drawer";
 import { AdminNav } from "./admin-nav";
+import { ThemeSelector } from "@/components/theme-selector";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Administrador" };
@@ -24,6 +25,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const footer = (
     <div className="mt-4 space-y-1 border-t border-doshi-900 pt-3">
       <p className="px-3 pb-1 text-xs text-doshi-300">Sesión: {admin.name}</p>
+      <div className="px-2 pb-2">
+        <p className="px-1 pb-1 text-[11px] font-black uppercase tracking-wider text-doshi-400">Apariencia</p>
+        <ThemeSelector initial={admin.theme} compact />
+      </div>
       <Link href="/" className="block rounded-lg px-3 py-2 text-sm text-doshi-200 hover:bg-doshi-900">↗ Ver tienda</Link>
       <form action={logoutAction}>
         <button className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-300 hover:bg-doshi-900">🚪 Cerrar sesión</button>

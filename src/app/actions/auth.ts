@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { db, users } from "@/db";
 import { createSession, destroySession, requireUser } from "@/lib/auth";
 
@@ -81,4 +82,13 @@ export async function changePasswordAction(_: FormState, fd: FormData): Promise<
   if (!u || !(await bcrypt.compare(current, u.passwordHash))) return { error: "La contraseña actual no es correcta" };
   await db.update(users).set({ passwordHash: await bcrypt.hash(next, 10) }).where(eq(users.id, me.id));
   return { ok: "Contraseña actualizada ✔" };
+}
+
+/** Guarda la apariencia (claro / oscuro / automático) en la cuenta del usuario. */
+export async function setThemeAction(theme: string) {
+  const me = await requireUser("/cuenta");
+  const t = theme === "dark" || theme === "system" ? theme : "light";
+  await db.update(users).set({ theme: t }).where(eq(users.id, me.id));
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
