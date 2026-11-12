@@ -73,14 +73,15 @@ ${ordersInfo}`;
  *  Si el modelo principal está saturado o no existe, intenta con el de respaldo. */
 export async function askGemini(system: string, messages: ChatMsg[]): Promise<string> {
   const key = process.env.GEMINI_API_KEY!.trim();
-  const models = [...new Set([process.env.GEMINI_MODEL || "gemini-2.5-flash", "gemini-2.5-flash-lite"])];
+  // Google retira modelos viejos para cuentas nuevas: se prueba en orden hasta que uno responda
+  const models = [...new Set([process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"])];
   const contents = messages.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }));
   const base = process.env.GEMINI_BASE_URL;
   const endpoints = (model: string) => {
     const m = encodeURIComponent(model);
     const studio = `${base || "https://generativelanguage.googleapis.com"}/v1beta/models/${m}:generateContent`;
     const vertex = `${base || "https://aiplatform.googleapis.com"}/v1/publishers/google/models/${m}:generateContent`;
-    return key.startsWith("AQ.") ? [vertex, studio] : [studio, vertex];
+    return [studio, vertex];
   };
 
   let lastErr = "";
@@ -94,7 +95,7 @@ export async function askGemini(system: string, messages: ChatMsg[]): Promise<st
           contents,
           generationConfig: {
             temperature: 0.4,
-            maxOutputTokens: 700,
+            maxOutputTokens: model.includes("2.5") ? 700 : 2048,
             ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
