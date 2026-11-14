@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
-export function PayAgainButton({ orderId }: { orderId: string }) {
+import { useRouter } from "next/navigation";
+import { openPaymentTab, sendToPayment } from "@/lib/payment-tab";
+export function PayAgainButton({ orderId, label = "Pagar ahora", stay = false }: { orderId: string; label?: string; stay?: boolean }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -10,12 +13,16 @@ export function PayAgainButton({ orderId }: { orderId: string }) {
         className="btn-primary px-3 py-1.5 text-xs"
         onClick={async () => {
           setLoading(true);
+          const tab = openPaymentTab();
           const res = await fetch(`/api/orders/${orderId}/pay`, { method: "POST" });
           const data = await res.json();
-          if (res.ok) window.location.href = data.checkoutUrl;
-          else { setError(data.error); setLoading(false); }
+          if (res.ok) {
+            const other = sendToPayment(tab, data.checkoutUrl);
+            setLoading(false);
+            if (other && !stay) router.push(`/pedido/esperando?id=${orderId}`);
+          } else { tab?.close(); setError(data.error); setLoading(false); }
         }}
-      >{loading ? "Abriendo el pago…" : "Pagar ahora"}</button>
+      >{loading ? "Abriendo el pago…" : label}</button>
       {error && <span className="text-xs text-red-600">{error}</span>}
     </span>
   );

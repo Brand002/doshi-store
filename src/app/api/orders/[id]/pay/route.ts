@@ -14,6 +14,11 @@ export async function POST(_: Request, { params }: { params: { id: string } }) {
   if (order.status !== "PENDING_PAYMENT" && order.status !== "CANCELLED")
     return NextResponse.json({ error: "Este pedido ya fue pagado" }, { status: 409 });
 
+  // Hay un pago en proceso (PSE, efectivo en corresponsal…): no se genera otro para no perderlo
+  if (order.paymentStatus === "PENDING") return NextResponse.json({ error: "Ya tienes un pago en proceso para este pedido. Si pagaste en un corresponsal o por PSE, espera la confirmación." }, { status: 409 });
+  // Aún no hubo ningún intento: se reabre la misma pantalla de pago con la misma referencia
+  if (order.status === "PENDING_PAYMENT" && !order.wompiTransactionId && !order.paymentStatus) return NextResponse.json({ checkoutUrl: buildCheckoutUrl(order) });
+
   // Con el pago propio (/pagar) la referencia nueva se genera solo si el intento anterior falló (evita perder un PSE en proceso)
   if (!isDemoPayments() && process.env.WOMPI_CUSTOM_CHECKOUT === "true") return NextResponse.json({ checkoutUrl: `/pagar/${order.id}` });
 
