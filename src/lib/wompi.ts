@@ -5,19 +5,22 @@ import { db, orders, orderItems, products } from "@/db";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
+/** Llave pública de Wompi (se lee en el servidor). Vercel no deja guardar como "secreto" una variable NEXT_PUBLIC_, por eso se usa WOMPI_PUBLIC_KEY. */
+export const wompiPublicKey = () => (process.env["WOMPI_PUBLIC_KEY"] || process.env["NEXT_PUBLIC_WOMPI_PUBLIC_KEY"] || "").trim();
+
 /**
  * Ambiente de Wompi según la llave pública: pub_test_… = pruebas (sandbox, no cobra), pub_prod_… = producción (cobros reales).
  * Así no hay que configurar el ambiente aparte y nunca se mezclan llaves de prueba con la API real.
  */
 export function wompiEnv(): "sandbox" | "production" {
-  const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
+  const key = wompiPublicKey();
   if (key.startsWith("pub_prod_")) return "production";
   if (key.startsWith("pub_test_")) return "sandbox";
   return process.env.WOMPI_ENV === "production" ? "production" : "sandbox";
 }
 export const wompiApi = () => (wompiEnv() === "production" ? "https://production.wompi.co/v1" : "https://sandbox.wompi.co/v1");
 export const isWompiSandbox = () => {
-  const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
+  const key = wompiPublicKey();
   return !isDemoPayments() && Boolean(key) && !key.includes("XXXX") && wompiEnv() === "sandbox";
 };
 
@@ -25,7 +28,7 @@ export const WOMPI_CHECKOUT_URL = "https://checkout.wompi.co/p/";
 
 /** Firma de integridad: SHA256(referencia + montoEnCentavos + moneda + secretoIntegridad) */
 export function integritySignature(reference: string, amountInCents: number, currency = "COP") {
-  return sha256(`${reference}${amountInCents}${currency}${process.env.WOMPI_INTEGRITY_SECRET}`);
+  return sha256(`${reference}${amountInCents}${currency}${(process.env.WOMPI_INTEGRITY_SECRET || "").trim()}`);
 }
 
 /**
@@ -34,7 +37,7 @@ export function integritySignature(reference: string, amountInCents: number, cur
  * salvo que se fuerce con DEMO_PAYMENTS="true" (no recomendado).
  */
 export function isDemoPayments() {
-  const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
+  const key = wompiPublicKey();
   const noKeys = !key || key.includes("XXXX");
   if (!noKeys) return false;
   return process.env.NODE_ENV !== "production" || process.env.DEMO_PAYMENTS === "true";
@@ -58,7 +61,7 @@ export function buildCheckoutUrl(o: {
   if (isDemoPayments()) return `/pago-demo?ref=${encodeURIComponent(o.reference)}`;
   const [docType, ...docRest] = o.shipDocument.split(" ");
   const params = new URLSearchParams({
-    "public-key": process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "",
+    "public-key": wompiPublicKey(),
     currency: "COP",
     "amount-in-cents": String(amountInCents),
     reference: o.reference,
@@ -95,7 +98,7 @@ export function verifyEventSignature(event: {
   const values = event.signature.properties
     .map((path) => path.split(".").reduce<unknown>((acc, k) => (acc as Record<string, unknown>)?.[k], event.data))
     .join("");
-  const expected = sha256(`${values}${event.timestamp}${process.env.WOMPI_EVENTS_SECRET}`);
+  const expected = sha256(`${values}${event.timestamp}${(process.env.WOMPI_EVENTS_SECRET || "").trim()}`);
   return expected.toUpperCase() === String(event.signature.checksum).toUpperCase();
 }
 
@@ -191,9 +194,9 @@ async function applyTransactionInner(tx: WompiTransaction) {
 
 /** Estado de la configuración de pagos para el panel (nunca devuelve los secretos, solo su prefijo). */
 export async function wompiStatus() {
-  const pub = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
-  const integ = process.env.WOMPI_INTEGRITY_SECRET || "";
-  const events = process.env.WOMPI_EVENTS_SECRET || "";
+  const pub = wompiPublicKey();
+  const integ = (process.env.WOMPI_INTEGRITY_SECRET || "").trim();
+  const events = (process.env.WOMPI_EVENTS_SECRET || "").trim();
   const env = wompiEnv();
   const want = env === "production" ? "prod" : "test";
   const prefix = (v: string) => (v ? v.split("_").slice(0, 2).join("_") + "_…" : null);

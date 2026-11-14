@@ -45,7 +45,7 @@ export default async function PagosPage() {
       <section className="card p-5">
         <h2 className="font-black text-doshi-950">Revisión de la configuración</h2>
         <ul className="divide-y">
-          <Row ok={s.publicKey.ok} label="Llave pública (NEXT_PUBLIC_WOMPI_PUBLIC_KEY)"
+          <Row ok={s.publicKey.ok} label="Llave pública (WOMPI_PUBLIC_KEY)"
             detail={s.publicKey.set ? <>Configurada: <code>{s.publicKey.prefix}</code>{!s.publicKey.ok && <> — debe empezar por <code>pub_test_</code> (pruebas) o <code>pub_prod_</code> (producción)</>}</> : "Falta. Cópiala de Wompi → Desarrolladores."} />
           <Row ok={s.integrity.ok} label="Secreto de integridad (WOMPI_INTEGRITY_SECRET)"
             detail={s.integrity.set ? <>Configurado: <code>{s.integrity.prefix}</code>{!s.integrity.ok && <> — para este ambiente debe empezar por <code>{want}_integrity_</code></>}</> : "Falta. Está en Wompi → Desarrolladores → Secretos para integración técnica."} />
@@ -74,7 +74,7 @@ export default async function PagosPage() {
         <h2 className="font-black text-doshi-950">Pasos para activar Wompi</h2>
         <ol className="list-decimal space-y-1.5 pl-5">
           <li>Crea tu cuenta en <a className="font-bold text-doshi-700 underline" href="https://comercios.wompi.co" target="_blank" rel="noreferrer">comercios.wompi.co</a> (gratis). Apenas te registras tienes llaves de <b>pruebas</b>.</li>
-          <li>En Vercel → Settings → Environment Variables pon: <code>NEXT_PUBLIC_WOMPI_PUBLIC_KEY</code>, <code>WOMPI_INTEGRITY_SECRET</code> y <code>WOMPI_EVENTS_SECRET</code> (las de pruebas primero).</li>
+          <li>En Vercel → Settings → Environment Variables pon: <code>WOMPI_PUBLIC_KEY</code>, <code>WOMPI_INTEGRITY_SECRET</code> y <code>WOMPI_EVENTS_SECRET</code> (las de pruebas primero).</li>
           <li>Configura la <b>URL de eventos</b> de arriba en Wompi.</li>
           <li>Haz <b>Redeploy</b> en Vercel y vuelve a esta página: todo debe salir en verde.</li>
           <li>Haz una compra de prueba con los datos de prueba de Wompi (tarjeta aprobada y rechazada, PSE y Nequi) y revisa que el pedido cambie a “Pagado”.</li>
