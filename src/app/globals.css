@@ -37,272 +37,407 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 }
 
 /* ───────── Modo oscuro ─────────
-   La tienda usa clases de Tailwind de colores claros; aquí se traducen a la paleta oscura cuando <html> tiene la clase "dark". */
+   Paleta sobria (generada con scripts/dark-theme.py): fondos casi negros, lavanda apagado y estados poco saturados.
+   La tienda usa clases de Tailwind de colores claros; aquí se traducen cuando <html> tiene la clase "dark". */
 html.dark { color-scheme: dark; }
-.dark body { background-color:#0f0b18; color:#f1edf9; }
-.dark .card { background-color:#18122a; border-color:#33284f; box-shadow:none; }
-.dark .btn-secondary { background-color:#211936; border-color:#463a66; color:#dcc9ff; }
-.dark .btn-secondary:hover { background-color:#2c2246; }
-.dark .btn-ghost { color:#dcc9ff; }
-.dark .btn-ghost:hover { background-color:#2c2246; }
-.dark .input, .dark input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), .dark textarea, .dark select { background-color:#211936; color:#f1edf9; border-color:#463a66; }
-.dark .input:focus, .dark input:focus, .dark textarea:focus, .dark select:focus { border-color:#8540f5; --tw-ring-color:rgba(133,64,245,.35); }
-.dark ::placeholder { color:#7a728d; }
-.dark .label { color:#d9d3e6; }
-.dark .th { color:#9b93ae; }
-.dark .border, .dark .border-b, .dark .border-t, .dark .border-r, .dark .border-l, .dark .divide-y>:not([hidden])~:not([hidden]) { border-color:#33284f; }
-.dark .from-doshi-50 { --tw-gradient-from:#211936 var(--tw-gradient-from-position); --tw-gradient-to:rgba(33,25,54,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to); }
-.dark .from-doshi-100 { --tw-gradient-from:#2c2246 var(--tw-gradient-from-position); --tw-gradient-to:rgba(44,34,70,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to); }
-.dark .via-doshi-50 { --tw-gradient-to:rgba(33,25,54,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), #211936 var(--tw-gradient-via-position), var(--tw-gradient-to); }
-.dark .to-white { --tw-gradient-to:#18122a var(--tw-gradient-to-position); }
-.dark .to-pink-50 { --tw-gradient-to:#2a1530 var(--tw-gradient-to-position); }
-.dark details summary { color:#f1edf9; }
-.dark ::-webkit-scrollbar-thumb { background:#463a66; }
-.dark .bg-white{background-color:#18122a}
-.dark .hover\:bg-white:hover{background-color:#18122a}
-.dark .focus\:bg-white:focus{background-color:#18122a}
-.dark .group:hover .group-hover\:bg-white{background-color:#18122a}
-.dark .bg-white\/90{background-color:rgba(24,18,42,.9)}
-.dark .hover\:bg-white\/90:hover{background-color:rgba(24,18,42,.9)}
-.dark .focus\:bg-white\/90:focus{background-color:rgba(24,18,42,.9)}
-.dark .group:hover .group-hover\:bg-white\/90{background-color:rgba(24,18,42,.9)}
-.dark .bg-gray-50{background-color:#211936}
-.dark .hover\:bg-gray-50:hover{background-color:#211936}
-.dark .focus\:bg-gray-50:focus{background-color:#211936}
-.dark .group:hover .group-hover\:bg-gray-50{background-color:#211936}
-.dark .bg-gray-50\/60{background-color:#211936}
-.dark .hover\:bg-gray-50\/60:hover{background-color:#211936}
-.dark .focus\:bg-gray-50\/60:focus{background-color:#211936}
-.dark .group:hover .group-hover\:bg-gray-50\/60{background-color:#211936}
-.dark .bg-gray-100{background-color:#2c2246}
-.dark .hover\:bg-gray-100:hover{background-color:#2c2246}
-.dark .focus\:bg-gray-100:focus{background-color:#2c2246}
-.dark .group:hover .group-hover\:bg-gray-100{background-color:#2c2246}
-.dark .bg-gray-200{background-color:#2c2246}
-.dark .hover\:bg-gray-200:hover{background-color:#2c2246}
-.dark .focus\:bg-gray-200:focus{background-color:#2c2246}
-.dark .group:hover .group-hover\:bg-gray-200{background-color:#2c2246}
-.dark .bg-doshi-50{background-color:#211936}
-.dark .hover\:bg-doshi-50:hover{background-color:#211936}
-.dark .focus\:bg-doshi-50:focus{background-color:#211936}
-.dark .group:hover .group-hover\:bg-doshi-50{background-color:#211936}
-.dark .bg-doshi-50\/40{background-color:#0f0b18}
-.dark .hover\:bg-doshi-50\/40:hover{background-color:#0f0b18}
-.dark .focus\:bg-doshi-50\/40:focus{background-color:#0f0b18}
-.dark .group:hover .group-hover\:bg-doshi-50\/40{background-color:#0f0b18}
-.dark .bg-doshi-50\/50{background-color:#211936}
-.dark .hover\:bg-doshi-50\/50:hover{background-color:#211936}
-.dark .focus\:bg-doshi-50\/50:focus{background-color:#211936}
-.dark .group:hover .group-hover\:bg-doshi-50\/50{background-color:#211936}
-.dark .bg-doshi-100{background-color:#2c2246}
-.dark .hover\:bg-doshi-100:hover{background-color:#2c2246}
-.dark .focus\:bg-doshi-100:focus{background-color:#2c2246}
-.dark .group:hover .group-hover\:bg-doshi-100{background-color:#2c2246}
-.dark .bg-doshi-200{background-color:#463a66}
-.dark .hover\:bg-doshi-200:hover{background-color:#463a66}
-.dark .focus\:bg-doshi-200:focus{background-color:#463a66}
-.dark .group:hover .group-hover\:bg-doshi-200{background-color:#463a66}
-.dark .bg-amber-50{background-color:rgba(245,158,11,.10)}
-.dark .hover\:bg-amber-50:hover{background-color:rgba(245,158,11,.10)}
-.dark .focus\:bg-amber-50:focus{background-color:rgba(245,158,11,.10)}
-.dark .group:hover .group-hover\:bg-amber-50{background-color:rgba(245,158,11,.10)}
-.dark .bg-amber-100{background-color:rgba(245,158,11,.20)}
-.dark .hover\:bg-amber-100:hover{background-color:rgba(245,158,11,.20)}
-.dark .focus\:bg-amber-100:focus{background-color:rgba(245,158,11,.20)}
-.dark .group:hover .group-hover\:bg-amber-100{background-color:rgba(245,158,11,.20)}
-.dark .bg-emerald-50{background-color:rgba(16,185,129,.10)}
-.dark .hover\:bg-emerald-50:hover{background-color:rgba(16,185,129,.10)}
-.dark .focus\:bg-emerald-50:focus{background-color:rgba(16,185,129,.10)}
-.dark .group:hover .group-hover\:bg-emerald-50{background-color:rgba(16,185,129,.10)}
-.dark .bg-emerald-100{background-color:rgba(16,185,129,.20)}
-.dark .hover\:bg-emerald-100:hover{background-color:rgba(16,185,129,.20)}
-.dark .focus\:bg-emerald-100:focus{background-color:rgba(16,185,129,.20)}
-.dark .group:hover .group-hover\:bg-emerald-100{background-color:rgba(16,185,129,.20)}
-.dark .bg-red-50{background-color:rgba(239,68,68,.12)}
-.dark .hover\:bg-red-50:hover{background-color:rgba(239,68,68,.12)}
-.dark .focus\:bg-red-50:focus{background-color:rgba(239,68,68,.12)}
-.dark .group:hover .group-hover\:bg-red-50{background-color:rgba(239,68,68,.12)}
-.dark .bg-red-100{background-color:rgba(239,68,68,.20)}
-.dark .hover\:bg-red-100:hover{background-color:rgba(239,68,68,.20)}
-.dark .focus\:bg-red-100:focus{background-color:rgba(239,68,68,.20)}
-.dark .group:hover .group-hover\:bg-red-100{background-color:rgba(239,68,68,.20)}
-.dark .bg-sky-100{background-color:rgba(56,189,248,.18)}
-.dark .hover\:bg-sky-100:hover{background-color:rgba(56,189,248,.18)}
-.dark .focus\:bg-sky-100:focus{background-color:rgba(56,189,248,.18)}
-.dark .group:hover .group-hover\:bg-sky-100{background-color:rgba(56,189,248,.18)}
-.dark .bg-blue-100{background-color:rgba(59,130,246,.20)}
-.dark .hover\:bg-blue-100:hover{background-color:rgba(59,130,246,.20)}
-.dark .focus\:bg-blue-100:focus{background-color:rgba(59,130,246,.20)}
-.dark .group:hover .group-hover\:bg-blue-100{background-color:rgba(59,130,246,.20)}
-.dark .bg-pink-100{background-color:rgba(236,72,153,.20)}
-.dark .hover\:bg-pink-100:hover{background-color:rgba(236,72,153,.20)}
-.dark .focus\:bg-pink-100:focus{background-color:rgba(236,72,153,.20)}
-.dark .group:hover .group-hover\:bg-pink-100{background-color:rgba(236,72,153,.20)}
-.dark .text-gray-900{color:#f1edf9}
-.dark .hover\:text-gray-900:hover{color:#f1edf9}
-.dark .focus\:text-gray-900:focus{color:#f1edf9}
-.dark .group:hover .group-hover\:text-gray-900{color:#f1edf9}
-.dark .text-gray-800{color:#f1edf9}
-.dark .hover\:text-gray-800:hover{color:#f1edf9}
-.dark .focus\:text-gray-800:focus{color:#f1edf9}
-.dark .group:hover .group-hover\:text-gray-800{color:#f1edf9}
-.dark .text-gray-700{color:#d9d3e6}
-.dark .hover\:text-gray-700:hover{color:#d9d3e6}
-.dark .focus\:text-gray-700:focus{color:#d9d3e6}
-.dark .group:hover .group-hover\:text-gray-700{color:#d9d3e6}
-.dark .text-gray-600{color:#bcb4cc}
-.dark .hover\:text-gray-600:hover{color:#bcb4cc}
-.dark .focus\:text-gray-600:focus{color:#bcb4cc}
-.dark .group:hover .group-hover\:text-gray-600{color:#bcb4cc}
-.dark .text-gray-500{color:#9b93ae}
-.dark .hover\:text-gray-500:hover{color:#9b93ae}
-.dark .focus\:text-gray-500:focus{color:#9b93ae}
-.dark .group:hover .group-hover\:text-gray-500{color:#9b93ae}
-.dark .text-gray-400{color:#7a728d}
-.dark .hover\:text-gray-400:hover{color:#7a728d}
-.dark .focus\:text-gray-400:focus{color:#7a728d}
-.dark .group:hover .group-hover\:text-gray-400{color:#7a728d}
-.dark .text-slate-600{color:#bcb4cc}
-.dark .hover\:text-slate-600:hover{color:#bcb4cc}
-.dark .focus\:text-slate-600:focus{color:#bcb4cc}
-.dark .group:hover .group-hover\:text-slate-600{color:#bcb4cc}
-.dark .text-slate-400{color:#7a728d}
-.dark .hover\:text-slate-400:hover{color:#7a728d}
-.dark .focus\:text-slate-400:focus{color:#7a728d}
-.dark .group:hover .group-hover\:text-slate-400{color:#7a728d}
-.dark .text-black{color:#f1edf9}
-.dark .hover\:text-black:hover{color:#f1edf9}
-.dark .focus\:text-black:focus{color:#f1edf9}
-.dark .group:hover .group-hover\:text-black{color:#f1edf9}
-.dark .text-doshi-950{color:#f1edf9}
-.dark .hover\:text-doshi-950:hover{color:#f1edf9}
-.dark .focus\:text-doshi-950:focus{color:#f1edf9}
-.dark .group:hover .group-hover\:text-doshi-950{color:#f1edf9}
-.dark .text-doshi-900{color:#dcc9ff}
-.dark .hover\:text-doshi-900:hover{color:#dcc9ff}
-.dark .focus\:text-doshi-900:focus{color:#dcc9ff}
-.dark .group:hover .group-hover\:text-doshi-900{color:#dcc9ff}
-.dark .text-doshi-800{color:#dcc9ff}
-.dark .hover\:text-doshi-800:hover{color:#dcc9ff}
-.dark .focus\:text-doshi-800:focus{color:#dcc9ff}
-.dark .group:hover .group-hover\:text-doshi-800{color:#dcc9ff}
-.dark .text-doshi-700{color:#c4a6ff}
-.dark .hover\:text-doshi-700:hover{color:#c4a6ff}
-.dark .focus\:text-doshi-700:focus{color:#c4a6ff}
-.dark .group:hover .group-hover\:text-doshi-700{color:#c4a6ff}
-.dark .text-doshi-600{color:#c4a6ff}
-.dark .hover\:text-doshi-600:hover{color:#c4a6ff}
-.dark .focus\:text-doshi-600:focus{color:#c4a6ff}
-.dark .group:hover .group-hover\:text-doshi-600{color:#c4a6ff}
-.dark .text-doshi-500{color:#b088ff}
-.dark .hover\:text-doshi-500:hover{color:#b088ff}
-.dark .focus\:text-doshi-500:focus{color:#b088ff}
-.dark .group:hover .group-hover\:text-doshi-500{color:#b088ff}
-.dark .text-amber-950{color:#fde68a}
-.dark .hover\:text-amber-950:hover{color:#fde68a}
-.dark .focus\:text-amber-950:focus{color:#fde68a}
-.dark .group:hover .group-hover\:text-amber-950{color:#fde68a}
-.dark .text-amber-800{color:#fcd34d}
-.dark .hover\:text-amber-800:hover{color:#fcd34d}
-.dark .focus\:text-amber-800:focus{color:#fcd34d}
-.dark .group:hover .group-hover\:text-amber-800{color:#fcd34d}
-.dark .text-amber-700{color:#fcd34d}
-.dark .hover\:text-amber-700:hover{color:#fcd34d}
-.dark .focus\:text-amber-700:focus{color:#fcd34d}
-.dark .group:hover .group-hover\:text-amber-700{color:#fcd34d}
-.dark .text-amber-600{color:#fbbf24}
-.dark .hover\:text-amber-600:hover{color:#fbbf24}
-.dark .focus\:text-amber-600:focus{color:#fbbf24}
-.dark .group:hover .group-hover\:text-amber-600{color:#fbbf24}
-.dark .text-emerald-800{color:#6ee7b7}
-.dark .hover\:text-emerald-800:hover{color:#6ee7b7}
-.dark .focus\:text-emerald-800:focus{color:#6ee7b7}
-.dark .group:hover .group-hover\:text-emerald-800{color:#6ee7b7}
-.dark .text-emerald-700{color:#6ee7b7}
-.dark .hover\:text-emerald-700:hover{color:#6ee7b7}
-.dark .focus\:text-emerald-700:focus{color:#6ee7b7}
-.dark .group:hover .group-hover\:text-emerald-700{color:#6ee7b7}
-.dark .text-emerald-600{color:#34d399}
-.dark .hover\:text-emerald-600:hover{color:#34d399}
-.dark .focus\:text-emerald-600:focus{color:#34d399}
-.dark .group:hover .group-hover\:text-emerald-600{color:#34d399}
-.dark .text-red-700{color:#fca5a5}
-.dark .hover\:text-red-700:hover{color:#fca5a5}
-.dark .focus\:text-red-700:focus{color:#fca5a5}
-.dark .group:hover .group-hover\:text-red-700{color:#fca5a5}
-.dark .text-red-600{color:#f87171}
-.dark .hover\:text-red-600:hover{color:#f87171}
-.dark .focus\:text-red-600:focus{color:#f87171}
-.dark .group:hover .group-hover\:text-red-600{color:#f87171}
-.dark .text-sky-800{color:#7dd3fc}
-.dark .hover\:text-sky-800:hover{color:#7dd3fc}
-.dark .focus\:text-sky-800:focus{color:#7dd3fc}
-.dark .group:hover .group-hover\:text-sky-800{color:#7dd3fc}
-.dark .text-sky-700{color:#7dd3fc}
-.dark .hover\:text-sky-700:hover{color:#7dd3fc}
-.dark .focus\:text-sky-700:focus{color:#7dd3fc}
-.dark .group:hover .group-hover\:text-sky-700{color:#7dd3fc}
-.dark .text-blue-800{color:#93c5fd}
-.dark .hover\:text-blue-800:hover{color:#93c5fd}
-.dark .focus\:text-blue-800:focus{color:#93c5fd}
-.dark .group:hover .group-hover\:text-blue-800{color:#93c5fd}
-.dark .text-pink-800{color:#f9a8d4}
-.dark .hover\:text-pink-800:hover{color:#f9a8d4}
-.dark .focus\:text-pink-800:focus{color:#f9a8d4}
-.dark .group:hover .group-hover\:text-pink-800{color:#f9a8d4}
-.dark .border-doshi-100{border-color:#33284f}
-.dark .hover\:border-doshi-100:hover{border-color:#33284f}
-.dark .focus\:border-doshi-100:focus{border-color:#33284f}
-.dark .group:hover .group-hover\:border-doshi-100{border-color:#33284f}
-.dark .border-doshi-200{border-color:#463a66}
-.dark .hover\:border-doshi-200:hover{border-color:#463a66}
-.dark .focus\:border-doshi-200:focus{border-color:#463a66}
-.dark .group:hover .group-hover\:border-doshi-200{border-color:#463a66}
-.dark .border-gray-100{border-color:#33284f}
-.dark .hover\:border-gray-100:hover{border-color:#33284f}
-.dark .focus\:border-gray-100:focus{border-color:#33284f}
-.dark .group:hover .group-hover\:border-gray-100{border-color:#33284f}
-.dark .border-gray-300{border-color:#463a66}
-.dark .hover\:border-gray-300:hover{border-color:#463a66}
-.dark .focus\:border-gray-300:focus{border-color:#463a66}
-.dark .group:hover .group-hover\:border-gray-300{border-color:#463a66}
-.dark .border-slate-300{border-color:#463a66}
-.dark .hover\:border-slate-300:hover{border-color:#463a66}
-.dark .focus\:border-slate-300:focus{border-color:#463a66}
-.dark .group:hover .group-hover\:border-slate-300{border-color:#463a66}
-.dark .border-emerald-200{border-color:rgba(16,185,129,.35)}
-.dark .hover\:border-emerald-200:hover{border-color:rgba(16,185,129,.35)}
-.dark .focus\:border-emerald-200:focus{border-color:rgba(16,185,129,.35)}
-.dark .group:hover .group-hover\:border-emerald-200{border-color:rgba(16,185,129,.35)}
-.dark .border-emerald-300{border-color:rgba(16,185,129,.45)}
-.dark .hover\:border-emerald-300:hover{border-color:rgba(16,185,129,.45)}
-.dark .focus\:border-emerald-300:focus{border-color:rgba(16,185,129,.45)}
-.dark .group:hover .group-hover\:border-emerald-300{border-color:rgba(16,185,129,.45)}
-.dark .border-amber-300{border-color:rgba(245,158,11,.45)}
-.dark .hover\:border-amber-300:hover{border-color:rgba(245,158,11,.45)}
-.dark .focus\:border-amber-300:focus{border-color:rgba(245,158,11,.45)}
-.dark .group:hover .group-hover\:border-amber-300{border-color:rgba(245,158,11,.45)}
-.dark .border-red-300{border-color:rgba(239,68,68,.45)}
-.dark .hover\:border-red-300:hover{border-color:rgba(239,68,68,.45)}
-.dark .focus\:border-red-300:focus{border-color:rgba(239,68,68,.45)}
-.dark .group:hover .group-hover\:border-red-300{border-color:rgba(239,68,68,.45)}
-.dark .border-sky-300{border-color:rgba(56,189,248,.45)}
-.dark .hover\:border-sky-300:hover{border-color:rgba(56,189,248,.45)}
-.dark .focus\:border-sky-300:focus{border-color:rgba(56,189,248,.45)}
-.dark .group:hover .group-hover\:border-sky-300{border-color:rgba(56,189,248,.45)}
-.dark .ring-gray-200{--tw-ring-color:#463a66}
-.dark .hover\:ring-gray-200:hover{--tw-ring-color:#463a66}
-.dark .focus\:ring-gray-200:focus{--tw-ring-color:#463a66}
-.dark .group:hover .group-hover\:ring-gray-200{--tw-ring-color:#463a66}
-.dark .ring-doshi-100{--tw-ring-color:#33284f}
-.dark .hover\:ring-doshi-100:hover{--tw-ring-color:#33284f}
-.dark .focus\:ring-doshi-100:focus{--tw-ring-color:#33284f}
-.dark .group:hover .group-hover\:ring-doshi-100{--tw-ring-color:#33284f}
-.dark .divide-gray-100>:not([hidden])~:not([hidden]){border-color:#33284f}
-.dark .divide-doshi-100>:not([hidden])~:not([hidden]){border-color:#33284f}
+.dark body { background-color:#121017; color:#e9e6ef; }
+.dark .card { background-color:#1a1721; border-color:#302a3b; box-shadow:none; }
+.dark .btn-primary { background-color:#5f4a96; color:#f3f0f8; box-shadow:none; }
+.dark .btn-primary:hover { background-color:#6b55a6; }
+.dark .btn-secondary { background-color:#211d29; border-color:#3f374d; color:#cbbfe3; }
+.dark .btn-secondary:hover { background-color:#2a2533; }
+.dark .btn-ghost { color:#cbbfe3; }
+.dark .btn-ghost:hover { background-color:#2a2533; }
+.dark .btn-danger { background-color:#9a4646; }
+.dark .input, .dark input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), .dark textarea, .dark select { background-color:#211d29; color:#e9e6ef; border-color:#3f374d; }
+.dark .input:focus, .dark input:focus, .dark textarea:focus, .dark select:focus { border-color:#7d6bb0; --tw-ring-color:rgba(120,100,170,.30); }
+.dark ::placeholder { color:#6d667a; }
+.dark .label { color:#cfcad8; }
+.dark .th { color:#8a8397; }
+.dark .border, .dark .border-b, .dark .border-t, .dark .border-r, .dark .border-l, .dark .divide-y>:not([hidden])~:not([hidden]) { border-color:#302a3b; }
+.dark .from-doshi-50 { --tw-gradient-from:#211d29 var(--tw-gradient-from-position); --tw-gradient-to:rgba(33,29,41,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to); }
+.dark .from-doshi-100 { --tw-gradient-from:#2a2533 var(--tw-gradient-from-position); --tw-gradient-to:rgba(42,37,51,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to); }
+.dark .from-doshi-700 { --tw-gradient-from:#3a2f57 var(--tw-gradient-from-position); --tw-gradient-to:rgba(58,47,87,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to); }
+.dark .from-emerald-700 { --tw-gradient-from:#2f5a46 var(--tw-gradient-from-position); --tw-gradient-to:rgba(47,90,70,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to); }
+.dark .via-doshi-50 { --tw-gradient-to:rgba(33,29,41,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), #211d29 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+.dark .via-doshi-600 { --tw-gradient-to:rgba(74,60,120,0) var(--tw-gradient-to-position); --tw-gradient-stops:var(--tw-gradient-from), #4a3c78 var(--tw-gradient-via-position), var(--tw-gradient-to); }
+.dark .to-white { --tw-gradient-to:#1a1721 var(--tw-gradient-to-position); }
+.dark .to-pink-50 { --tw-gradient-to:#241a24 var(--tw-gradient-to-position); }
+.dark .to-doshi-500 { --tw-gradient-to:#4f3f80 var(--tw-gradient-to-position); }
+.dark .to-emerald-500 { --tw-gradient-to:#3d7d5d var(--tw-gradient-to-position); }
+.dark details summary { color:#e9e6ef; }
+.dark ::-webkit-scrollbar-thumb { background:#3f374d; }
+.dark .bg-white{background-color:#1a1721}
+.dark .hover\:bg-white:hover{background-color:#1a1721}
+.dark .focus\:bg-white:focus{background-color:#1a1721}
+.dark .group:hover .group-hover\:bg-white{background-color:#1a1721}
+.dark .bg-white\/90{background-color:rgba(26,23,33,.92)}
+.dark .hover\:bg-white\/90:hover{background-color:rgba(26,23,33,.92)}
+.dark .focus\:bg-white\/90:focus{background-color:rgba(26,23,33,.92)}
+.dark .group:hover .group-hover\:bg-white\/90{background-color:rgba(26,23,33,.92)}
+.dark .bg-gray-50{background-color:#211d29}
+.dark .hover\:bg-gray-50:hover{background-color:#211d29}
+.dark .focus\:bg-gray-50:focus{background-color:#211d29}
+.dark .group:hover .group-hover\:bg-gray-50{background-color:#211d29}
+.dark .bg-gray-50\/60{background-color:#211d29}
+.dark .hover\:bg-gray-50\/60:hover{background-color:#211d29}
+.dark .focus\:bg-gray-50\/60:focus{background-color:#211d29}
+.dark .group:hover .group-hover\:bg-gray-50\/60{background-color:#211d29}
+.dark .bg-gray-100{background-color:#2a2533}
+.dark .hover\:bg-gray-100:hover{background-color:#2a2533}
+.dark .focus\:bg-gray-100:focus{background-color:#2a2533}
+.dark .group:hover .group-hover\:bg-gray-100{background-color:#2a2533}
+.dark .bg-gray-200{background-color:#2a2533}
+.dark .hover\:bg-gray-200:hover{background-color:#2a2533}
+.dark .focus\:bg-gray-200:focus{background-color:#2a2533}
+.dark .group:hover .group-hover\:bg-gray-200{background-color:#2a2533}
+.dark .bg-doshi-50{background-color:#211d29}
+.dark .hover\:bg-doshi-50:hover{background-color:#211d29}
+.dark .focus\:bg-doshi-50:focus{background-color:#211d29}
+.dark .group:hover .group-hover\:bg-doshi-50{background-color:#211d29}
+.dark .bg-doshi-50\/40{background-color:#121017}
+.dark .hover\:bg-doshi-50\/40:hover{background-color:#121017}
+.dark .focus\:bg-doshi-50\/40:focus{background-color:#121017}
+.dark .group:hover .group-hover\:bg-doshi-50\/40{background-color:#121017}
+.dark .bg-doshi-50\/50{background-color:#211d29}
+.dark .hover\:bg-doshi-50\/50:hover{background-color:#211d29}
+.dark .focus\:bg-doshi-50\/50:focus{background-color:#211d29}
+.dark .group:hover .group-hover\:bg-doshi-50\/50{background-color:#211d29}
+.dark .bg-doshi-100{background-color:#2a2533}
+.dark .hover\:bg-doshi-100:hover{background-color:#2a2533}
+.dark .focus\:bg-doshi-100:focus{background-color:#2a2533}
+.dark .group:hover .group-hover\:bg-doshi-100{background-color:#2a2533}
+.dark .bg-doshi-200{background-color:#3f374d}
+.dark .hover\:bg-doshi-200:hover{background-color:#3f374d}
+.dark .focus\:bg-doshi-200:focus{background-color:#3f374d}
+.dark .group:hover .group-hover\:bg-doshi-200{background-color:#3f374d}
+.dark .bg-doshi-400{background-color:#9d8bc4}
+.dark .hover\:bg-doshi-400:hover{background-color:#9d8bc4}
+.dark .focus\:bg-doshi-400:focus{background-color:#9d8bc4}
+.dark .group:hover .group-hover\:bg-doshi-400{background-color:#9d8bc4}
+.dark .bg-doshi-600{background-color:#5f4a96}
+.dark .hover\:bg-doshi-600:hover{background-color:#5f4a96}
+.dark .focus\:bg-doshi-600:focus{background-color:#5f4a96}
+.dark .group:hover .group-hover\:bg-doshi-600{background-color:#5f4a96}
+.dark .bg-doshi-700{background-color:#6b55a6}
+.dark .hover\:bg-doshi-700:hover{background-color:#6b55a6}
+.dark .focus\:bg-doshi-700:focus{background-color:#6b55a6}
+.dark .group:hover .group-hover\:bg-doshi-700{background-color:#6b55a6}
+.dark .bg-doshi-800{background-color:#2b2340}
+.dark .hover\:bg-doshi-800:hover{background-color:#2b2340}
+.dark .focus\:bg-doshi-800:focus{background-color:#2b2340}
+.dark .group:hover .group-hover\:bg-doshi-800{background-color:#2b2340}
+.dark .bg-doshi-900{background-color:#221c2e}
+.dark .hover\:bg-doshi-900:hover{background-color:#221c2e}
+.dark .focus\:bg-doshi-900:focus{background-color:#221c2e}
+.dark .group:hover .group-hover\:bg-doshi-900{background-color:#221c2e}
+.dark .bg-doshi-950{background-color:#16131d}
+.dark .hover\:bg-doshi-950:hover{background-color:#16131d}
+.dark .focus\:bg-doshi-950:focus{background-color:#16131d}
+.dark .group:hover .group-hover\:bg-doshi-950{background-color:#16131d}
+.dark .bg-amber-50{background-color:rgba(200,160,70,.14)}
+.dark .hover\:bg-amber-50:hover{background-color:rgba(200,160,70,.14)}
+.dark .focus\:bg-amber-50:focus{background-color:rgba(200,160,70,.14)}
+.dark .group:hover .group-hover\:bg-amber-50{background-color:rgba(200,160,70,.14)}
+.dark .bg-amber-100{background-color:rgba(200,160,70,.22)}
+.dark .hover\:bg-amber-100:hover{background-color:rgba(200,160,70,.22)}
+.dark .focus\:bg-amber-100:focus{background-color:rgba(200,160,70,.22)}
+.dark .group:hover .group-hover\:bg-amber-100{background-color:rgba(200,160,70,.22)}
+.dark .bg-amber-400{background-color:#4a3c1c}
+.dark .hover\:bg-amber-400:hover{background-color:#4a3c1c}
+.dark .focus\:bg-amber-400:focus{background-color:#4a3c1c}
+.dark .group:hover .group-hover\:bg-amber-400{background-color:#4a3c1c}
+.dark .bg-emerald-50{background-color:rgba(88,160,120,.16)}
+.dark .hover\:bg-emerald-50:hover{background-color:rgba(88,160,120,.16)}
+.dark .focus\:bg-emerald-50:focus{background-color:rgba(88,160,120,.16)}
+.dark .group:hover .group-hover\:bg-emerald-50{background-color:rgba(88,160,120,.16)}
+.dark .bg-emerald-100{background-color:rgba(88,160,120,.24)}
+.dark .hover\:bg-emerald-100:hover{background-color:rgba(88,160,120,.24)}
+.dark .focus\:bg-emerald-100:focus{background-color:rgba(88,160,120,.24)}
+.dark .group:hover .group-hover\:bg-emerald-100{background-color:rgba(88,160,120,.24)}
+.dark .bg-emerald-500{background-color:#3d7d5d}
+.dark .hover\:bg-emerald-500:hover{background-color:#3d7d5d}
+.dark .focus\:bg-emerald-500:focus{background-color:#3d7d5d}
+.dark .group:hover .group-hover\:bg-emerald-500{background-color:#3d7d5d}
+.dark .bg-emerald-600{background-color:#3a7458}
+.dark .hover\:bg-emerald-600:hover{background-color:#3a7458}
+.dark .focus\:bg-emerald-600:focus{background-color:#3a7458}
+.dark .group:hover .group-hover\:bg-emerald-600{background-color:#3a7458}
+.dark .bg-emerald-700{background-color:#335f4a}
+.dark .hover\:bg-emerald-700:hover{background-color:#335f4a}
+.dark .focus\:bg-emerald-700:focus{background-color:#335f4a}
+.dark .group:hover .group-hover\:bg-emerald-700{background-color:#335f4a}
+.dark .bg-red-50{background-color:rgba(200,90,90,.14)}
+.dark .hover\:bg-red-50:hover{background-color:rgba(200,90,90,.14)}
+.dark .focus\:bg-red-50:focus{background-color:rgba(200,90,90,.14)}
+.dark .group:hover .group-hover\:bg-red-50{background-color:rgba(200,90,90,.14)}
+.dark .bg-red-100{background-color:rgba(200,90,90,.22)}
+.dark .hover\:bg-red-100:hover{background-color:rgba(200,90,90,.22)}
+.dark .focus\:bg-red-100:focus{background-color:rgba(200,90,90,.22)}
+.dark .group:hover .group-hover\:bg-red-100{background-color:rgba(200,90,90,.22)}
+.dark .bg-red-600{background-color:#9a4646}
+.dark .hover\:bg-red-600:hover{background-color:#9a4646}
+.dark .focus\:bg-red-600:focus{background-color:#9a4646}
+.dark .group:hover .group-hover\:bg-red-600{background-color:#9a4646}
+.dark .bg-red-700{background-color:#863c3c}
+.dark .hover\:bg-red-700:hover{background-color:#863c3c}
+.dark .focus\:bg-red-700:focus{background-color:#863c3c}
+.dark .group:hover .group-hover\:bg-red-700{background-color:#863c3c}
+.dark .bg-sky-100{background-color:rgba(110,150,185,.18)}
+.dark .hover\:bg-sky-100:hover{background-color:rgba(110,150,185,.18)}
+.dark .focus\:bg-sky-100:focus{background-color:rgba(110,150,185,.18)}
+.dark .group:hover .group-hover\:bg-sky-100{background-color:rgba(110,150,185,.18)}
+.dark .bg-blue-100{background-color:rgba(110,135,190,.20)}
+.dark .hover\:bg-blue-100:hover{background-color:rgba(110,135,190,.20)}
+.dark .focus\:bg-blue-100:focus{background-color:rgba(110,135,190,.20)}
+.dark .group:hover .group-hover\:bg-blue-100{background-color:rgba(110,135,190,.20)}
+.dark .bg-pink-100{background-color:rgba(190,110,150,.20)}
+.dark .hover\:bg-pink-100:hover{background-color:rgba(190,110,150,.20)}
+.dark .focus\:bg-pink-100:focus{background-color:rgba(190,110,150,.20)}
+.dark .group:hover .group-hover\:bg-pink-100{background-color:rgba(190,110,150,.20)}
+.dark .bg-orange-100{background-color:rgba(200,130,80,.20)}
+.dark .hover\:bg-orange-100:hover{background-color:rgba(200,130,80,.20)}
+.dark .focus\:bg-orange-100:focus{background-color:rgba(200,130,80,.20)}
+.dark .group:hover .group-hover\:bg-orange-100{background-color:rgba(200,130,80,.20)}
+.dark .bg-pink-500{background-color:#9b4f73}
+.dark .hover\:bg-pink-500:hover{background-color:#9b4f73}
+.dark .focus\:bg-pink-500:focus{background-color:#9b4f73}
+.dark .group:hover .group-hover\:bg-pink-500{background-color:#9b4f73}
+.dark .text-gray-900{color:#e9e6ef}
+.dark .hover\:text-gray-900:hover{color:#e9e6ef}
+.dark .focus\:text-gray-900:focus{color:#e9e6ef}
+.dark .group:hover .group-hover\:text-gray-900{color:#e9e6ef}
+.dark .text-gray-800{color:#e9e6ef}
+.dark .hover\:text-gray-800:hover{color:#e9e6ef}
+.dark .focus\:text-gray-800:focus{color:#e9e6ef}
+.dark .group:hover .group-hover\:text-gray-800{color:#e9e6ef}
+.dark .text-gray-700{color:#cfcad8}
+.dark .hover\:text-gray-700:hover{color:#cfcad8}
+.dark .focus\:text-gray-700:focus{color:#cfcad8}
+.dark .group:hover .group-hover\:text-gray-700{color:#cfcad8}
+.dark .text-gray-600{color:#aaa3b6}
+.dark .hover\:text-gray-600:hover{color:#aaa3b6}
+.dark .focus\:text-gray-600:focus{color:#aaa3b6}
+.dark .group:hover .group-hover\:text-gray-600{color:#aaa3b6}
+.dark .text-gray-500{color:#8a8397}
+.dark .hover\:text-gray-500:hover{color:#8a8397}
+.dark .focus\:text-gray-500:focus{color:#8a8397}
+.dark .group:hover .group-hover\:text-gray-500{color:#8a8397}
+.dark .text-gray-400{color:#6d667a}
+.dark .hover\:text-gray-400:hover{color:#6d667a}
+.dark .focus\:text-gray-400:focus{color:#6d667a}
+.dark .group:hover .group-hover\:text-gray-400{color:#6d667a}
+.dark .text-slate-600{color:#aaa3b6}
+.dark .hover\:text-slate-600:hover{color:#aaa3b6}
+.dark .focus\:text-slate-600:focus{color:#aaa3b6}
+.dark .group:hover .group-hover\:text-slate-600{color:#aaa3b6}
+.dark .text-slate-400{color:#6d667a}
+.dark .hover\:text-slate-400:hover{color:#6d667a}
+.dark .focus\:text-slate-400:focus{color:#6d667a}
+.dark .group:hover .group-hover\:text-slate-400{color:#6d667a}
+.dark .text-black{color:#e9e6ef}
+.dark .hover\:text-black:hover{color:#e9e6ef}
+.dark .focus\:text-black:focus{color:#e9e6ef}
+.dark .group:hover .group-hover\:text-black{color:#e9e6ef}
+.dark .text-doshi-950{color:#e9e6ef}
+.dark .hover\:text-doshi-950:hover{color:#e9e6ef}
+.dark .focus\:text-doshi-950:focus{color:#e9e6ef}
+.dark .group:hover .group-hover\:text-doshi-950{color:#e9e6ef}
+.dark .text-doshi-900{color:#cbbfe3}
+.dark .hover\:text-doshi-900:hover{color:#cbbfe3}
+.dark .focus\:text-doshi-900:focus{color:#cbbfe3}
+.dark .group:hover .group-hover\:text-doshi-900{color:#cbbfe3}
+.dark .text-doshi-800{color:#cbbfe3}
+.dark .hover\:text-doshi-800:hover{color:#cbbfe3}
+.dark .focus\:text-doshi-800:focus{color:#cbbfe3}
+.dark .group:hover .group-hover\:text-doshi-800{color:#cbbfe3}
+.dark .text-doshi-700{color:#b3a2d6}
+.dark .hover\:text-doshi-700:hover{color:#b3a2d6}
+.dark .focus\:text-doshi-700:focus{color:#b3a2d6}
+.dark .group:hover .group-hover\:text-doshi-700{color:#b3a2d6}
+.dark .text-doshi-600{color:#b3a2d6}
+.dark .hover\:text-doshi-600:hover{color:#b3a2d6}
+.dark .focus\:text-doshi-600:focus{color:#b3a2d6}
+.dark .group:hover .group-hover\:text-doshi-600{color:#b3a2d6}
+.dark .text-doshi-500{color:#9d8bc4}
+.dark .hover\:text-doshi-500:hover{color:#9d8bc4}
+.dark .focus\:text-doshi-500:focus{color:#9d8bc4}
+.dark .group:hover .group-hover\:text-doshi-500{color:#9d8bc4}
+.dark .text-doshi-400{color:#8f82ab}
+.dark .hover\:text-doshi-400:hover{color:#8f82ab}
+.dark .focus\:text-doshi-400:focus{color:#8f82ab}
+.dark .group:hover .group-hover\:text-doshi-400{color:#8f82ab}
+.dark .text-doshi-300{color:#a497c0}
+.dark .hover\:text-doshi-300:hover{color:#a497c0}
+.dark .focus\:text-doshi-300:focus{color:#a497c0}
+.dark .group:hover .group-hover\:text-doshi-300{color:#a497c0}
+.dark .text-doshi-200{color:#b9aed1}
+.dark .hover\:text-doshi-200:hover{color:#b9aed1}
+.dark .focus\:text-doshi-200:focus{color:#b9aed1}
+.dark .group:hover .group-hover\:text-doshi-200{color:#b9aed1}
+.dark .text-doshi-100{color:#cdc5de}
+.dark .hover\:text-doshi-100:hover{color:#cdc5de}
+.dark .focus\:text-doshi-100:focus{color:#cdc5de}
+.dark .group:hover .group-hover\:text-doshi-100{color:#cdc5de}
+.dark .text-amber-950{color:#d4b26a}
+.dark .hover\:text-amber-950:hover{color:#d4b26a}
+.dark .focus\:text-amber-950:focus{color:#d4b26a}
+.dark .group:hover .group-hover\:text-amber-950{color:#d4b26a}
+.dark .text-amber-800{color:#d4b26a}
+.dark .hover\:text-amber-800:hover{color:#d4b26a}
+.dark .focus\:text-amber-800:focus{color:#d4b26a}
+.dark .group:hover .group-hover\:text-amber-800{color:#d4b26a}
+.dark .text-amber-700{color:#d4b26a}
+.dark .hover\:text-amber-700:hover{color:#d4b26a}
+.dark .focus\:text-amber-700:focus{color:#d4b26a}
+.dark .group:hover .group-hover\:text-amber-700{color:#d4b26a}
+.dark .text-amber-600{color:#d4b26a}
+.dark .hover\:text-amber-600:hover{color:#d4b26a}
+.dark .focus\:text-amber-600:focus{color:#d4b26a}
+.dark .group:hover .group-hover\:text-amber-600{color:#d4b26a}
+.dark .text-emerald-800{color:#8cc4a5}
+.dark .hover\:text-emerald-800:hover{color:#8cc4a5}
+.dark .focus\:text-emerald-800:focus{color:#8cc4a5}
+.dark .group:hover .group-hover\:text-emerald-800{color:#8cc4a5}
+.dark .text-emerald-700{color:#8cc4a5}
+.dark .hover\:text-emerald-700:hover{color:#8cc4a5}
+.dark .focus\:text-emerald-700:focus{color:#8cc4a5}
+.dark .group:hover .group-hover\:text-emerald-700{color:#8cc4a5}
+.dark .text-emerald-600{color:#8cc4a5}
+.dark .hover\:text-emerald-600:hover{color:#8cc4a5}
+.dark .focus\:text-emerald-600:focus{color:#8cc4a5}
+.dark .group:hover .group-hover\:text-emerald-600{color:#8cc4a5}
+.dark .text-emerald-100{color:#cfe6da}
+.dark .hover\:text-emerald-100:hover{color:#cfe6da}
+.dark .focus\:text-emerald-100:focus{color:#cfe6da}
+.dark .group:hover .group-hover\:text-emerald-100{color:#cfe6da}
+.dark .text-red-700{color:#dc8f8f}
+.dark .hover\:text-red-700:hover{color:#dc8f8f}
+.dark .focus\:text-red-700:focus{color:#dc8f8f}
+.dark .group:hover .group-hover\:text-red-700{color:#dc8f8f}
+.dark .text-red-600{color:#dc8f8f}
+.dark .hover\:text-red-600:hover{color:#dc8f8f}
+.dark .focus\:text-red-600:focus{color:#dc8f8f}
+.dark .group:hover .group-hover\:text-red-600{color:#dc8f8f}
+.dark .text-red-300{color:#dc8f8f}
+.dark .hover\:text-red-300:hover{color:#dc8f8f}
+.dark .focus\:text-red-300:focus{color:#dc8f8f}
+.dark .group:hover .group-hover\:text-red-300{color:#dc8f8f}
+.dark .text-sky-800{color:#93b6cf}
+.dark .hover\:text-sky-800:hover{color:#93b6cf}
+.dark .focus\:text-sky-800:focus{color:#93b6cf}
+.dark .group:hover .group-hover\:text-sky-800{color:#93b6cf}
+.dark .text-sky-700{color:#93b6cf}
+.dark .hover\:text-sky-700:hover{color:#93b6cf}
+.dark .focus\:text-sky-700:focus{color:#93b6cf}
+.dark .group:hover .group-hover\:text-sky-700{color:#93b6cf}
+.dark .text-blue-800{color:#9fb2d6}
+.dark .hover\:text-blue-800:hover{color:#9fb2d6}
+.dark .focus\:text-blue-800:focus{color:#9fb2d6}
+.dark .group:hover .group-hover\:text-blue-800{color:#9fb2d6}
+.dark .text-pink-800{color:#d2a0ba}
+.dark .hover\:text-pink-800:hover{color:#d2a0ba}
+.dark .focus\:text-pink-800:focus{color:#d2a0ba}
+.dark .group:hover .group-hover\:text-pink-800{color:#d2a0ba}
+.dark .text-orange-800{color:#d6a37f}
+.dark .hover\:text-orange-800:hover{color:#d6a37f}
+.dark .focus\:text-orange-800:focus{color:#d6a37f}
+.dark .group:hover .group-hover\:text-orange-800{color:#d6a37f}
+.dark .border-doshi-100{border-color:#302a3b}
+.dark .hover\:border-doshi-100:hover{border-color:#302a3b}
+.dark .focus\:border-doshi-100:focus{border-color:#302a3b}
+.dark .group:hover .group-hover\:border-doshi-100{border-color:#302a3b}
+.dark .border-doshi-200{border-color:#3f374d}
+.dark .hover\:border-doshi-200:hover{border-color:#3f374d}
+.dark .focus\:border-doshi-200:focus{border-color:#3f374d}
+.dark .group:hover .group-hover\:border-doshi-200{border-color:#3f374d}
+.dark .border-doshi-300{border-color:#54496a}
+.dark .hover\:border-doshi-300:hover{border-color:#54496a}
+.dark .focus\:border-doshi-300:focus{border-color:#54496a}
+.dark .group:hover .group-hover\:border-doshi-300{border-color:#54496a}
+.dark .border-doshi-600{border-color:#5f4a96}
+.dark .hover\:border-doshi-600:hover{border-color:#5f4a96}
+.dark .focus\:border-doshi-600:focus{border-color:#5f4a96}
+.dark .group:hover .group-hover\:border-doshi-600{border-color:#5f4a96}
+.dark .border-doshi-900{border-color:#302a3b}
+.dark .hover\:border-doshi-900:hover{border-color:#302a3b}
+.dark .focus\:border-doshi-900:focus{border-color:#302a3b}
+.dark .group:hover .group-hover\:border-doshi-900{border-color:#302a3b}
+.dark .border-gray-100{border-color:#302a3b}
+.dark .hover\:border-gray-100:hover{border-color:#302a3b}
+.dark .focus\:border-gray-100:focus{border-color:#302a3b}
+.dark .group:hover .group-hover\:border-gray-100{border-color:#302a3b}
+.dark .border-gray-300{border-color:#3f374d}
+.dark .hover\:border-gray-300:hover{border-color:#3f374d}
+.dark .focus\:border-gray-300:focus{border-color:#3f374d}
+.dark .group:hover .group-hover\:border-gray-300{border-color:#3f374d}
+.dark .border-slate-300{border-color:#3f374d}
+.dark .hover\:border-slate-300:hover{border-color:#3f374d}
+.dark .focus\:border-slate-300:focus{border-color:#3f374d}
+.dark .group:hover .group-hover\:border-slate-300{border-color:#3f374d}
+.dark .border-emerald-200{border-color:rgba(88,160,120,.35)}
+.dark .hover\:border-emerald-200:hover{border-color:rgba(88,160,120,.35)}
+.dark .focus\:border-emerald-200:focus{border-color:rgba(88,160,120,.35)}
+.dark .group:hover .group-hover\:border-emerald-200{border-color:rgba(88,160,120,.35)}
+.dark .border-emerald-300{border-color:rgba(88,160,120,.45)}
+.dark .hover\:border-emerald-300:hover{border-color:rgba(88,160,120,.45)}
+.dark .focus\:border-emerald-300:focus{border-color:rgba(88,160,120,.45)}
+.dark .group:hover .group-hover\:border-emerald-300{border-color:rgba(88,160,120,.45)}
+.dark .border-amber-300{border-color:rgba(200,160,70,.4)}
+.dark .hover\:border-amber-300:hover{border-color:rgba(200,160,70,.4)}
+.dark .focus\:border-amber-300:focus{border-color:rgba(200,160,70,.4)}
+.dark .group:hover .group-hover\:border-amber-300{border-color:rgba(200,160,70,.4)}
+.dark .border-amber-400{border-color:rgba(200,160,70,.5)}
+.dark .hover\:border-amber-400:hover{border-color:rgba(200,160,70,.5)}
+.dark .focus\:border-amber-400:focus{border-color:rgba(200,160,70,.5)}
+.dark .group:hover .group-hover\:border-amber-400{border-color:rgba(200,160,70,.5)}
+.dark .border-red-300{border-color:rgba(200,90,90,.4)}
+.dark .hover\:border-red-300:hover{border-color:rgba(200,90,90,.4)}
+.dark .focus\:border-red-300:focus{border-color:rgba(200,90,90,.4)}
+.dark .group:hover .group-hover\:border-red-300{border-color:rgba(200,90,90,.4)}
+.dark .border-sky-300{border-color:rgba(110,150,185,.4)}
+.dark .hover\:border-sky-300:hover{border-color:rgba(110,150,185,.4)}
+.dark .focus\:border-sky-300:focus{border-color:rgba(110,150,185,.4)}
+.dark .group:hover .group-hover\:border-sky-300{border-color:rgba(110,150,185,.4)}
+.dark .ring-gray-200{--tw-ring-color:#3f374d}
+.dark .hover\:ring-gray-200:hover{--tw-ring-color:#3f374d}
+.dark .focus\:ring-gray-200:focus{--tw-ring-color:#3f374d}
+.dark .group:hover .group-hover\:ring-gray-200{--tw-ring-color:#3f374d}
+.dark .ring-doshi-100{--tw-ring-color:#302a3b}
+.dark .hover\:ring-doshi-100:hover{--tw-ring-color:#302a3b}
+.dark .focus\:ring-doshi-100:focus{--tw-ring-color:#302a3b}
+.dark .group:hover .group-hover\:ring-doshi-100{--tw-ring-color:#302a3b}
+.dark .ring-doshi-200{--tw-ring-color:rgba(120,100,170,.35)}
+.dark .hover\:ring-doshi-200:hover{--tw-ring-color:rgba(120,100,170,.35)}
+.dark .focus\:ring-doshi-200:focus{--tw-ring-color:rgba(120,100,170,.35)}
+.dark .group:hover .group-hover\:ring-doshi-200{--tw-ring-color:rgba(120,100,170,.35)}
+.dark .ring-emerald-200{--tw-ring-color:rgba(88,160,120,.35)}
+.dark .hover\:ring-emerald-200:hover{--tw-ring-color:rgba(88,160,120,.35)}
+.dark .focus\:ring-emerald-200:focus{--tw-ring-color:rgba(88,160,120,.35)}
+.dark .group:hover .group-hover\:ring-emerald-200{--tw-ring-color:rgba(88,160,120,.35)}
+.dark .border-doshi-500{border-color:#7d6bb0}
+.dark .hover\:border-doshi-500:hover{border-color:#7d6bb0}
+.dark .focus\:border-doshi-500:focus{border-color:#7d6bb0}
+.dark .group:hover .group-hover\:border-doshi-500{border-color:#7d6bb0}
+.dark .border-emerald-500{border-color:#4f9a76}
+.dark .hover\:border-emerald-500:hover{border-color:#4f9a76}
+.dark .focus\:border-emerald-500:focus{border-color:#4f9a76}
+.dark .group:hover .group-hover\:border-emerald-500{border-color:#4f9a76}
+.dark .shadow-doshi-900\/30{--tw-shadow-color:rgba(0,0,0,.35)}
+.dark .hover\:shadow-doshi-900\/30:hover{--tw-shadow-color:rgba(0,0,0,.35)}
+.dark .focus\:shadow-doshi-900\/30:focus{--tw-shadow-color:rgba(0,0,0,.35)}
+.dark .group:hover .group-hover\:shadow-doshi-900\/30{--tw-shadow-color:rgba(0,0,0,.35)}
+.dark .accent-doshi-600{accent-color:#6b55a6}
+.dark .hover\:accent-doshi-600:hover{accent-color:#6b55a6}
+.dark .focus\:accent-doshi-600:focus{accent-color:#6b55a6}
+.dark .group:hover .group-hover\:accent-doshi-600{accent-color:#6b55a6}
+.dark .divide-gray-100>:not([hidden])~:not([hidden]){border-color:#302a3b}
+.dark .divide-doshi-100>:not([hidden])~:not([hidden]){border-color:#302a3b}
 
 /* La guía de envío siempre se ve en blanco y negro (como sale impresa) */
 .dark .guide-label { background:#fff !important; color:#000 !important; border-color:#000 !important; }
 .dark .guide-label .bg-white { background:#fff !important; }
+.dark .guide-label .bg-black { background:#000 !important; }
+.dark .guide-label .text-white { color:#fff !important; }
 .dark .guide-label .text-gray-500, .dark .guide-label .text-gray-600, .dark .guide-label .text-gray-700 { color:#333 !important; }
 .dark .guide-label .border, .dark .guide-label .border-b, .dark .guide-label .border-t, .dark .guide-label .border-r { border-color:#000 !important; }
