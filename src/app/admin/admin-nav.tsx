@@ -48,6 +48,7 @@ export function AdminNav({ toPrepare, categories, waitingChats = 0 }: { toPrepar
         {waiting > 0 && <span className="ml-auto animate-pulse rounded-full bg-emerald-500 px-2 text-xs font-black text-white">{waiting}</span>}
       </Link>
       <Link href="/admin/guias" className={link("/admin/guias")}><TruckIcon /> Guías de envío</Link>
+      <Link href="/admin/pagos" className={link("/admin/pagos")}><span className="grid h-5 w-5 place-items-center text-base leading-none">💳</span> Pagos (Wompi)</Link>
       <Link href="/admin/productos" className={link("/admin/productos")}><BoxIcon /> Productos</Link>
 
       <div className="mt-4 flex items-center justify-between px-3 pb-1 pt-2">

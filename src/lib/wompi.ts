@@ -5,8 +5,21 @@ import { db, orders, orderItems, products } from "@/db";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export const WOMPI_API =
-  process.env.WOMPI_ENV === "production" ? "https://production.wompi.co/v1" : "https://sandbox.wompi.co/v1";
+/**
+ * Ambiente de Wompi según la llave pública: pub_test_… = pruebas (sandbox, no cobra), pub_prod_… = producción (cobros reales).
+ * Así no hay que configurar el ambiente aparte y nunca se mezclan llaves de prueba con la API real.
+ */
+export function wompiEnv(): "sandbox" | "production" {
+  const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
+  if (key.startsWith("pub_prod_")) return "production";
+  if (key.startsWith("pub_test_")) return "sandbox";
+  return process.env.WOMPI_ENV === "production" ? "production" : "sandbox";
+}
+export const wompiApi = () => (wompiEnv() === "production" ? "https://production.wompi.co/v1" : "https://sandbox.wompi.co/v1");
+export const isWompiSandbox = () => {
+  const key = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
+  return !isDemoPayments() && Boolean(key) && !key.includes("XXXX") && wompiEnv() === "sandbox";
+};
 
 export const WOMPI_CHECKOUT_URL = "https://checkout.wompi.co/p/";
 
@@ -97,7 +110,7 @@ export type WompiTransaction = {
 
 export async function fetchTransaction(id: string): Promise<WompiTransaction | null> {
   try {
-    const res = await fetch(`${WOMPI_API}/transactions/${encodeURIComponent(id)}`, { cache: "no-store" });
+    const res = await fetch(`${wompiApi()}/transactions/${encodeURIComponent(id)}`, { cache: "no-store" });
     if (!res.ok) return null;
     const json = await res.json();
     return json.data as WompiTransaction;
@@ -174,4 +187,37 @@ async function applyTransactionInner(tx: WompiTransaction) {
     const [updated] = await trx.update(orders).set(base).where(eq(orders.id, order.id)).returning();
     return updated;
   });
+}
+
+/** Estado de la configuración de pagos para el panel (nunca devuelve los secretos, solo su prefijo). */
+export async function wompiStatus() {
+  const pub = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY || "";
+  const integ = process.env.WOMPI_INTEGRITY_SECRET || "";
+  const events = process.env.WOMPI_EVENTS_SECRET || "";
+  const env = wompiEnv();
+  const want = env === "production" ? "prod" : "test";
+  const prefix = (v: string) => (v ? v.split("_").slice(0, 2).join("_") + "_…" : null);
+  const real = (v: string) => Boolean(v) && !v.includes("XXXX");
+  let merchant: { name?: string; methods?: string[]; error?: string } | null = null;
+  if (real(pub)) {
+    try {
+      const r = await fetch(`${wompiApi()}/merchants/${encodeURIComponent(pub)}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      const j = await r.json().catch(() => null);
+      merchant = r.ok
+        ? { name: j?.data?.name ?? j?.data?.legal_name, methods: j?.data?.accepted_payment_methods ?? [] }
+        : { error: `Wompi respondió ${r.status}: la llave pública no es válida para ${env === "production" ? "producción" : "pruebas"}` };
+    } catch {
+      merchant = { error: "No se pudo conectar con Wompi" };
+    }
+  }
+  return {
+    demo: isDemoPayments(),
+    demoForced: process.env.DEMO_PAYMENTS === "true",
+    env,
+    publicKey: { set: real(pub), prefix: prefix(pub), ok: real(pub) && pub.startsWith(`pub_${want}_`) },
+    integrity: { set: real(integ), prefix: prefix(integ), ok: real(integ) && integ.startsWith(`${want}_integrity_`) },
+    events: { set: real(events), prefix: prefix(events), ok: real(events) && events.startsWith(`${want}_events_`) },
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL || "",
+    merchant,
+  };
 }
