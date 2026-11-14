@@ -60,8 +60,8 @@ export function buildCheckoutUrl(o: {
   const amountInCents = o.total * 100;
   const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   if (isDemoPayments()) return `/pago-demo?ref=${encodeURIComponent(o.reference)}`;
-  // Pago propio dentro de la tienda (solo Tarjeta, Nequi y PSE). WOMPI_HOSTED_CHECKOUT=true vuelve a la pantalla de Wompi.
-  if (o.id && process.env.WOMPI_HOSTED_CHECKOUT !== "true") return `/pagar/${o.id}`;
+  // Por defecto se usa la pantalla de pago de Wompi. Con WOMPI_CUSTOM_CHECKOUT=true se usa el pago propio (/pagar: solo Tarjeta, Nequi y PSE).
+  if (o.id && process.env.WOMPI_CUSTOM_CHECKOUT === "true") return `/pagar/${o.id}`;
   const [docType, ...docRest] = o.shipDocument.split(" ");
   const params = new URLSearchParams({
     "public-key": wompiPublicKey(),

@@ -15,7 +15,7 @@ export async function POST(_: Request, { params }: { params: { id: string } }) {
     return NextResponse.json({ error: "Este pedido ya fue pagado" }, { status: 409 });
 
   // Con el pago propio (/pagar) la referencia nueva se genera solo si el intento anterior falló (evita perder un PSE en proceso)
-  if (!isDemoPayments() && process.env.WOMPI_HOSTED_CHECKOUT !== "true") return NextResponse.json({ checkoutUrl: `/pagar/${order.id}` });
+  if (!isDemoPayments() && process.env.WOMPI_CUSTOM_CHECKOUT === "true") return NextResponse.json({ checkoutUrl: `/pagar/${order.id}` });
 
   const [updated] = await db.update(orders)
     .set({ reference: newReference(), status: "PENDING_PAYMENT", paymentStatus: null, wompiTransactionId: null })
