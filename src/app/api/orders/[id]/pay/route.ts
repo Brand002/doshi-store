@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db, orders } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { buildCheckoutUrl } from "@/lib/wompi";
+import { buildCheckoutUrl, isDemoPayments } from "@/lib/wompi";
 import { newReference } from "@/lib/orders";
 
 export async function POST(_: Request, { params }: { params: { id: string } }) {
@@ -13,6 +13,9 @@ export async function POST(_: Request, { params }: { params: { id: string } }) {
   if (!order) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
   if (order.status !== "PENDING_PAYMENT" && order.status !== "CANCELLED")
     return NextResponse.json({ error: "Este pedido ya fue pagado" }, { status: 409 });
+
+  // Con el pago propio (/pagar) la referencia nueva se genera solo si el intento anterior falló (evita perder un PSE en proceso)
+  if (!isDemoPayments() && process.env.WOMPI_HOSTED_CHECKOUT !== "true") return NextResponse.json({ checkoutUrl: `/pagar/${order.id}` });
 
   const [updated] = await db.update(orders)
     .set({ reference: newReference(), status: "PENDING_PAYMENT", paymentStatus: null, wompiTransactionId: null })

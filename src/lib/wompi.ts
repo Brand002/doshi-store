@@ -45,6 +45,7 @@ export function isDemoPayments() {
 
 /** URL del Web Checkout de Wompi (el cliente elige PSE, tarjeta Visa/Mastercard, Nequi, etc.) */
 export function buildCheckoutUrl(o: {
+  id?: string;
   reference: string;
   total: number;
   shipEmail: string;
@@ -59,6 +60,8 @@ export function buildCheckoutUrl(o: {
   const amountInCents = o.total * 100;
   const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   if (isDemoPayments()) return `/pago-demo?ref=${encodeURIComponent(o.reference)}`;
+  // Pago propio dentro de la tienda (solo Tarjeta, Nequi y PSE). WOMPI_HOSTED_CHECKOUT=true vuelve a la pantalla de Wompi.
+  if (o.id && process.env.WOMPI_HOSTED_CHECKOUT !== "true") return `/pagar/${o.id}`;
   const [docType, ...docRest] = o.shipDocument.split(" ");
   const params = new URLSearchParams({
     "public-key": wompiPublicKey(),

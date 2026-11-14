@@ -15,7 +15,7 @@ export function PayAgainButton({ orderId }: { orderId: string }) {
           if (res.ok) window.location.href = data.checkoutUrl;
           else { setError(data.error); setLoading(false); }
         }}
-      >{loading ? "Abriendo Wompi…" : "Pagar ahora"}</button>
+      >{loading ? "Abriendo el pago…" : "Pagar ahora"}</button>
       {error && <span className="text-xs text-red-600">{error}</span>}
     </span>
   );
