@@ -11,6 +11,7 @@ import { Logo } from "@/components/logo";
 import { Drawer } from "@/components/drawer";
 import { AdminNav } from "./admin-nav";
 import { ThemeSelector } from "@/components/theme-selector";
+import { ExternalIcon, LogoutIcon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -37,9 +38,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <p className="px-1 pb-1 text-[11px] font-black uppercase tracking-wider text-doshi-400">Apariencia</p>
         <ThemeSelector initial={admin.theme} compact />
       </div>
-      <Link href="/" className="block rounded-lg px-3 py-2 text-sm text-doshi-200 hover:bg-doshi-900">↗ Ver tienda</Link>
+      <Link href="/" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-doshi-100 hover:bg-doshi-900"><ExternalIcon /> Ver tienda</Link>
       <form action={logoutAction}>
-        <button className="w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-300 hover:bg-doshi-900">🚪 Cerrar sesión</button>
+        <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-300 hover:bg-doshi-900"><LogoutIcon /> Cerrar sesión</button>
       </form>
     </div>
   );

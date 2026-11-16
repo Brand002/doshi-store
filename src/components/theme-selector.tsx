@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import { setThemeAction } from "@/app/actions/auth";
+import { MonitorIcon, MoonIcon, SunIcon } from "@/components/icons";
 
 type Theme = "light" | "dark" | "system";
-const OPTIONS: { value: Theme; label: string; icon: string }[] = [
-  { value: "light", label: "Claro", icon: "☀️" },
-  { value: "dark", label: "Oscuro", icon: "🌙" },
-  { value: "system", label: "Automático", icon: "🖥️" },
+const OPTIONS: { value: Theme; label: string; icon: React.ReactNode }[] = [
+  { value: "light", label: "Claro", icon: <SunIcon className="h-4 w-4" /> },
+  { value: "dark", label: "Oscuro", icon: <MoonIcon className="h-4 w-4" /> },
+  { value: "system", label: "Automático", icon: <MonitorIcon className="h-4 w-4" /> },
 ];
 
 /** Aplica el tema al instante en la página (antes de que el servidor confirme). */
