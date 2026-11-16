@@ -134,6 +134,7 @@ export async function applyTransaction(tx: WompiTransaction) {
   const result = await applyTransactionInner(tx);
   // Aviso al celular de los administradores la primera vez que el pedido queda pagado
   if (tx.status === "APPROVED" && before && !before.stockDiscounted && result?.status === "PAID") {
+    if (result.couponCode) { const { countCouponUse } = await import("@/lib/coupons"); await countCouponUse(result.couponCode).catch(() => {}); }
     const { notifyAdmins } = await import("@/lib/push");
     await notifyAdmins({
       title: "🛒 Nuevo pedido pagado",

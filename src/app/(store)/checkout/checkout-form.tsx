@@ -14,7 +14,23 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number; message: string } | null>(null);
+  const [couponMsg, setCouponMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [checking, setChecking] = useState(false);
   const shipping = subtotal === 0 ? 0 : freeFrom > 0 && subtotal >= freeFrom ? 0 : shippingCost;
+
+  async function applyCoupon() {
+    if (!couponInput.trim()) return;
+    setChecking(true); setCouponMsg(null);
+    const r = await fetch("/api/coupons", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: couponInput, items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) }) })
+      .then((x) => x.json()).catch(() => ({ ok: false, message: "No se pudo revisar el cupón" }));
+    setChecking(false);
+    if (r.ok) { setCoupon({ code: r.code, discount: r.discount, message: r.message }); setCouponMsg({ text: r.message }); }
+    else { setCoupon(null); setCouponMsg({ text: r.message, bad: true }); }
+  }
+  const discount = coupon?.discount ?? 0;
 
   if (!ready) return null;
   if (items.length === 0)
@@ -45,6 +61,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
           },
           notes: get("notes"),
           saveProfile: fd.get("saveProfile") === "on",
+          coupon: coupon?.code,
         }),
       });
       const data = await res.json();
@@ -79,7 +96,18 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         </ul>
         <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-bold">{formatCOP(subtotal)}</span></div>
         <div className="flex justify-between text-sm"><span>Envío</span><span className="font-bold">{shipping === 0 ? "Gratis" : formatCOP(shipping)}</span></div>
-        <div className="flex justify-between border-t border-doshi-100 pt-3 text-lg"><span className="font-bold">Total</span><span className="font-black text-doshi-800">{formatCOP(subtotal + shipping)}</span></div>
+        {discount > 0 && <div className="flex justify-between text-sm text-emerald-700"><span>Descuento ({coupon!.code})</span><span className="font-bold">−{formatCOP(discount)}</span></div>}
+        <div className="space-y-1">
+          <div className="flex gap-2">
+            <input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="¿Tienes un cupón?" className="input py-2" maxLength={20}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } }} />
+            {coupon
+              ? <button type="button" className="btn-ghost px-3 text-xs" onClick={() => { setCoupon(null); setCouponInput(""); setCouponMsg(null); }}>Quitar</button>
+              : <button type="button" className="btn-secondary px-3 text-xs" disabled={checking || !couponInput.trim()} onClick={applyCoupon}>{checking ? "…" : "Aplicar"}</button>}
+          </div>
+          {couponMsg && <p className={`text-xs font-semibold ${couponMsg.bad ? "text-red-600" : "text-emerald-700"}`}>{couponMsg.text}</p>}
+        </div>
+        <div className="flex justify-between border-t border-doshi-100 pt-3 text-lg"><span className="font-bold">Total</span><span className="font-black text-doshi-800">{formatCOP(subtotal + shipping - discount)}</span></div>
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
         {demo ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">🧪 <b>Modo de prueba:</b> no hay llaves de Wompi, se abrirá una pasarela simulada (no se cobra nada).</p>
           : !wompiConfigured && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">⚠️ Configura las llaves de Wompi en el archivo .env para habilitar los pagos.</p>}

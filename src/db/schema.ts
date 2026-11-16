@@ -85,6 +85,8 @@ export const orders = pgTable(
     status: orderStatusEnum("status").notNull().default("PENDING_PAYMENT"),
     subtotal: integer("subtotal").notNull(),
     shippingCost: integer("shipping_cost").notNull(),
+    discount: integer("discount").notNull().default(0), // descuento por cupón (COP)
+    couponCode: text("coupon_code"),
     total: integer("total").notNull(),
     // datos de envío (copia al momento de la compra)
     shipName: text("ship_name").notNull(),
@@ -196,6 +198,82 @@ export const chatMessages = pgTable(
   (t) => [index("chat_msg_conv_idx").on(t.conversationId, t.createdAt)],
 );
 
+/* ───────── Marketing: cupones y agente publicitario ───────── */
+
+export const coupons = pgTable("coupons", {
+  id: id(),
+  code: text("code").notNull().unique(), // en MAYÚSCULAS, ej: DOSHI10
+  type: text("type").$type<"percent" | "fixed">().notNull(), // % o valor fijo en COP
+  value: integer("value").notNull(),
+  minSubtotal: integer("min_subtotal").notNull().default(0),
+  categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }), // solo aplica a esa categoría (opcional)
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  maxUses: integer("max_uses"),
+  uses: integer("uses").notNull().default(0), // pedidos PAGADOS que lo usaron
+  active: boolean("active").notNull().default(true),
+  description: text("description"),
+  createdBy: text("created_by"), // "agente" o nombre del admin
+  createdAt: createdAt(),
+});
+
+export const agentConversations = pgTable("agent_conversations", {
+  id: id(),
+  adminId: text("admin_id").references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull().default("Nueva conversación"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export type AgentAttachment = { kind: "action"; id: string } | { kind: "image"; spec: Record<string, unknown> };
+export const agentMessages = pgTable(
+  "agent_messages",
+  {
+    id: id(),
+    conversationId: text("conversation_id").notNull().references(() => agentConversations.id, { onDelete: "cascade" }),
+    role: text("role").$type<"user" | "assistant">().notNull(),
+    content: text("content").notNull(),
+    agent: text("agent"), // qué especialista respondió
+    attachments: jsonb("attachments").$type<AgentAttachment[]>().notNull().default([]),
+    runId: text("run_id"),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 6 }).notNull().defaultNow(),
+  },
+  (t) => [index("agent_msg_conv_idx").on(t.conversationId, t.createdAt)],
+);
+
+/** Acciones que el agente PROPONE y el admin debe confirmar (crear cupón, cambiar barra de promo…) */
+export const agentActions = pgTable("agent_actions", {
+  id: id(),
+  conversationId: text("conversation_id").references(() => agentConversations.id, { onDelete: "set null" }),
+  type: text("type").notNull(), // create_coupon | set_promo_bar | disable_coupon
+  payload: jsonb("payload").notNull(),
+  summary: text("summary").notNull(),
+  status: text("status").$type<"pending" | "done" | "discarded" | "failed">().notNull().default("pending"),
+  result: text("result"),
+  createdAt: createdAt(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+});
+
+/** Registro paso a paso de cada ejecución del agente (equivalente a "traces") */
+export const agentRuns = pgTable(
+  "agent_runs",
+  {
+    id: id(),
+    conversationId: text("conversation_id").references(() => agentConversations.id, { onDelete: "set null" }),
+    adminName: text("admin_name"),
+    input: text("input").notNull(),
+    agent: text("agent"),
+    route: text("route"), // por qué el coordinador eligió ese agente
+    status: text("status").$type<"ok" | "error" | "blocked">().notNull().default("ok"),
+    error: text("error"),
+    steps: jsonb("steps").$type<{ t: number; kind: string; name?: string; data?: unknown }[]>().notNull().default([]),
+    llmCalls: integer("llm_calls").notNull().default(0),
+    ms: integer("ms").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("agent_runs_created_idx").on(t.createdAt)],
+);
+
 /** Celulares/computadores de administradores que aceptaron recibir notificaciones (Web Push) */
 export const pushSubscriptions = pgTable("push_subscriptions", {
   id: id(),
@@ -242,6 +320,7 @@ export type Product = typeof products.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type Shipment = typeof shipments.$inferSelect;
+export type Coupon = typeof coupons.$inferSelect;
 export type ChatConversation = typeof chatConversations.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];

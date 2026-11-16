@@ -28,6 +28,7 @@ export default async function MyOrderPage({ params }: { params: { id: string } }
           <tbody className="divide-y divide-doshi-100">
             {o.items.map((i) => <tr key={i.id}><td className="py-2">{i.quantity} × {i.name}</td><td className="py-2 text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>)}
             <tr><td className="py-2">Envío</td><td className="py-2 text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>
+            {o.discount > 0 && <tr><td className="py-2 text-emerald-700">Descuento{o.couponCode ? ` (${o.couponCode})` : ""}</td><td className="py-2 text-right text-emerald-700">−{formatCOP(o.discount)}</td></tr>}
             <tr><td className="py-2 text-lg font-bold">Total</td><td className="py-2 text-right text-lg font-black">{formatCOP(o.total)}</td></tr>
           </tbody>
         </table>

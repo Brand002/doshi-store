@@ -41,6 +41,7 @@ export default async function PayPage({ params }: { params: { id: string } }) {
         <div className="space-y-1 border-t pt-3">
           <p className="flex justify-between text-gray-600"><span>Subtotal</span><span>{formatCOP(order.subtotal)}</span></p>
           <p className="flex justify-between text-gray-600"><span>Envío</span><span>{order.shippingCost ? formatCOP(order.shippingCost) : "Gratis"}</span></p>
+          {order.discount > 0 && <p className="flex justify-between text-emerald-700"><span>Descuento ({order.couponCode})</span><span>−{formatCOP(order.discount)}</span></p>}
           <p className="flex justify-between text-lg font-black text-doshi-950"><span>Total</span><span>{formatCOP(order.total)}</span></p>
         </div>
         <p className="text-xs text-gray-400">Pedido {order.reference}</p>

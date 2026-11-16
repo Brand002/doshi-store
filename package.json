@@ -12,7 +12,9 @@
     "setup": "drizzle-kit push --force && node scripts/seed.mjs"
   },
   "dependencies": {
+    "@ai-sdk/google": "^2.0.111",
     "@electric-sql/pglite": "^0.2.17",
+    "ai": "^5.0.290",
     "bcryptjs": "2.4.3",
     "drizzle-orm": "0.36.4",
     "jose": "5.9.6",
@@ -24,7 +26,7 @@
     "react-dom": "18.3.1",
     "server-only": "^0.0.1",
     "web-push": "^3.6.7",
-    "zod": "3.23.8"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/bcryptjs": "2.4.6",

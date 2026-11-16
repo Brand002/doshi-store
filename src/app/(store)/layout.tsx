@@ -3,8 +3,12 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { isDemoPayments, isWompiSandbox } from "@/lib/wompi";
 import { ChatWidget } from "@/components/chat-widget";
+import Link from "next/link";
+import { getActivePromoBar } from "@/lib/promo";
 
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  const promo = await getActivePromoBar();
+  const promoCls = promo?.style === "pink" ? "bg-pink-500 text-white" : promo?.style === "dark" ? "bg-doshi-950 text-doshi-100" : "bg-doshi-600 text-white";
   return (
     <div className="flex min-h-screen flex-col">
       {isDemoPayments() && (
@@ -15,6 +19,11 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
       {isWompiSandbox() && (
         <div className="bg-amber-400 px-4 py-1.5 text-center text-xs font-bold text-amber-950">
           🧪 Pagos de prueba con Wompi (sandbox): no se cobra dinero real. Usa los datos de prueba de Wompi.
+        </div>
+      )}
+      {promo && (
+        <div className={`px-4 py-2 text-center text-sm font-bold ${promoCls}`}>
+          {promo.link ? <Link href={promo.link} className="underline-offset-2 hover:underline">{promo.text}</Link> : promo.text}
         </div>
       )}
       <Suspense><Header /></Suspense>

@@ -4,6 +4,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, orders, orderItems, products, users } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { shippingFor } from "@/lib/utils";
+import { evaluateCoupon } from "@/lib/coupons";
 import { buildCheckoutUrl } from "@/lib/wompi";
 import { newReference } from "@/lib/orders";
 
@@ -21,6 +22,7 @@ const schema = z.object({
     postalCode: z.string().trim().optional(),
   }),
   notes: z.string().max(500).optional(),
+  coupon: z.string().max(30).optional(),
   saveProfile: z.boolean().optional(),
 });
 
@@ -30,7 +32,7 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
-  const { items, shipping, notes, saveProfile } = parsed.data;
+  const { items, shipping, notes, saveProfile, coupon } = parsed.data;
 
   // Precios y stock SIEMPRE desde la base de datos (nunca confiar en el navegador)
   const ids = Array.from(new Set(items.map((i) => i.productId)));
@@ -45,14 +47,23 @@ export async function POST(req: Request) {
 
   const subtotal = lines.reduce((a, l) => a + l.price * l.quantity, 0);
   const shippingCost = shippingFor(subtotal);
-  const total = subtotal + shippingCost;
+  // Cupón (se valida otra vez en el servidor; el descuento no puede venir del navegador)
+  let discount = 0;
+  let couponCode: string | null = null;
+  if (coupon?.trim()) {
+    const ev = await evaluateCoupon(coupon, lines);
+    if (!ev.ok) return NextResponse.json({ error: ev.message }, { status: 400 });
+    discount = ev.discount;
+    couponCode = ev.coupon.code;
+  }
+  const total = subtotal + shippingCost - discount;
   if (total < 1500) return NextResponse.json({ error: "El valor mínimo de compra es $1.500" }, { status: 400 });
 
   const order = await db.transaction(async (trx) => {
     const [o] = await trx.insert(orders).values({
       reference: newReference(),
       userId: user.id,
-      subtotal, shippingCost, total,
+      subtotal, shippingCost, total, discount, couponCode,
       shipName: shipping.name,
       shipEmail: user.email,
       shipPhone: shipping.phone,

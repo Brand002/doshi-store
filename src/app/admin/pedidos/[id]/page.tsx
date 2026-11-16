@@ -41,6 +41,7 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
                 ))}
                 <tr><td colSpan={4} className="td text-right">Subtotal</td><td className="td text-right">{formatCOP(o.subtotal)}</td></tr>
                 <tr><td colSpan={4} className="td text-right">Envío</td><td className="td text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>
+                {o.discount > 0 && <tr><td colSpan={4} className="td text-right text-emerald-700">Descuento{o.couponCode ? ` (cupón ${o.couponCode})` : ""}</td><td className="td text-right text-emerald-700">−{formatCOP(o.discount)}</td></tr>}
                 <tr><td colSpan={4} className="td text-right text-lg font-bold">Total</td><td className="td text-right text-lg font-black">{formatCOP(o.total)}</td></tr>
               </tbody>
             </table>
