@@ -47,57 +47,71 @@ export async function drawPromo(canvas: HTMLCanvasElement, spec: ImageSpec) {
   ctx.fillStyle = "rgba(255,255,255,.07)";
   for (let y = 30; y < H; y += 70) for (let x = (y / 70) % 2 ? 30 : 65; x < W; x += 70) { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); }
 
-  // Tarjeta blanca con la foto
-  const cardW = W - 160, cardH = story ? 980 : 600, cardX = 80, cardY = story ? 330 : 190;
+  // ── Medir primero los textos para que nunca se salgan de la imagen ──
+  const F = story
+    ? { title: 96, titleLH: 104, sub: 50, subLH: 62, chip: 56, chipH: 96, brandY: 200, foot: 40, footY: 90, top: 300 }
+    : { title: 70, titleLH: 78, sub: 36, subLH: 46, chip: 40, chipH: 70, brandY: 100, foot: 26, footY: 34, top: 150 };
+  ctx.font = `900 ${F.title}px Nunito, Arial, sans-serif`;
+  const titleLines = wrap(ctx, spec.titulo, W - 140).slice(0, 2);
+  ctx.font = `700 ${F.sub}px Nunito, Arial, sans-serif`;
+  const subLines = spec.subtitulo ? wrap(ctx, spec.subtitulo, W - 180).slice(0, story ? 3 : 2) : [];
+  const chips = [spec.precio_texto, spec.cupon ? `Cupón ${spec.cupon}` : null].filter(Boolean) as string[];
+  const textH = 50 + titleLines.length * F.titleLH + subLines.length * F.subLH + (chips.length ? F.chipH + 40 : 0);
+  const bottomReserve = F.footY + F.foot + 20; // pie con medios de pago
+
+  // Tarjeta blanca con la foto: ocupa el espacio que sobra
+  const cardX = 80, cardW = W - 160, cardY = F.top;
+  const cardH = Math.max(story ? 600 : 380, H - cardY - textH - bottomReserve - 20);
   ctx.save(); ctx.shadowColor = "rgba(36,10,77,.35)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
   roundRect(ctx, cardX, cardY, cardW, cardH, 48); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
   let drew = false;
   if (spec.imagen) {
     try {
       const img = await loadImg(spec.imagen);
-      const pad = 40, bw = cardW - pad * 2, bh = cardH - pad * 2, k = Math.min(bw / img.width, bh / img.height);
+      const pad = 30, bw = cardW - pad * 2, bh = cardH - pad * 2, k = Math.max(bw / img.width, bh / img.height); // cubre el recuadro
       ctx.save(); roundRect(ctx, cardX + pad, cardY + pad, bw, bh, 32); ctx.clip();
       ctx.drawImage(img, cardX + pad + (bw - img.width * k) / 2, cardY + pad + (bh - img.height * k) / 2, img.width * k, img.height * k); ctx.restore();
       drew = true;
     } catch { /* sin foto: se dibuja la mascota */ }
   }
   if (!drew) {
-    ctx.fillStyle = "#f6f1ff"; roundRect(ctx, cardX + 40, cardY + 40, cardW - 80, cardH - 80, 32); ctx.fill();
-    drawDoshi(ctx, W / 2, cardY + cardH / 2, story ? 9 : 6.5);
+    ctx.fillStyle = "#f6f1ff"; roundRect(ctx, cardX + 30, cardY + 30, cardW - 60, cardH - 60, 32); ctx.fill();
+    drawDoshi(ctx, W / 2, cardY + cardH / 2, Math.min(cardH, cardW) / 100);
   }
   // Insignia
   if (spec.insignia) {
-    ctx.font = "900 64px Nunito, Arial, sans-serif"; const tw = ctx.measureText(spec.insignia).width;
-    ctx.save(); ctx.translate(cardX + cardW - 40, cardY + 20); ctx.rotate(0.12);
-    roundRect(ctx, -tw - 70, -20, tw + 70, 110, 55); ctx.fillStyle = "#ec4899"; ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(spec.insignia, -35, 36); ctx.restore();
+    ctx.font = `900 ${story ? 64 : 52}px Nunito, Arial, sans-serif`; const tw = ctx.measureText(spec.insignia).width;
+    ctx.save(); ctx.translate(cardX + cardW - 30, cardY + 10); ctx.rotate(0.12);
+    roundRect(ctx, -tw - 64, -20, tw + 64, story ? 110 : 92, 46); ctx.fillStyle = "#ec4899"; ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(spec.insignia, -32, story ? 36 : 27); ctx.restore();
   }
   // Marca arriba
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#fff";
-  ctx.font = "900 46px Nunito, Arial, sans-serif"; ctx.fillText("DOSHI STORE 🐾", W / 2, story ? 200 : 110);
+  ctx.font = `900 ${story ? 46 : 40}px Nunito, Arial, sans-serif`; ctx.fillText("DOSHI STORE 🐾", W / 2, F.brandY);
   // Título y subtítulo
-  let y = cardY + cardH + (story ? 130 : 95);
-  ctx.font = `900 ${story ? 96 : 78}px Nunito, Arial, sans-serif`;
-  for (const l of wrap(ctx, spec.titulo, W - 140).slice(0, 2)) { ctx.fillText(l, W / 2, y); y += story ? 104 : 84; }
-  if (spec.subtitulo) {
-    ctx.font = `700 ${story ? 50 : 40}px Nunito, Arial, sans-serif`; ctx.fillStyle = "rgba(255,255,255,.92)";
-    for (const l of wrap(ctx, spec.subtitulo, W - 180).slice(0, story ? 3 : 2)) { ctx.fillText(l, W / 2, y); y += story ? 62 : 50; }
+  let y = cardY + cardH + 40 + F.title * 0.85;
+  ctx.font = `900 ${F.title}px Nunito, Arial, sans-serif`;
+  for (const l of titleLines) { ctx.fillText(l, W / 2, y); y += F.titleLH; }
+  y -= F.titleLH - F.subLH;
+  if (subLines.length) {
+    ctx.font = `700 ${F.sub}px Nunito, Arial, sans-serif`; ctx.fillStyle = "rgba(255,255,255,.92)";
+    for (const l of subLines) { ctx.fillText(l, W / 2, y); y += F.subLH; }
   }
-  // Precio y cupón
-  const chips = [spec.precio_texto, spec.cupon ? `Cupón ${spec.cupon}` : null].filter(Boolean) as string[];
+  // Precio y cupón (debajo del último renglón, sin encimarse)
   if (chips.length) {
-    y += story ? 40 : 14;
-    ctx.font = `900 ${story ? 56 : 44}px Nunito, Arial, sans-serif`;
-    const widths = chips.map((c) => ctx.measureText(c).width + 70); const total = widths.reduce((a, b) => a + b, 0) + (chips.length - 1) * 24;
+    const top = y - F.subLH * 0.55 + 24;
+    ctx.font = `900 ${F.chip}px Nunito, Arial, sans-serif`; ctx.textBaseline = "middle";
+    const widths = chips.map((c) => ctx.measureText(c).width + 60); const total = widths.reduce((a, b) => a + b, 0) + (chips.length - 1) * 20;
     let x = (W - total) / 2;
     chips.forEach((c, i) => {
-      const h = story ? 96 : 78; roundRect(ctx, x, y - h + 18, widths[i], h, h / 2);
+      roundRect(ctx, x, top, widths[i], F.chipH, F.chipH / 2);
       ctx.fillStyle = i === 0 ? "#fff" : "#240a4d"; ctx.fill();
-      ctx.fillStyle = i === 0 ? "#5f1dbd" : "#fff"; ctx.fillText(c, x + widths[i] / 2, y - (story ? 12 : 8)); x += widths[i] + 24;
+      ctx.fillStyle = i === 0 ? "#5f1dbd" : "#fff"; ctx.fillText(c, x + widths[i] / 2, top + F.chipH / 2 + 2); x += widths[i] + 20;
     });
+    ctx.textBaseline = "alphabetic";
   }
-  ctx.font = `700 ${story ? 40 : 30}px Nunito, Arial, sans-serif`; ctx.fillStyle = "rgba(255,255,255,.85)";
-  ctx.fillText("Pagos con PSE · Tarjetas · Nequi · Envíos a toda Colombia", W / 2, H - (story ? 90 : 40));
+  ctx.font = `700 ${F.foot}px Nunito, Arial, sans-serif`; ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.fillText("Pagos con PSE · Tarjetas · Nequi · Envíos a toda Colombia", W / 2, H - F.footY);
 }
 
 export function PromoImageCard({ spec }: { spec: ImageSpec }) {

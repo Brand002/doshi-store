@@ -19,13 +19,18 @@ import { couponInput, describeCoupon, LIMITS, promoBarInput } from "./actions";
 
 const MODELS = () => [...new Set([process.env.AGENT_MODEL, "gemini-3.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"].filter(Boolean) as string[])];
 const google = () => createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY, ...(process.env.GEMINI_BASE_URL ? { baseURL: `${process.env.GEMINI_BASE_URL}/v1beta` } : {}) });
-const retryable = (e: unknown) => /404|not found|no longer available|429|quota|rate|503|overloaded|unavailable|UNAVAILABLE/i.test(String((e as Error)?.message ?? e));
+const retryable = (e: unknown) => /404|not found|no longer available|429|quota|rate|500|503|overloaded|unavailable|high demand|try again later|internal/i.test(String((e as Error)?.message ?? e));
+const isBusy = (msg: string) => /503|overloaded|unavailable|high demand|try again later/i.test(msg);
 
 /** Prueba los modelos en orden hasta que uno responda (Google retira modelos y el plan gratis tiene cuotas). */
-async function withModel<T>(fn: (model: ReturnType<ReturnType<typeof google>>) => Promise<T>, onCall: () => void): Promise<T> {
+async function withModel<T>(fn: (model: ReturnType<ReturnType<typeof google>>) => Promise<T>, onCall: () => void, onFail?: () => Promise<void>): Promise<T> {
   let last: unknown;
   for (const m of MODELS()) {
-    try { onCall(); return await fn(google()(m)); } catch (e) { last = e; if (!retryable(e)) break; }
+    try { onCall(); return await fn(google()(m)); } catch (e) {
+      last = e;
+      await onFail?.(); // deshace lo que alcanzó a proponer este intento (para no duplicar cupones ni imágenes)
+      if (!retryable(e)) break;
+    }
   }
   throw last;
 }
@@ -184,7 +189,7 @@ export async function runAgent(opts: { conversationId: string; input: string; ad
     // 1) Coordinador + guardrail de entrada
     try {
       const r = await withModel((model) => generateObject({
-        model, schema: routeSchema, maxRetries: 0,
+        model, schema: routeSchema, maxRetries: 2,
         system: `Eres el COORDINADOR del equipo de marketing de ${SITE.name}. Elige qué especialista atiende el último mensaje:
 - redes: posts, captions, hashtags, calendario de contenido, ideas de reels, mensajes para clientes.
 - promociones: cupones, descuentos, ofertas, barra de promoción, qué promocionar.
@@ -212,8 +217,14 @@ Ten en cuenta la conversación previa: si el mensaje es una continuación ("hazl
 
     // 2) Especialista con sus herramientas
     const tools = buildTools(ctx, TOOLS[agent]);
+    const rollback = async () => {
+      const ids = ctx.attachments.filter((a) => a.kind === "action").map((a) => (a as { id: string }).id);
+      for (const id of ids) await db.update(agentActions).set({ status: "discarded", result: "Descartada automáticamente: la IA falló a mitad de la respuesta" }).where(eq(agentActions.id, id)).catch(() => {});
+      ctx.attachments.length = 0;
+    };
+    // maxRetries: la IA reintenta sola cada paso que falle por saturación (con espera creciente) sin repetir los pasos ya hechos
     const r = await withModel((model) => generateText({
-      model, tools, maxRetries: 0, stopWhen: stepCountIs(agent === "campana" ? 10 : 7),
+      model, tools, maxRetries: 2, stopWhen: stepCountIs(agent === "campana" ? 10 : 7),
       system: `${COMMON.replace("{HOY}", `${today} (${todayISO})`)}\n\n${PROMPTS[agent]}`,
       messages,
       onStepFinish: (st) => {
@@ -221,7 +232,7 @@ Ten en cuenta la conversación previa: si el mensaje es una continuación ("hazl
         for (const r of st.toolResults) log("resultado", r.toolName, { salida: JSON.stringify(r.output).slice(0, 1500) });
         if (st.text) log("texto", agent, { texto: st.text.slice(0, 500) });
       },
-    }), () => calls++);
+    }), () => calls++, rollback);
     text = r.text.trim() || (ctx.attachments.length ? "Listo, revisa lo que preparé abajo 👇" : "No pude generar una respuesta. Intenta reformular.");
   } catch (e) {
     status = "error";
@@ -229,7 +240,9 @@ Ten en cuenta la conversación previa: si el mensaje es una continuación ("hazl
     log("error", undefined, { error });
     text = /429|quota|rate/i.test(error)
       ? "Llegamos al límite gratuito de la IA por ahora ⏳. Espera un minuto e inténtalo de nuevo."
-      : `Tuve un problema para responder. Detalle: ${error}`;
+      : isBusy(error)
+        ? "Los servidores de Google (Gemini) están saturados en este momento 😿. Ya lo intenté varias veces y con otros modelos; espera uno o dos minutos y vuelve a enviar tu mensaje."
+        : `Tuve un problema para responder. Detalle: ${error}`;
   }
   return finish();
 
