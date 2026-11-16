@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BoxIcon, CardIcon, MegaphoneIcon, ChatIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
+import { BoxIcon, CardIcon, CategoryIcon, MegaphoneIcon, ChatIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
 
 type Cat = { id: string; name: string; emoji: string | null; count: number };
 
@@ -59,7 +59,7 @@ export function AdminNav({ toPrepare, categories, waitingChats = 0 }: { toPrepar
       {categories.map((c) => (
         <Link key={c.id} href={`/admin/productos?categoria=${c.id}`}
           className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-sm ${activeCat === c.id ? "bg-doshi-800 text-white" : "text-doshi-200 hover:bg-doshi-900"}`}>
-          <span className="truncate">{c.emoji} {c.name}</span><span className="text-xs text-doshi-400">{c.count}</span>
+          <span className="flex min-w-0 items-center gap-2.5"><CategoryIcon name={c.name} className="h-4 w-4 shrink-0" /><span className="truncate">{c.name}</span></span><span className="text-xs text-doshi-400">{c.count}</span>
         </Link>
       ))}
       <Link href="/admin/categorias" className={link("/admin/categorias")}><TagIcon /> Gestionar categorías</Link>

@@ -22,3 +22,29 @@ export const LogoutIcon = ({ className }: P) => base(<><path d="M9 21H5a2 2 0 0 
 export const SunIcon = ({ className }: P) => base(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>, className);
 export const MoonIcon = ({ className }: P) => base(<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />, className);
 export const MonitorIcon = ({ className }: P) => base(<><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></>, className);
+export const CupIcon = ({ className }: P) => base(<><path d="M17 8h1a4 4 0 0 1 0 8h-1" /><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" /><path d="M7 2v2M11 2v2M15 2v2" /></>, className);
+export const ShirtIcon = ({ className }: P) => base(<path d="M20.4 6.6 16 4a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.5 1.2l1.2 3.4a1 1 0 0 0 1.2.6L7 11.4V20a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8.6l1.5.4a1 1 0 0 0 1.2-.6l1.2-3.4a1 1 0 0 0-.5-1.2z" />, className);
+export const PinIcon = ({ className }: P) => base(<><path d="M12 17v5" /><path d="M9 10.8V4h6v6.8l2.6 2.7a1 1 0 0 1-.7 1.7H7.1a1 1 0 0 1-.7-1.7z" /><path d="M8 4h8" /></>, className);
+export const ButtonIcon = ({ className }: P) => base(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /></>, className);
+export const KeyIcon = ({ className }: P) => base(<><circle cx="7.5" cy="15.5" r="4.5" /><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2" /></>, className);
+export const StickerIcon = ({ className }: P) => base(<><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9.5L21 14.5V5a2 2 0 0 0-2-2z" /><path d="M14 21v-5a2 2 0 0 1 2-2h5" /><path d="M8 13h.01M16 9h.01M9 17c1.5 1 4.5 1 6-1" /></>, className);
+export const ImageIcon = ({ className }: P) => base(<><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></>, className);
+export const MailIcon = ({ className }: P) => base(<><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></>, className);
+export const TeddyIcon = ({ className }: P) => base(<><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="14.5" r="2" /><path d="M9.5 10h.01M14.5 10h.01" /></>, className);
+export const BagIcon = ({ className }: P) => base(<><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" /></>, className);
+
+/** Ícono de línea para una categoría según su nombre (si no coincide, una etiqueta) */
+export function CategoryIcon({ name, className = "h-4 w-4" }: { name: string; className?: string }) {
+  const n = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  if (/mug|taza|vaso|termo/.test(n)) return <CupIcon className={className} />;
+  if (/camis|ropa|buzo|hoodie|gorra/.test(n)) return <ShirtIcon className={className} />;
+  if (/pin/.test(n)) return <PinIcon className={className} />;
+  if (/boton/.test(n)) return <ButtonIcon className={className} />;
+  if (/llaver/.test(n)) return <KeyIcon className={className} />;
+  if (/sticker|calcoman|pegatin/.test(n)) return <StickerIcon className={className} />;
+  if (/poster|cuadro|lamina|afiche/.test(n)) return <ImageIcon className={className} />;
+  if (/postal|tarjeta|carta/.test(n)) return <MailIcon className={className} />;
+  if (/peluch|muñec|munec/.test(n)) return <TeddyIcon className={className} />;
+  if (/todo|tienda/.test(n)) return <BagIcon className={className} />;
+  return <TagIcon className={className} />;
+}
