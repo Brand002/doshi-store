@@ -1,3 +1,4 @@
+import { CategoryIcon } from "@/components/icons";
 import Link from "next/link";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { ProductCard } from "@/components/product-card";
@@ -18,7 +19,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     showHome ? getNovedades() : Promise.resolve([]),
   ]);
   const current = cats.find((c) => c.slug === searchParams.categoria);
-  const title = q ? `Resultados para “${q}”` : current ? `${current.emoji} ${current.name}` : "Todos los productos";
+  const title = q ? `Resultados para “${q}”` : current ? current.name : "Todos los productos";
 
   const sortHref = (orden: string) => {
     const sp = new URLSearchParams();
@@ -50,7 +51,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <section className="flex-1">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-2xl font-black text-doshi-950">{title}</h2>
+              <h2 className="flex items-center gap-2 text-2xl font-black text-doshi-950">{current && !q && <CategoryIcon name={current.name} className="h-6 w-6 text-doshi-600" />}{title}</h2>
               <p className="text-sm text-gray-500">{items.length} producto{items.length !== 1 && "s"}</p>
             </div>
             <div className="flex gap-1 text-sm">

@@ -83,7 +83,7 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
             className="card group relative flex w-[78%] shrink-0 snap-start overflow-hidden sm:w-[48%] lg:w-[32%]"
           >
             <div className="h-36 w-36 shrink-0 overflow-hidden sm:h-40 sm:w-40">
-              <ProductImage src={p.image} alt={p.name} emoji={p.emoji} className="transition duration-300 group-hover:scale-105" />
+              <ProductImage src={p.image} alt={p.name} category={p.category} className="transition duration-300 group-hover:scale-105" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
               <span className={`badge w-fit ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>

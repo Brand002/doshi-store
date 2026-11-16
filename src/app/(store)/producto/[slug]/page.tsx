@@ -1,3 +1,4 @@
+import { CategoryIcon } from "@/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug } from "@/lib/queries";
@@ -23,9 +24,9 @@ export default async function ProductPage({ params }: { params: { slug: string }
         {" / "}<span className="text-gray-800">{p.name}</span>
       </nav>
       <div className="grid gap-8 md:grid-cols-2">
-        <div className="card aspect-square overflow-hidden"><ProductImage src={p.image} alt={p.name} emoji={p.emoji} soldOut={p.stock <= 0} /></div>
+        <div className="card aspect-square overflow-hidden"><ProductImage src={p.image} alt={p.name} category={p.category} soldOut={p.stock <= 0} /></div>
         <div className="flex flex-col">
-          {p.category && <span className="text-sm font-bold uppercase tracking-wide text-doshi-500">{p.emoji} {p.category}</span>}
+          {p.category && <span className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-doshi-500"><CategoryIcon name={p.category} className="h-4 w-4" />{p.category}</span>}
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>
           <p className="mt-4 text-3xl font-black text-doshi-700">{formatCOP(p.price)}</p>
           <div className="mt-6 max-w-sm"><AddToCartButton product={p} /></div>

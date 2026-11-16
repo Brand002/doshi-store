@@ -9,7 +9,7 @@ export function ProductCard({ p }: { p: CardProduct }) {
   return (
     <div className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
       <Link href={`/producto/${p.slug}`} className="aspect-square overflow-hidden">
-        <ProductImage src={p.image} alt={p.name} emoji={p.emoji} soldOut={p.stock <= 0} className="transition duration-300 group-hover:scale-105" />
+        <ProductImage src={p.image} alt={p.name} category={p.category} soldOut={p.stock <= 0} className="transition duration-300 group-hover:scale-105" />
       </Link>
       <div className="flex flex-1 flex-col gap-1 p-4">
         {p.category && <span className="text-xs font-bold uppercase tracking-wide text-doshi-500">{p.category}</span>}

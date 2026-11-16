@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Category } from "@/db";
+import { BagIcon, CategoryIcon } from "./icons";
 
 export function CategorySidebar({ categories, active, q }: { categories: (Category & { count: number })[]; active?: string; q?: string }) {
   const href = (slug?: string) => {
@@ -16,10 +17,10 @@ export function CategorySidebar({ categories, active, q }: { categories: (Catego
       <div className="md:sticky md:top-24">
         <h2 className="mb-2 px-3 text-xs font-black uppercase tracking-wider text-doshi-700 md:block">Categorías</h2>
         <nav className="flex flex-col gap-1">
-          <Link href={href()} className={item(!active)}><span>🛍️ Todo</span></Link>
+          <Link href={href()} className={item(!active)}><span className="flex items-center gap-2.5"><BagIcon className="h-4 w-4" />Todo</span></Link>
           {categories.map((c) => (
             <Link key={c.id} href={href(c.slug)} className={item(active === c.slug)}>
-              <span>{c.emoji} {c.name}</span>
+              <span className="flex items-center gap-2.5"><CategoryIcon name={c.name} className="h-4 w-4 shrink-0" />{c.name}</span>
               <span className={`text-xs ${active === c.slug ? "text-doshi-100" : "text-gray-400"}`}>{c.count}</span>
             </Link>
           ))}

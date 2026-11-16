@@ -6,7 +6,7 @@ import { Logo } from "./logo";
 import { CartButton } from "./cart-button";
 import { SearchBar } from "./search-bar";
 import { Drawer } from "./drawer";
-import { UserIcon } from "./icons";
+import { UserIcon , BagIcon, CategoryIcon } from "./icons";
 
 export async function Header() {
   const [s, cats] = await Promise.all([getSession(), getCategoriesWithCount()]);
@@ -20,10 +20,10 @@ export async function Header() {
           <Drawer title={<Logo />}>
             <p className="px-3 pb-1 pt-2 text-xs font-black uppercase tracking-wider text-doshi-700">Categorías</p>
             <nav className="space-y-0.5">
-              <Link href="/" className={drawerLink}><span>🛍️ Todo</span></Link>
+              <Link href="/" className={drawerLink}><span className="flex items-center gap-2.5"><BagIcon className="h-4 w-4" />Todo</span></Link>
               {cats.map((c) => (
                 <Link key={c.id} href={`/?categoria=${c.slug}`} className={drawerLink}>
-                  <span>{c.emoji} {c.name}</span><span className="text-xs text-gray-400">{c.count}</span>
+                  <span className="flex items-center gap-2.5"><CategoryIcon name={c.name} className="h-4 w-4 shrink-0" />{c.name}</span><span className="text-xs text-gray-400">{c.count}</span>
                 </Link>
               ))}
             </nav>
