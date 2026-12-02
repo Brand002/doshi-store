@@ -310,31 +310,45 @@ ALTER TABLE "agent_actions" ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE "agent_runs" ENABLE ROW LEVEL SECURITY;
 
+CREATE TABLE "product_images" (
+     "id" text PRIMARY KEY NOT NULL,
+     "product_id" text NOT NULL,
+     "position" integer DEFAULT 0 NOT NULL,
+     "data" bytea NOT NULL,
+     "mime" text NOT NULL,
+     "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+     CONSTRAINT "product_images_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE cascade
+   );
+
+CREATE INDEX "product_images_product_idx" ON "product_images" ("product_id","position");
+
+ALTER TABLE "product_images" ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE "users" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "categories" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "products" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "orders" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "order_items" ENABLE ROW LEVEL SECURITY;
 
-INSERT INTO users (id,name,email,password_hash,role,is_owner) VALUES ('dcb70dfc-3b6e-403c-8790-b44a58b3e1a0','Administrador','admin@doshi.co','$2a$10$9HWoep.75dSD1r4Gcf3q/eJcuLj1kw5l6bay1NIIK5MZBbghAH8aW','ADMIN',true) ON CONFLICT (email) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('65f2b957-3d05-4c91-9b53-b5541526aa23','Mugs','mugs','☕',0) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('84a78e89-bea9-4223-b2b7-763ed7454dff','Camisetas','camisetas','👕',1) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('366e3102-2365-4801-a9e1-9d3db4977758','Pines','pines','📌',2) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('5687235d-651a-4cb1-b2b7-8dbdd9e2e058','Botones','botones','🔘',3) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('38aadf4c-a9fa-437e-9339-ed7513ed0b69','Llaveros','llaveros','🔑',4) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('5dfc52f4-9aa1-48dc-bc46-f900123edce5','Stickers','stickers','🌟',5) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('517d261a-92ca-4b9d-af2b-990b539e1dd4','Posters','posters','🖼️',6) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO categories (id,name,slug,emoji,position) VALUES ('fb9b9697-9a33-45a7-9c26-7839ca52eaa6','Postales','postales','💌',7) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('a50c581e-b42b-4816-b397-667d7059a064','Mug Doshi Clásico','mug-doshi-clasico','Mug de cerámica de 11 oz con Doshi saludando. Apto para microondas y lavavajillas.',35000,20,(SELECT id FROM categories WHERE slug='mugs')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('7c285949-a86b-4888-9459-439175b4c943','Mug Doshi Dormilón','mug-doshi-dormilon','Mug de 11 oz con Doshi durmiendo sobre una nube morada.',38000,15,(SELECT id FROM categories WHERE slug='mugs')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('978e927a-a33d-44ed-b891-7ef4bad0469d','Camiseta Doshi Oversize','camiseta-doshi-oversize','Camiseta oversize 100% algodón, estampado frontal de Doshi. Tallas S a XL.',65000,25,(SELECT id FROM categories WHERE slug='camisetas')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('b174aa80-4265-402b-b955-1f6d1987fd34','Camiseta Tamadoshi','camiseta-tamadoshi','Camiseta clásica con el Tamadoshi pixel art.',59000,18,(SELECT id FROM categories WHERE slug='camisetas')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('3bcf24cf-07bf-4b86-a42b-b7ef434b034a','Pin Esmaltado Doshi','pin-esmaltado-doshi','Pin metálico esmaltado de 3 cm con broche de goma.',15000,50,(SELECT id FROM categories WHERE slug='pines')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('eeb500a4-c579-4e5c-bb40-ef6258cc9df1','Pin Doshi Corazón','pin-doshi-corazon','Pin esmaltado de Doshi abrazando un corazón.',15000,40,(SELECT id FROM categories WHERE slug='pines')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('c79fdb62-1358-4c09-b177-893729c713b9','Set de Botones x4','set-de-botones-x4','Cuatro botones de 3.8 cm con diferentes caras de Doshi.',12000,60,(SELECT id FROM categories WHERE slug='botones')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('053cf816-0f2b-4da0-8c78-749c1d23af0e','Llavero Acrílico Doshi','llavero-acrilico-doshi','Llavero acrílico doble cara de 5 cm.',14000,45,(SELECT id FROM categories WHERE slug='llaveros')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('9ab1e91a-dfd1-4092-b71d-10c5a6f2d171','Llavero Peluche Mini','llavero-peluche-mini','Mini peluche de Doshi con argolla para llaves o morral.',28000,12,(SELECT id FROM categories WHERE slug='llaveros')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('005dae80-98ca-4dc0-8078-1ac21597627c','Pack Stickers Kawaii x10','pack-stickers-kawaii-x10','10 stickers vinilo resistentes al agua.',10000,100,(SELECT id FROM categories WHERE slug='stickers')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('191afcef-a23b-478d-83e2-531c3814a830','Sticker Holográfico','sticker-holografico','Sticker holográfico de Doshi, 7 cm.',4000,120,(SELECT id FROM categories WHERE slug='stickers')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('6b43279e-99d9-4029-b580-7d468bec70d4','Poster Doshi Galaxia A3','poster-doshi-galaxia-a3','Poster A3 en papel propalcote 200 g.',25000,30,(SELECT id FROM categories WHERE slug='posters')) ON CONFLICT (slug) DO NOTHING;
-INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('b6675bf4-02a4-4a6c-a1b9-591f97e9dc87','Set de Postales x5','set-de-postales-x5','Cinco postales ilustradas tamaño 10x15 cm.',15000,40,(SELECT id FROM categories WHERE slug='postales')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO users (id,name,email,password_hash,role,is_owner) VALUES ('42c74f9b-50e5-4884-b80b-c3063b792e6b','Administrador','admin@doshi.co','$2a$10$1y1WshmHNXnhwU2mbgbDdOpLLiZPxyJZpFknqniDJynOrFQ5UPuq6','ADMIN',true) ON CONFLICT (email) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('a5fffa2f-66f3-41f0-acb1-49b228c37820','Mugs','mugs','☕',0) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('296a1dea-4d3b-4865-b258-5d74d6f2558c','Camisetas','camisetas','👕',1) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('bca873f0-14ea-445b-8c89-3f9a41306210','Pines','pines','📌',2) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('198292db-6d6b-43f6-a84f-4b6edf186249','Botones','botones','🔘',3) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('8c1fe0c7-c08a-410a-9441-29c40dd42084','Llaveros','llaveros','🔑',4) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('c38f7222-074b-4358-a6f6-acdf31f186a4','Stickers','stickers','🌟',5) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('37dd92c4-b2fa-41f7-8e4e-35d1cca10397','Posters','posters','🖼️',6) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO categories (id,name,slug,emoji,position) VALUES ('bc855f29-2aea-49f2-aa03-fa6980daaac8','Postales','postales','💌',7) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('59ca050e-1cd2-4858-b841-df85e80d81a2','Mug Doshi Clásico','mug-doshi-clasico','Mug de cerámica de 11 oz con Doshi saludando. Apto para microondas y lavavajillas.',35000,20,(SELECT id FROM categories WHERE slug='mugs')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('a8bfec94-c74e-4586-a2ae-4b593fa001e9','Mug Doshi Dormilón','mug-doshi-dormilon','Mug de 11 oz con Doshi durmiendo sobre una nube morada.',38000,15,(SELECT id FROM categories WHERE slug='mugs')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('9888d53e-b39e-4c07-91d8-2de9db649d35','Camiseta Doshi Oversize','camiseta-doshi-oversize','Camiseta oversize 100% algodón, estampado frontal de Doshi. Tallas S a XL.',65000,25,(SELECT id FROM categories WHERE slug='camisetas')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('e098e82d-f69a-4779-a6ef-d4a4929a2403','Camiseta Tamadoshi','camiseta-tamadoshi','Camiseta clásica con el Tamadoshi pixel art.',59000,18,(SELECT id FROM categories WHERE slug='camisetas')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('bc987bd9-718d-45f7-b155-41c74253f8f9','Pin Esmaltado Doshi','pin-esmaltado-doshi','Pin metálico esmaltado de 3 cm con broche de goma.',15000,50,(SELECT id FROM categories WHERE slug='pines')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('4e15ea9c-c162-47e1-98ba-796c774954be','Pin Doshi Corazón','pin-doshi-corazon','Pin esmaltado de Doshi abrazando un corazón.',15000,40,(SELECT id FROM categories WHERE slug='pines')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('ad8b4087-0d14-48a8-8596-eb5fdd50b6d9','Set de Botones x4','set-de-botones-x4','Cuatro botones de 3.8 cm con diferentes caras de Doshi.',12000,60,(SELECT id FROM categories WHERE slug='botones')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('1a34b188-4658-435c-b52a-18b59dbf9077','Llavero Acrílico Doshi','llavero-acrilico-doshi','Llavero acrílico doble cara de 5 cm.',14000,45,(SELECT id FROM categories WHERE slug='llaveros')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('be11455e-e402-4a32-a4d2-a7be2537deac','Llavero Peluche Mini','llavero-peluche-mini','Mini peluche de Doshi con argolla para llaves o morral.',28000,12,(SELECT id FROM categories WHERE slug='llaveros')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('2c07f74e-45ac-4a77-bff2-e242523f18bc','Pack Stickers Kawaii x10','pack-stickers-kawaii-x10','10 stickers vinilo resistentes al agua.',10000,100,(SELECT id FROM categories WHERE slug='stickers')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('0765236a-5bfc-4ce2-9c83-06146adf74c3','Sticker Holográfico','sticker-holografico','Sticker holográfico de Doshi, 7 cm.',4000,120,(SELECT id FROM categories WHERE slug='stickers')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('aa0935e8-0475-48cb-a6be-79af357a97a7','Poster Doshi Galaxia A3','poster-doshi-galaxia-a3','Poster A3 en papel propalcote 200 g.',25000,30,(SELECT id FROM categories WHERE slug='posters')) ON CONFLICT (slug) DO NOTHING;
+INSERT INTO products (id,name,slug,description,price,stock,category_id) VALUES ('4baeec5f-1ca5-40c1-99fe-5bd1a3d99827','Set de Postales x5','set-de-postales-x5','Cinco postales ilustradas tamaño 10x15 cm.',15000,40,(SELECT id FROM categories WHERE slug='postales')) ON CONFLICT (slug) DO NOTHING;

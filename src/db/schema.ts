@@ -76,6 +76,20 @@ export const products = pgTable(
   (t) => [index("products_category_idx").on(t.categoryId), index("products_name_idx").on(t.name)],
 );
 
+/** Galería de fotos del producto (la primera es la portada; se copia también a products.image_data) */
+export const productImages = pgTable(
+  "product_images",
+  {
+    id: id(),
+    productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    data: bytea("data").notNull(),
+    mime: text("mime").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("product_images_product_idx").on(t.productId, t.position)],
+);
+
 export const orders = pgTable(
   "orders",
   {

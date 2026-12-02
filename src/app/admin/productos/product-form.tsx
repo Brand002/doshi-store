@@ -4,17 +4,33 @@ import { useState } from "react";
 import { useFormState } from "react-dom";
 import { saveProductAction } from "@/app/actions/admin";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
-import { ProductImage } from "@/components/product-image";
+import { GalleryManager, type GalleryItem } from "./gallery-manager";
 import type { Category } from "@/db";
 
-type P = { id: string; name: string; description: string; price: number; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; image: string | null };
+type P = { id: string; name: string; description: string; price: number; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; image: string | null; gallery: { id: string; src: string }[] };
 
 export function ProductForm({ product, categories }: { product?: P; categories: Category[] }) {
   const [state, action] = useFormState(saveProductAction, undefined);
-  const [preview, setPreview] = useState<string | null>(product?.image ?? null);
+  // Fotos actuales: las de la galería o, en productos viejos, la única foto que tenían ("legacy")
+  const [items, setItems] = useState<GalleryItem[]>(() =>
+    (product?.gallery ?? []).filter((g) => g.id !== "legacy" || product?.image?.startsWith("/api/images/"))
+      .map((g) => ({ key: g.id, kind: g.id === "legacy" ? "legacy" : "existing", id: g.id === "legacy" ? undefined : g.id, src: g.src })));
+
+  // Antes de enviar: orden de la galería + fotos nuevas (ya recortadas en el navegador)
+  function submit(fd: FormData) {
+    const gallery = items.map((it, i) => {
+      if (it.kind === "existing") return { kind: "existing", id: it.id };
+      if (it.kind === "legacy") return { kind: "legacy" };
+      const field = `foto_${i}`;
+      fd.append(field, new File([it.blob!], `${field}.jpg`, { type: it.blob!.type || "image/jpeg" }));
+      return { kind: "new", field };
+    });
+    fd.set("gallery", JSON.stringify(gallery));
+    return action(fd);
+  }
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <form action={submit} className="grid gap-6 lg:grid-cols-[1fr_360px]">
       {product && <input type="hidden" name="id" value={product.id} />}
       <section className="card space-y-4 p-6">
         <div><label className="label">Nombre</label><input name="name" required defaultValue={product?.name} className="input" /></div>
@@ -33,15 +49,13 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
       </section>
 
       <aside className="card h-fit space-y-4 p-6">
-        <h2 className="font-black">Imagen</h2>
-        <div className="aspect-square overflow-hidden rounded-xl border border-doshi-100"><ProductImage src={preview} alt="Vista previa" /></div>
-        <div>
-          <label className="label">Subir imagen (máx. 3 MB)</label>
-          <input name="image" type="file" accept="image/*" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-doshi-100 file:px-3 file:py-2 file:font-bold file:text-doshi-800"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) setPreview(URL.createObjectURL(f)); }} />
-        </div>
-        <div><label className="label">…o URL de imagen</label><input name="imageUrl" type="url" defaultValue={product?.imageUrl ?? ""} className="input" placeholder="https://…" onChange={(e) => e.target.value && setPreview(e.target.value)} /></div>
-        {product?.image && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="removeImage" className="accent-red-600" /> Quitar imagen subida</label>}
+        <h2 className="font-black">Fotos del producto</h2>
+        <GalleryManager items={items} setItems={setItems} />
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold text-gray-600">Usar una URL de imagen (opcional)</summary>
+          <input name="imageUrl" type="url" defaultValue={product?.imageUrl ?? ""} className="input mt-2" placeholder="https://…" />
+          <p className="mt-1 text-xs text-gray-500">Solo se usa si el producto no tiene fotos subidas.</p>
+        </details>
         <FormMessage state={state} />
         <SubmitButton pendingText="Guardando…">{product ? "Guardar cambios" : "Crear producto"}</SubmitButton>
         <Link href="/admin/productos" className="btn-ghost w-full">Cancelar</Link>

@@ -1,9 +1,9 @@
 import { CategoryIcon } from "@/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProductBySlug } from "@/lib/queries";
+import { getProductBySlug, getProductGallery } from "@/lib/queries";
+import { ProductGallery } from "@/components/product-gallery";
 import { formatCOP } from "@/lib/utils";
-import { ProductImage } from "@/components/product-image";
 import { AddToCartButton } from "@/components/add-to-cart";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function ProductPage({ params }: { params: { slug: string } }) {
   const p = await getProductBySlug(params.slug);
   if (!p) notFound();
+  const gallery = await getProductGallery(p);
   return (
     <div>
       <nav className="mb-4 text-sm text-gray-500">
@@ -23,8 +24,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
         {p.categorySlug && <> / <Link href={`/?categoria=${p.categorySlug}`} className="hover:text-doshi-700">{p.category}</Link></>}
         {" / "}<span className="text-gray-800">{p.name}</span>
       </nav>
-      <div className="grid gap-8 md:grid-cols-2">
-        <div className="card aspect-square overflow-hidden"><ProductImage src={p.image} alt={p.name} category={p.category} soldOut={p.stock <= 0} /></div>
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <ProductGallery images={gallery} alt={p.name} category={p.category} soldOut={p.stock <= 0} />
         <div className="flex flex-col">
           {p.category && <span className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-doshi-500"><CategoryIcon name={p.category} className="h-4 w-4" />{p.category}</span>}
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>

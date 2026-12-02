@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
-import { db, categories, products } from "@/db";
+import { db, categories, products, productImages } from "@/db";
 import { productImage } from "./utils";
 
 export async function getCategoriesWithCount(onlyActive = true) {
@@ -82,4 +82,12 @@ export async function getNovedades(limit = 10) {
     const restock = !!r.restockedAt && r.restockedAt >= since && r.restockedAt.getTime() - r.createdAt.getTime() > 60_000;
     return { ...r, image: productImage(r), stock: publicStock(r.stock), kind: restock ? ("RESTOCK" as const) : ("NEW" as const) };
   });
+}
+
+/** Fotos del producto en orden. Si aún no tiene galería, usa la imagen única de antes (portada o URL). */
+export async function getProductGallery(p: { id: string; imageUrl: string | null; imageMime?: string | null; updatedAt?: Date }) {
+  const rows = await db.select({ id: productImages.id }).from(productImages).where(eq(productImages.productId, p.id)).orderBy(asc(productImages.position));
+  if (rows.length) return rows.map((r) => ({ id: r.id, src: `/api/images/p/${r.id}` }));
+  const one = productImage(p);
+  return one ? [{ id: "legacy", src: one }] : [];
 }

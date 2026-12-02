@@ -3,7 +3,7 @@ import { z } from "zod";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { db, categories, products, orders, orderItems, users, orderStatusEnum, type OrderStatus } from "@/db";
+import { db, categories, products, productImages, orders, orderItems, users, orderStatusEnum, type OrderStatus } from "@/db";
 import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
@@ -54,19 +54,55 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     slug: await uniqueSlug(products, slugify(d.name), id),
   };
 
-  const file = fd.get("image") as File | null;
-  if (file && file.size > 0) {
-    if (!file.type.startsWith("image/")) return { error: "El archivo debe ser una imagen" };
-    if (file.size > 3 * 1024 * 1024) return { error: "La imagen no puede pesar más de 3 MB" };
-    values.imageData = Buffer.from(await file.arrayBuffer());
-    values.imageMime = file.type;
-  } else if (fd.get("removeImage") === "on") {
-    values.imageData = null;
-    values.imageMime = null;
+  // Galería: el formulario manda el orden final ("gallery") y las fotos nuevas ya recortadas en el navegador
+  type Item = { kind: "existing"; id: string } | { kind: "new"; field: string } | { kind: "legacy" };
+  let gallery: Item[] = [];
+  try { gallery = JSON.parse(String(fd.get("gallery") || "[]")); } catch { return { error: "No se pudo leer la galería de fotos" }; }
+  if (!Array.isArray(gallery)) gallery = [];
+  if (gallery.length > 8) return { error: "Máximo 8 fotos por producto" };
+  const newFiles = new Map<string, { data: Buffer; mime: string }>();
+  for (const it of gallery) {
+    if (it.kind !== "new") continue;
+    const f = fd.get(it.field) as File | null;
+    if (!f || f.size === 0) return { error: "Una de las fotos no llegó, intenta de nuevo" };
+    if (!f.type.startsWith("image/")) return { error: "Los archivos deben ser imágenes" };
+    if (f.size > 3 * 1024 * 1024) return { error: "Cada foto puede pesar máximo 3 MB" };
+    newFiles.set(it.field, { data: Buffer.from(await f.arrayBuffer()), mime: f.type });
   }
 
-  if (id) await db.update(products).set(values).where(eq(products.id, id));
-  else await db.insert(products).values(values as typeof products.$inferInsert);
+  const productId = await db.transaction(async (trx) => {
+    let pid = id;
+    let legacy: { data: Buffer | null; mime: string | null } = { data: null, mime: null };
+    if (pid) {
+      const [cur] = await trx.select({ data: products.imageData, mime: products.imageMime }).from(products).where(eq(products.id, pid));
+      legacy = { data: cur?.data ?? null, mime: cur?.mime ?? null };
+      await trx.update(products).set(values).where(eq(products.id, pid));
+    } else {
+      const [created] = await trx.insert(products).values(values as typeof products.$inferInsert).returning({ id: products.id });
+      pid = created.id;
+    }
+    const existing = await trx.select({ id: productImages.id }).from(productImages).where(eq(productImages.productId, pid!));
+    const keep = new Set(gallery.filter((g) => g.kind === "existing").map((g) => (g as { id: string }).id));
+    for (const e of existing) if (!keep.has(e.id)) await trx.delete(productImages).where(eq(productImages.id, e.id));
+
+    let cover: { data: Buffer; mime: string } | null = null;
+    for (const [i, it] of gallery.entries()) {
+      if (it.kind === "existing") {
+        if (!existing.some((e) => e.id === it.id)) continue;
+        const [row] = await trx.update(productImages).set({ position: i }).where(and(eq(productImages.id, it.id), eq(productImages.productId, pid!))).returning();
+        if (i === 0 && row) cover = { data: row.data, mime: row.mime };
+      } else {
+        const src = it.kind === "new" ? newFiles.get(it.field) : legacy.data && legacy.mime ? { data: legacy.data, mime: legacy.mime } : null;
+        if (!src) continue;
+        await trx.insert(productImages).values({ productId: pid!, position: i, data: src.data, mime: src.mime });
+        if (i === 0) cover = src;
+      }
+    }
+    // La primera foto es la portada (listados, carrusel, agente…)
+    await trx.update(products).set({ imageData: cover?.data ?? null, imageMime: cover?.mime ?? null, updatedAt: new Date() }).where(eq(products.id, pid!));
+    return pid!;
+  });
+  void productId;
 
   refresh();
   redirect("/admin/productos?ok=1");

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { db, categories, products } from "@/db";
 import { productImage } from "@/lib/utils";
+import { getProductGallery } from "@/lib/queries";
 import { deleteProductAction } from "@/app/actions/admin";
 import { ProductForm } from "../product-form";
 import { ConfirmButton } from "../../confirm-button";
@@ -12,6 +13,7 @@ export default async function EditProduct({ params }: { params: { id: string } }
     active: products.active, categoryId: products.categoryId, imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt,
   }).from(products).where(eq(products.id, params.id));
   if (!p) notFound();
+  const gallery = await getProductGallery(p);
   const cats = await db.select().from(categories).orderBy(asc(categories.position), asc(categories.name));
   return (
     <div className="space-y-6">
@@ -21,7 +23,7 @@ export default async function EditProduct({ params }: { params: { id: string } }
           <ConfirmButton message={`¿Eliminar “${p.name}”?`} className="btn-danger">Eliminar</ConfirmButton>
         </form>
       </div>
-      <ProductForm product={{ ...p, image: productImage(p) }} categories={cats} />
+      <ProductForm product={{ ...p, image: productImage(p), gallery }} categories={cats} />
     </div>
   );
 }
