@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageEditor, autoSquare } from "./image-editor";
 
-export type GalleryItem = { key: string; kind: "existing" | "new" | "legacy"; id?: string; src: string; blob?: Blob };
+export type GalleryItem = { key: string; kind: "existing" | "new" | "legacy"; id?: string; src: string; blob?: Blob; gif?: boolean };
 export const MAX_PHOTOS = 8;
+/** Los GIF se suben tal cual (para no perder la animación); Vercel acepta máximo ~4.5 MB por envío */
+export const MAX_GIF = 4 * 1024 * 1024;
 
 /** Administra las fotos del producto: subir varias, ordenar (la primera es la portada), editar/recortar y quitar */
 export function GalleryManager({ items, setItems }: { items: GalleryItem[]; setItems: (f: (prev: GalleryItem[]) => GalleryItem[]) => void }) {
@@ -25,6 +27,11 @@ export function GalleryManager({ items, setItems }: { items: GalleryItem[]; setI
     setBusy(true);
     const added: GalleryItem[] = [];
     for (const f of files) {
+      if (f.type === "image/gif") {
+        if (f.size > MAX_GIF) { setMsg(`“${f.name}” pesa ${(f.size / 1048576).toFixed(1)} MB. Los GIF pueden pesar máximo 4 MB: redúcelo (por ejemplo en ezgif.com › Optimize) y súbelo de nuevo.`); continue; }
+        added.push({ key: crypto.randomUUID(), kind: "new", src: URL.createObjectURL(f), blob: f, gif: true });
+        continue;
+      }
       const raw = URL.createObjectURL(f);
       try {
         // Se centra automáticamente en un cuadrado de 1200×1200 (más liviano y sin deformar)
@@ -53,11 +60,12 @@ export function GalleryManager({ items, setItems }: { items: GalleryItem[]; setI
             onDrop={() => { if (dragFrom.current != null) move(dragFrom.current, i); dragFrom.current = null; }}
             className={`group relative aspect-square overflow-hidden rounded-xl border-2 bg-white ${i === 0 ? "border-doshi-600" : "border-doshi-100"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={it.src} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
+            <img src={it.src} alt={`Foto ${i + 1}`} className={`h-full w-full ${it.gif ? "object-contain" : "object-cover"}`} />
+            {it.gif && <span className="absolute right-1 top-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-black text-white">GIF</span>}
             {i === 0 && <span className="absolute left-1 top-1 rounded-md bg-doshi-600 px-1.5 py-0.5 text-[10px] font-black text-white">PORTADA</span>}
             <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/55 p-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
               <button type="button" title="Mover a la izquierda" disabled={i === 0} onClick={() => move(i, i - 1)} className="rounded px-1.5 text-sm text-white disabled:opacity-30">◀</button>
-              <button type="button" title="Editar / recortar" onClick={() => setEditing(it)} className="rounded px-1.5 text-sm text-white">✎</button>
+              <button type="button" title={it.gif ? "Los GIF no se editan aquí (perderían la animación)" : "Editar / recortar"} disabled={it.gif} onClick={() => setEditing(it)} className="rounded px-1.5 text-sm text-white disabled:opacity-30">✎</button>
               <button type="button" title="Quitar" onClick={() => remove(it.key)} className="rounded px-1.5 text-sm text-white">✕</button>
               <button type="button" title="Mover a la derecha" disabled={i === items.length - 1} onClick={() => move(i, i + 1)} className="rounded px-1.5 text-sm text-white disabled:opacity-30">▶</button>
             </div>
@@ -70,8 +78,8 @@ export function GalleryManager({ items, setItems }: { items: GalleryItem[]; setI
           </button>
         )}
       </div>
-      <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
-      <p className="text-xs text-gray-500">Hasta {MAX_PHOTOS} fotos. La primera es la portada; arrástralas o usa ◀ ▶ para ordenarlas. Toca ✎ para centrar, acercar, recortar o girar.</p>
+      <input ref={input} type="file" accept="image/*,.gif" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
+      <p className="text-xs text-gray-500">Hasta {MAX_PHOTOS} fotos. La primera es la portada; arrástralas o usa ◀ ▶ para ordenarlas. Toca ✎ para centrar, acercar, recortar o girar. También puedes subir <b>GIF</b> animados (máx. 4 MB; se muestran completos, sin recortar).</p>
       {msg && <p className="text-xs font-semibold text-amber-700">{msg}</p>}
 
       {editing && (

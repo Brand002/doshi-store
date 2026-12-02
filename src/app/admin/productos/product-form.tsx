@@ -7,22 +7,28 @@ import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { GalleryManager, type GalleryItem } from "./gallery-manager";
 import type { Category } from "@/db";
 
-type P = { id: string; name: string; description: string; price: number; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string }[] };
+type P = { id: string; name: string; description: string; price: number; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
 
 export function ProductForm({ product, categories }: { product?: P; categories: Category[] }) {
   const [state, action] = useFormState(saveProductAction, undefined);
   // Fotos actuales: las de la galería o, en productos viejos, la única foto que tenían ("legacy")
   const [items, setItems] = useState<GalleryItem[]>(() =>
     (product?.gallery ?? []).filter((g) => g.id !== "legacy" || product?.image?.startsWith("/api/images/"))
-      .map((g) => ({ key: g.id, kind: g.id === "legacy" ? "legacy" : "existing", id: g.id === "legacy" ? undefined : g.id, src: g.src })));
+      .map((g) => ({ key: g.id, kind: g.id === "legacy" ? "legacy" : "existing", id: g.id === "legacy" ? undefined : g.id, src: g.src, gif: g.gif })));
+  const [sendErr, setSendErr] = useState<string | null>(null);
 
   // Antes de enviar: orden de la galería + fotos nuevas (ya recortadas en el navegador)
   function submit(fd: FormData) {
+    // Vercel no recibe envíos de más de ~4.5 MB: si hay muchos GIF nuevos, se guardan por partes
+    const bytes = items.reduce((a, it) => a + (it.kind === "new" ? it.blob!.size : 0), 0);
+    if (bytes > 4.2 * 1024 * 1024) { setSendErr(`Las fotos nuevas suman ${(bytes / 1048576).toFixed(1)} MB y el máximo por guardado es 4 MB. Quita algunas, guarda, y luego agrégalas en otro guardado.`); return; }
+    setSendErr(null);
     const gallery = items.map((it, i) => {
       if (it.kind === "existing") return { kind: "existing", id: it.id };
       if (it.kind === "legacy") return { kind: "legacy" };
       const field = `foto_${i}`;
-      fd.append(field, new File([it.blob!], `${field}.jpg`, { type: it.blob!.type || "image/jpeg" }));
+      const type = it.blob!.type || "image/jpeg";
+      fd.append(field, new File([it.blob!], `${field}.${type === "image/gif" ? "gif" : "jpg"}`, { type }));
       return { kind: "new", field };
     });
     fd.set("gallery", JSON.stringify(gallery));
@@ -56,6 +62,7 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
       <aside className="card h-fit space-y-4 p-6">
         <h2 className="font-black">Fotos del producto</h2>
         <GalleryManager items={items} setItems={setItems} />
+        {sendErr && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{sendErr}</p>}
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold text-gray-600">Usar una URL de imagen (opcional)</summary>
           <input name="imageUrl" type="url" defaultValue={product?.imageUrl ?? ""} className="input mt-2" placeholder="https://…" />

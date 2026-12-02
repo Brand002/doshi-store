@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ProductImage } from "./product-image";
 
-type Img = { id: string; src: string };
+type Img = { id: string; src: string; gif?: boolean };
 const Z = 2.5; // aumento del panel de zoom
 
 /**
@@ -66,7 +66,7 @@ export function ProductGallery({ images, alt, category, soldOut }: { images: Img
               <button key={im.id} type="button" onMouseEnter={() => setI(k)} onClick={() => setI(k)} aria-label={`Foto ${k + 1}`}
                 className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white md:h-20 md:w-20 ${k === i ? "border-doshi-600" : "border-doshi-100 hover:border-doshi-300"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={im.src} alt="" className="h-full w-full object-cover" loading="lazy" />
+                <img src={im.src} alt="" className={`h-full w-full ${im.gif ? "object-contain" : "object-cover"}`} loading="lazy" />
               </button>
             ))}
           </div>
@@ -82,7 +82,7 @@ export function ProductGallery({ images, alt, category, soldOut }: { images: Img
             onTouchEnd={(e) => { if (touchX.current == null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 40) { swiped.current = true; go(dx < 0 ? 1 : -1); } touchX.current = null; }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cur.src} alt={alt} draggable={false}
-              className={`h-full w-full select-none object-cover transition-transform duration-150 ease-out ${soldOut ? "opacity-60 grayscale" : ""}`}
+              className={`h-full w-full select-none ${cur.gif ? "object-contain" : "object-cover"} transition-transform duration-150 ease-out ${soldOut ? "opacity-60 grayscale" : ""}`}
               style={inPlace ? { transform: "scale(2.2)", transformOrigin: `${inPlace.x}% ${inPlace.y}%` } : undefined} />
             {lens && (
               <div className="pointer-events-none absolute border border-doshi-300 bg-doshi-900/20"

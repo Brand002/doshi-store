@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, categories, products, productImages } from "@/db";
 import { productImage } from "./utils";
 
@@ -46,7 +46,17 @@ export async function searchProducts(opts: { q?: string; category?: string; sort
   const rows = await db.select(productColumns).from(products)
     .leftJoin(categories, eq(products.categoryId, categories.id))
     .where(and(...where)).orderBy(order);
-  return rows.map((r) => ({ ...r, image: productImage(r), stock: publicStock(r.stock) }));
+  // Todas las fotos de cada producto (para que pasen solas en las tarjetas de la tienda)
+  const pics = rows.length
+    ? await db.select({ id: productImages.id, productId: productImages.productId, mime: productImages.mime }).from(productImages)
+        .where(inArray(productImages.productId, rows.map((r) => r.id))).orderBy(asc(productImages.productId), asc(productImages.position))
+    : [];
+  return rows.map((r) => {
+    const image = productImage(r);
+    const own = pics.filter((x) => x.productId === r.id).map((x) => ({ src: `/api/images/p/${x.id}`, gif: x.mime === "image/gif" }));
+    const images = own.length ? own : image ? [{ src: image, gif: r.imageMime === "image/gif" }] : [];
+    return { ...r, image, images, stock: publicStock(r.stock) };
+  });
 }
 
 export async function getProductBySlug(slug: string) {
@@ -86,8 +96,8 @@ export async function getNovedades(limit = 10) {
 
 /** Fotos del producto en orden. Si aún no tiene galería, usa la imagen única de antes (portada o URL). */
 export async function getProductGallery(p: { id: string; imageUrl: string | null; imageMime?: string | null; updatedAt?: Date }) {
-  const rows = await db.select({ id: productImages.id }).from(productImages).where(eq(productImages.productId, p.id)).orderBy(asc(productImages.position));
-  if (rows.length) return rows.map((r) => ({ id: r.id, src: `/api/images/p/${r.id}` }));
+  const rows = await db.select({ id: productImages.id, mime: productImages.mime }).from(productImages).where(eq(productImages.productId, p.id)).orderBy(asc(productImages.position));
+  if (rows.length) return rows.map((r) => ({ id: r.id, src: `/api/images/p/${r.id}`, gif: r.mime === "image/gif" }));
   const one = productImage(p);
-  return one ? [{ id: "legacy", src: one }] : [];
+  return one ? [{ id: "legacy", src: one, gif: p.imageMime === "image/gif" }] : [];
 }

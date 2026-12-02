@@ -69,7 +69,7 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     const f = fd.get(it.field) as File | null;
     if (!f || f.size === 0) return { error: "Una de las fotos no llegó, intenta de nuevo" };
     if (!f.type.startsWith("image/")) return { error: "Los archivos deben ser imágenes" };
-    if (f.size > 3 * 1024 * 1024) return { error: "Cada foto puede pesar máximo 3 MB" };
+    if (f.type === "image/gif" ? f.size > 4 * 1024 * 1024 : f.size > 3 * 1024 * 1024) return { error: f.type === "image/gif" ? "Cada GIF puede pesar máximo 4 MB" : "Cada foto puede pesar máximo 3 MB" };
     newFiles.set(it.field, { data: Buffer.from(await f.arrayBuffer()), mime: f.type });
   }
 
