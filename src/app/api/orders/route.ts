@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq, inArray } from "drizzle-orm";
-import { db, orders, orderItems, products, users } from "@/db";
+import { db, categories, orders, orderItems, products, users } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { shippingFor } from "@/lib/utils";
 import { evaluateCoupon } from "@/lib/coupons";
 import { buildCheckoutUrl } from "@/lib/wompi";
 import { newReference } from "@/lib/orders";
+import { sizesOf } from "@/lib/sizes";
 
 const schema = z.object({
-  items: z.array(z.object({ productId: z.string(), quantity: z.number().int().min(1).max(99) })).min(1, "El carrito está vacío"),
+  items: z.array(z.object({ productId: z.string(), quantity: z.number().int().min(1).max(99), size: z.string().trim().max(10).optional() })).min(1, "El carrito está vacío"),
   shipping: z.object({
     name: z.string().trim().min(3, "Nombre inválido"),
     phone: z.string().trim().min(7, "Teléfono inválido"),
@@ -36,13 +37,23 @@ export async function POST(req: Request) {
 
   // Precios y stock SIEMPRE desde la base de datos (nunca confiar en el navegador)
   const ids = Array.from(new Set(items.map((i) => i.productId)));
-  const dbProducts = await db.select().from(products).where(inArray(products.id, ids));
-  const lines: { productId: string; name: string; price: number; quantity: number }[] = [];
+  const dbProducts = await db.select({ p: products, catName: categories.name, catSlug: categories.slug }).from(products)
+    .leftJoin(categories, eq(categories.id, products.categoryId)).where(inArray(products.id, ids));
+  const lines: { productId: string; name: string; price: number; quantity: number; size: string | null }[] = [];
+  const units = new Map<string, number>();
   for (const it of items) {
-    const p = dbProducts.find((x) => x.id === it.productId);
-    if (!p || !p.active) return NextResponse.json({ error: "Un producto de tu carrito ya no está disponible" }, { status: 409 });
-    if (p.stock < it.quantity) return NextResponse.json({ error: p.stock <= 0 ? `“${p.name}” se agotó. Quítalo del carrito para continuar.` : `No hay suficientes unidades de “${p.name}”. Reduce la cantidad e intenta de nuevo.` }, { status: 409 });
-    lines.push({ productId: p.id, name: p.name, price: p.price, quantity: it.quantity });
+    const row = dbProducts.find((x) => x.p.id === it.productId);
+    const p = row?.p;
+    if (!row || !p || !p.active) return NextResponse.json({ error: "Un producto de tu carrito ya no está disponible" }, { status: 409 });
+    // Talla: obligatoria y válida si el producto la pide
+    const sizes = sizesOf({ sizes: p.sizes, category: row.catName, categorySlug: row.catSlug });
+    const size = sizes.length ? (it.size ?? "").toUpperCase() : null;
+    if (size !== null && !sizes.includes(size)) return NextResponse.json({ error: `Elige una talla válida para “${p.name}” (quítalo del carrito y agrégalo de nuevo).` }, { status: 400 });
+    // El stock es por producto: se suman todas sus tallas
+    const total = (units.get(p.id) ?? 0) + it.quantity;
+    units.set(p.id, total);
+    if (p.stock < total) return NextResponse.json({ error: p.stock <= 0 ? `“${p.name}” se agotó. Quítalo del carrito para continuar.` : `No hay suficientes unidades de “${p.name}”. Reduce la cantidad e intenta de nuevo.` }, { status: 409 });
+    lines.push({ productId: p.id, name: size ? `${p.name} · Talla ${size}` : p.name, price: p.price, quantity: it.quantity, size });
   }
 
   const subtotal = lines.reduce((a, l) => a + l.price * l.quantity, 0);

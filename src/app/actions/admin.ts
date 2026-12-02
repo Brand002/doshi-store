@@ -1,4 +1,5 @@
 "use server";
+import { parseSizes } from "@/lib/sizes";
 import { z } from "zod";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -34,6 +35,7 @@ const productSchema = z.object({
   stock: z.coerce.number().int().min(0, "Stock inválido"),
   categoryId: z.string().optional(),
   imageUrl: z.string().trim().url("URL de imagen inválida").optional().or(z.literal("")),
+  sizes: z.string().trim().max(120).optional(),
 });
 
 export async function saveProductAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -51,6 +53,7 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     active: fd.get("active") === "on",
     categoryId: d.categoryId || null,
     imageUrl: d.imageUrl || null,
+    sizes: parseSizes(d.sizes).join(", ") || null,
     slug: await uniqueSlug(products, slugify(d.name), id),
   };
 

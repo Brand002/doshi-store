@@ -65,6 +65,8 @@ export const products = pgTable(
     stock: integer("stock").notNull().default(0),
     active: boolean("active").notNull().default(true),
     imageUrl: text("image_url"),
+    // Tallas separadas por coma (ej. "S, M, L"). Vacío en camisetas = tallas por defecto
+    sizes: text("sizes"),
     imageData: bytea("image_data"),
     imageMime: text("image_mime"),
     categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
@@ -136,6 +138,7 @@ export const orderItems = pgTable("order_items", {
   name: text("name").notNull(),
   price: integer("price").notNull(),
   quantity: integer("quantity").notNull(),
+  size: text("size"),
 });
 
 /* ───────── Guías de envío ───────── */

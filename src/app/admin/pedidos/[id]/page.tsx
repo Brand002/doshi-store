@@ -37,7 +37,7 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
               <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th text-right">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
               <tbody className="divide-y divide-gray-100">
                 {o.items.map((i) => (
-                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{i.name}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td text-right">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
+                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name}{i.size && <span className="ml-2 inline-block rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td text-right">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
                 ))}
                 <tr><td colSpan={4} className="td text-right">Subtotal</td><td className="td text-right">{formatCOP(o.subtotal)}</td></tr>
                 <tr><td colSpan={4} className="td text-right">Envío</td><td className="td text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>

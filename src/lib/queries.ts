@@ -24,7 +24,7 @@ const publicStock = (n: number) => (n > 0 ? 99 : 0);
 
 const productColumns = {
   id: products.id, slug: products.slug, name: products.name, price: products.price, stock: products.stock,
-  imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt, active: products.active,
+  imageUrl: products.imageUrl, sizes: products.sizes, imageMime: products.imageMime, updatedAt: products.updatedAt, active: products.active,
   description: products.description, categoryId: products.categoryId,
   category: categories.name, emoji: categories.emoji, categorySlug: categories.slug,
 };

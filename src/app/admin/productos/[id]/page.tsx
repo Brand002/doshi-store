@@ -10,7 +10,7 @@ import { ConfirmButton } from "../../confirm-button";
 export default async function EditProduct({ params }: { params: { id: string } }) {
   const [p] = await db.select({
     id: products.id, name: products.name, description: products.description, price: products.price, stock: products.stock,
-    active: products.active, categoryId: products.categoryId, imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt,
+    active: products.active, categoryId: products.categoryId, sizes: products.sizes, imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt,
   }).from(products).where(eq(products.id, params.id));
   if (!p) notFound();
   const gallery = await getProductGallery(p);

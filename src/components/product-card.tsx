@@ -3,7 +3,7 @@ import { formatCOP } from "@/lib/utils";
 import { ProductImage } from "./product-image";
 import { AddToCartButton } from "./add-to-cart";
 
-export type CardProduct = { id: string; slug: string; name: string; price: number; stock: number; image: string | null; emoji?: string | null; category?: string | null };
+export type CardProduct = { id: string; slug: string; name: string; price: number; stock: number; image: string | null; emoji?: string | null; category?: string | null; categorySlug?: string | null; sizes?: string | null };
 
 export function ProductCard({ p }: { p: CardProduct }) {
   return (

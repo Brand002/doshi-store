@@ -7,7 +7,7 @@ import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { GalleryManager, type GalleryItem } from "./gallery-manager";
 import type { Category } from "@/db";
 
-type P = { id: string; name: string; description: string; price: number; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; image: string | null; gallery: { id: string; src: string }[] };
+type P = { id: string; name: string; description: string; price: number; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string }[] };
 
 export function ProductForm({ product, categories }: { product?: P; categories: Category[] }) {
   const [state, action] = useFormState(saveProductAction, undefined);
@@ -44,6 +44,11 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
               {categories.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
             </select>
           </div>
+        </div>
+        <div>
+          <label className="label">Tallas <span className="font-normal text-gray-500">(opcional)</span></label>
+          <input name="sizes" defaultValue={product?.sizes ?? ""} className="input" placeholder="Ej: S, M, L, XL" />
+          <p className="mt-1 text-xs text-gray-500">Sepáralas con comas. El cliente deberá escoger una. En <b>Camisetas</b>, si lo dejas vacío se usan S, M, L, XL y XXL.</p>
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="h-4 w-4 accent-doshi-600" /> Visible en la tienda</label>
       </section>

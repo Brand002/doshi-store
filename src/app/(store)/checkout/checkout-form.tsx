@@ -54,7 +54,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size ?? undefined })),
           shipping: {
             name: get("name"), phone: get("phone"), documentType: get("documentType"), documentNumber: get("documentNumber"),
             address: get("address"), city: get("city"), department: get("department"), country: get("country"), postalCode: get("postalCode"),
@@ -91,7 +91,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         <h2 className="text-lg font-black">Tu pedido</h2>
         <ul className="divide-y divide-doshi-100 text-sm">
           {items.map((i) => (
-            <li key={i.productId} className="flex justify-between gap-3 py-2"><span>{i.quantity} × {i.name}</span><span className="font-bold">{formatCOP(i.price * i.quantity)}</span></li>
+            <li key={i.size ? `${i.productId}::${i.size}` : i.productId} className="flex justify-between gap-3 py-2"><span>{i.quantity} × {i.name}{i.size ? ` · Talla ${i.size}` : ""}</span><span className="font-bold">{formatCOP(i.price * i.quantity)}</span></li>
           ))}
         </ul>
         <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-bold">{formatCOP(subtotal)}</span></div>

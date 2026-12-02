@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCart } from "@/components/cart-context";
+import { itemKey, useCart } from "@/components/cart-context";
 import { ProductImage } from "@/components/product-image";
 import { TrashIcon } from "@/components/icons";
 import { DoshiMark } from "@/components/logo";
@@ -25,19 +25,20 @@ export function CartView({ shippingCost, freeFrom }: { shippingCost: number; fre
       <section className="card divide-y divide-doshi-100">
         <h1 className="p-5 text-2xl font-black text-doshi-950">Tu carrito</h1>
         {items.map((i) => (
-          <div key={i.productId} className="flex gap-4 p-5">
+          <div key={itemKey(i)} className="flex gap-4 p-5">
             <Link href={`/producto/${i.slug}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-xl"><ProductImage src={i.image} alt={i.name} /></Link>
             <div className="flex flex-1 flex-col">
               <Link href={`/producto/${i.slug}`} className="font-bold hover:text-doshi-700">{i.name}</Link>
+              {i.size && <span className="mt-0.5 w-fit rounded-md bg-doshi-100 px-2 py-0.5 text-xs font-bold text-doshi-800">Talla {i.size}</span>}
               <span className="text-sm text-gray-500">{formatCOP(i.price)} c/u</span>
               <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                 <div className="flex items-center rounded-xl border border-doshi-200">
-                  <button className="px-3 py-1.5 font-bold" onClick={() => setQty(i.productId, i.quantity - 1)}>−</button>
+                  <button className="px-3 py-1.5 font-bold" onClick={() => setQty(itemKey(i), i.quantity - 1)}>−</button>
                   <span className="w-8 text-center font-bold">{i.quantity}</span>
-                  <button className="px-3 py-1.5 font-bold" onClick={() => setQty(i.productId, i.quantity + 1)}>+</button>
+                  <button className="px-3 py-1.5 font-bold" onClick={() => setQty(itemKey(i), i.quantity + 1)}>+</button>
                 </div>
                 <span className="font-black">{formatCOP(i.price * i.quantity)}</span>
-                <button onClick={() => remove(i.productId)} className="btn-ghost px-2 text-red-600" aria-label="Quitar"><TrashIcon className="h-4 w-4" /></button>
+                <button onClick={() => remove(itemKey(i))} className="btn-ghost px-2 text-red-600" aria-label="Quitar"><TrashIcon className="h-4 w-4" /></button>
               </div>
             </div>
           </div>

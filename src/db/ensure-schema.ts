@@ -160,6 +160,8 @@ const STATEMENTS = [
    )`,
   `CREATE INDEX IF NOT EXISTS "product_images_product_idx" ON "product_images" ("product_id","position")`,
   `ALTER TABLE "product_images" ENABLE ROW LEVEL SECURITY`,
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "sizes" text`,
+  `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "size" text`,
   // Protege las tablas nuevas de la API pública de Supabase (la app es dueña de las tablas y no se ve afectada)
   `ALTER TABLE "shipments" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "settings" ENABLE ROW LEVEL SECURITY`,
