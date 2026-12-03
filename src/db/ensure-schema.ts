@@ -190,6 +190,14 @@ const STATEMENTS = [
        FOR EACH ROW EXECUTE FUNCTION public.products_track_restock();
      END IF;
    END $do$`,
+  // Apariencia automática por defecto (una sola vez: pasa a "automático" a quienes tenían el claro que venía por defecto)
+  `ALTER TABLE "users" ALTER COLUMN "theme" SET DEFAULT 'system'`,
+  `DO $$ BEGIN
+     IF NOT EXISTS (SELECT 1 FROM "settings" WHERE "key" = 'theme_default_system') THEN
+       UPDATE "users" SET "theme" = 'system' WHERE "theme" = 'light';
+       INSERT INTO "settings" ("key", "value") VALUES ('theme_default_system', 'true'::jsonb);
+     END IF;
+   END $$`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

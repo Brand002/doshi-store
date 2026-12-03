@@ -5,7 +5,8 @@ import { AuthProvider } from "@/components/auth-context";
 import { DropdownAutoClose } from "@/components/dropdown-autoclose";
 import { NavProgress } from "@/components/loading/nav-progress";
 import { Suspense } from "react";
-import { getCurrentUser, getSession } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
+import { getThemePref } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: { default: "Doshi Store", template: "%s · Doshi Store" },
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
   const user = s ? { id: s.sub, name: s.name, role: s.role } : null;
-  const theme = s ? ((await getCurrentUser())?.theme ?? "light") : "light";
+  const theme = await getThemePref();
   return (
     <html lang="es" data-theme-pref={theme} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
       <head>

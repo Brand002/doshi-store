@@ -6,10 +6,12 @@ import { Logo } from "./logo";
 import { CartButton } from "./cart-button";
 import { SearchBar } from "./search-bar";
 import { Drawer } from "./drawer";
+import { ThemeMenu, ThemeSelector } from "./theme-selector";
+import { getThemePref } from "@/lib/theme";
 import { UserIcon, BagIcon, BoxIcon, CartIcon, CategoryIcon, ChatIcon, GearIcon, HelpIcon, LogoutIcon } from "./icons";
 
 export async function Header() {
-  const [s, cats] = await Promise.all([getSession(), getCategoriesWithCount()]);
+  const [s, cats, theme] = await Promise.all([getSession(), getCategoriesWithCount(), getThemePref()]);
   const initial = (s?.name.trim()[0] ?? "?").toUpperCase();
   const drawerLink = "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-doshi-100";
 
@@ -54,6 +56,11 @@ export async function Header() {
               </div>
             )}
 
+            <div className="mb-3 px-1">
+              <p className="px-2 pb-1.5 text-xs font-black uppercase tracking-wider text-doshi-700">Apariencia</p>
+              <ThemeSelector initial={theme} hint={false} />
+            </div>
+
             <p className="px-3 pb-1 pt-2 text-xs font-black uppercase tracking-wider text-doshi-700">Categorías</p>
             <nav className="space-y-0.5">
               <Link href="/" className={drawerLink}><span className="flex items-center gap-2.5"><BagIcon className="h-4 w-4" />Todo</span></Link>
@@ -81,6 +88,7 @@ export async function Header() {
         <Link href="/" className="min-w-0 shrink"><Logo compact /></Link>
         <div className="order-3 w-full md:order-none md:flex-1"><SearchBar /></div>
         <nav className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
+          <div className="hidden md:block"><ThemeMenu initial={theme} /></div>
           {s ? (
             <details data-dropdown className="group relative hidden md:block">
               <summary className="btn-ghost cursor-pointer list-none">

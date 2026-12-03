@@ -1,12 +1,14 @@
 "use server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { THEME_COOKIE } from "@/lib/theme";
+import { cookies } from "next/headers";
 import { LEGAL_VERSION } from "@/lib/site";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, users } from "@/db";
-import { createSession, destroySession, requireUser } from "@/lib/auth";
+import { createSession, destroySession, getCurrentUser, requireUser } from "@/lib/auth";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -92,9 +94,11 @@ export async function changePasswordAction(_: FormState, fd: FormData): Promise<
 
 /** Guarda la apariencia (claro / oscuro / automático) en la cuenta del usuario. */
 export async function setThemeAction(theme: string) {
-  const me = await requireUser("/cuenta");
-  const t = theme === "dark" || theme === "system" ? theme : "light";
-  await db.update(users).set({ theme: t }).where(eq(users.id, me.id));
+  const t = theme === "dark" || theme === "light" ? theme : "system";
+  // Se guarda en este dispositivo (sirve también sin cuenta) y, si hay sesión, en la cuenta
+  cookies().set(THEME_COOKIE, t, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  const me = await getCurrentUser();
+  if (me) await db.update(users).set({ theme: t }).where(eq(users.id, me.id));
   revalidatePath("/", "layout");
-  return { ok: true };
+  return { ok: true, account: !!me };
 }
