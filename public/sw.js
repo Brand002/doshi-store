@@ -1,10 +1,17 @@
 /* Service worker de Doshi Admin: notificaciones push y página sin conexión. No guarda datos de la tienda en caché. */
 const OFFLINE = "/offline.html";
-const CACHE = "doshi-admin-v5";
+const CACHE = "doshi-admin-v6";
 
+// Se guardan uno por uno y sin fallar: si se instala sin internet no salen errores en la consola
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then((c) => Promise.allSettled([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png"].map((u) => c.add(u))))
+    .then(() => self.skipWaiting()));
 });
+
+// Respaldo por si la página sin conexión aún no está guardada
+const FALLBACK = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#240a4d;color:#f1edf9;font-family:system-ui;text-align:center"><div><h1 style="font-size:20px">Sin conexión a internet</h1><p style="color:#bcb4cc">Revisa tu wifi o tus datos móviles.</p><button onclick="location.reload()" style="background:#7228e0;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700">Reintentar</button></div><script>addEventListener("online",function(){location.reload()})</script>';
+const offlinePage = () => caches.match(OFFLINE).then((r) => r || new Response(FALLBACK, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -12,7 +19,7 @@ self.addEventListener("activate", (e) => {
 // Solo para páginas: si no hay internet se muestra un aviso en vez de la pantalla de error
 self.addEventListener("fetch", (e) => {
   if (e.request.mode === "navigate") {
-    e.respondWith(fetch(e.request).catch(() => caches.match(OFFLINE)));
+    e.respondWith(fetch(e.request).catch(offlinePage));
     return;
   }
   // Íconos de la app: si no hay internet se usan los guardados (evita errores en la consola sin conexión)
