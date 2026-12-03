@@ -2,7 +2,16 @@
 import { useFormStatus } from "react-dom";
 export function SubmitButton({ children, className = "btn-primary w-full", pendingText = "Procesando…" }: { children: React.ReactNode; className?: string; pendingText?: string }) {
   const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className={className}>{pending ? pendingText : children}</button>;
+  return (
+    <button type="submit" disabled={pending} aria-busy={pending} className={`${className} ${pending ? "cursor-progress" : ""}`}>
+      {pending ? <><Spinner />{pendingText}</> : children}
+    </button>
+  );
+}
+
+/** Ruedita que gira dentro de los botones mientras esperan */
+export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
+  return <span aria-hidden className={`inline-block shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent opacity-80 ${className}`} />;
 }
 
 export function FormMessage({ state }: { state?: { error?: string; ok?: string } }) {

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ProductImage } from "./product-image";
+import { SmoothImg } from "./loading/smooth-img";
 
 type Img = { id: string; src: string; gif?: boolean };
 const Z = 2.5; // aumento del panel de zoom (computador)
@@ -86,10 +87,10 @@ export function ProductGallery({ images, alt, category, soldOut }: { images: Img
               {images.map((im, k) => (
                 <button key={im.id} type="button" aria-label={`Ver foto ${k + 1} completa`} onClick={() => { leave(); setOpen(true); }}
                   className="relative h-full w-full shrink-0 snap-center snap-always cursor-zoom-in overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={im.src} alt={k === i ? alt : ""} draggable={false} loading={k === 0 ? "eager" : "lazy"}
-                    className={`h-full w-full select-none ${im.gif ? "object-contain" : "object-cover"} transition-transform duration-150 ease-out ${soldOut ? "opacity-60 grayscale" : ""}`}
-                    style={k === i && inPlace ? { transform: "scale(2.2)", transformOrigin: `${inPlace.x}% ${inPlace.y}%` } : undefined} />
+                  <SmoothImg src={im.src} alt={k === i ? alt : ""} draggable={false} loading={k === 0 ? "eager" : "lazy"}
+                    wrapClassName={`h-full w-full ${soldOut ? "opacity-60 grayscale" : ""}`}
+                    className={`select-none ${im.gif ? "object-contain" : "object-cover"}`}
+                    style={k === i && inPlace ? { transform: "scale(2.2)", transformOrigin: `${inPlace.x}% ${inPlace.y}%`, transitionDuration: "150ms" } : undefined} />
                 </button>
               ))}
             </div>

@@ -315,3 +315,38 @@ html.dark { color-scheme: dark; }
 /* Carruseles deslizables sin barra visible (galería del producto) */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ───────── Pantallas de carga ───────── */
+/* Esqueleto con brillo (mientras llega el contenido) */
+.skeleton { background: linear-gradient(100deg, #ece2ff 30%, #f8f4ff 50%, #ece2ff 70%); background-size: 300% 100%; animation: sk-shine 1.4s ease-in-out infinite; }
+.dark .skeleton { background-image: linear-gradient(100deg, #211936 30%, #2e2449 50%, #211936 70%); }
+@keyframes sk-shine { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* Doshi saltando */
+.doshi-bounce { animation: doshi-bounce 1s cubic-bezier(.5,0,.5,1) infinite alternate; }
+@keyframes doshi-bounce { from { transform: translateY(0) scale(1.04,.96); } to { transform: translateY(-22px) scale(.97,1.03); } }
+.doshi-shadow { animation: doshi-shadow 1s cubic-bezier(.5,0,.5,1) infinite alternate; }
+@keyframes doshi-shadow { to { transform: scale(.6); opacity: .5; } }
+.doshi-blink { animation: doshi-blink 3.2s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes doshi-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.loading-dots span { display: inline-block; animation: loading-dot 1.2s infinite; }
+.loading-dots span:nth-child(2) { animation-delay: .2s; }
+.loading-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes loading-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* Aparecer suave */
+.fade-up { animation: fade-up .45s ease both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Pago: tarjeta que "late" y pasos que se llenan */
+.pulse-ring { animation: pulse-ring 1.6s ease-in-out infinite; }
+@keyframes pulse-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(114,40,224,.35); } 50% { box-shadow: 0 0 0 16px rgba(114,40,224,0); } }
+.step-fill { animation: step-fill 1.2s ease forwards; }
+@keyframes step-fill { from { transform: translateX(-100%); } to { transform: none; } }
+.step-active { animation: step-active 1.4s ease-in-out infinite; }
+@keyframes step-active { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+/* Quien tiene activado "reducir movimiento" en su dispositivo no ve animaciones */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .doshi-bounce, .doshi-shadow, .doshi-blink, .loading-dots span, .fade-up, .pulse-ring, .step-active { animation: none !important; }
+}

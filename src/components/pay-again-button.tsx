@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/forms/submit-button";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { openPaymentTab, sendToPayment } from "@/lib/payment-tab";
@@ -22,7 +23,7 @@ export function PayAgainButton({ orderId, label = "Pagar ahora", stay = false }:
             if (other && !stay) router.push(`/pedido/esperando?id=${orderId}`);
           } else { tab?.close(); setError(data.error); setLoading(false); }
         }}
-      >{loading ? "Abriendo el pago…" : label}</button>
+      >{loading ? <><Spinner />Abriendo el pago…</> : label}</button>
       {error && <span className="text-xs text-red-600">{error}</span>}
     </span>
   );

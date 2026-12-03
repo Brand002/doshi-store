@@ -13,6 +13,11 @@ export function CardImages({ images, alt, category, soldOut, className = "", int
   const [loaded, setLoaded] = useState(1); // cuántas fotos ya se montaron (se cargan a medida que se necesitan)
   const [visible, setVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // Fotos que ya terminaron de bajar: solo se muestra (y se pasa a) una foto lista, así nunca se ve un hueco
+  const [ready, setReady] = useState<Set<number>>(() => new Set());
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
+  const mark = (k: number) => setReady((s) => (s.has(k) ? s : new Set(s).add(k)));
   const n = images.length;
 
   useEffect(() => {
@@ -30,7 +35,7 @@ export function CardImages({ images, alt, category, soldOut, className = "", int
     const t = setInterval(() => setI((v) => {
       const next = (v + 1) % n;
       setLoaded((l) => Math.max(l, Math.min(n, next + 2)));
-      return next;
+      return readyRef.current.has(next) ? next : v;
     }), intervalMs);
     return () => clearInterval(t);
   }, [n, visible, intervalMs]);
@@ -42,11 +47,14 @@ export function CardImages({ images, alt, category, soldOut, className = "", int
 
   return (
     <div ref={ref} className="relative h-full w-full bg-white">
+      {!ready.has(0) && <div aria-hidden className="skeleton absolute inset-0" />}
       <div className={`absolute inset-0 ${soldOut ? "opacity-60 grayscale" : ""}`}>
       {images.slice(0, loaded).map((im, k) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={im.src} src={im.src} alt={k === i ? alt : ""} aria-hidden={k !== i} loading={k === 0 ? "lazy" : "eager"}
-          className={`absolute inset-0 h-full w-full transition-[opacity,transform] duration-500 ${im.gif ? "object-contain" : "object-cover"} ${k === i ? "opacity-100" : "opacity-0"} group-hover:scale-105`} />
+          ref={(el) => { if (el?.complete && el.naturalWidth > 0 && !readyRef.current.has(k)) mark(k); }}
+          onLoad={() => mark(k)} onError={() => mark(k)}
+          className={`absolute inset-0 h-full w-full transition-[opacity,filter,transform] duration-500 ${im.gif ? "object-contain" : "object-cover"} ${k === i && ready.has(k) ? "opacity-100 blur-0" : "opacity-0 blur-md"} group-hover:scale-105`} />
       ))}
       </div>
       <div className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1">

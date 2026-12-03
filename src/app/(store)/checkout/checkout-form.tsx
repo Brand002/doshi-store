@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/forms/submit-button";
 import { ConsentFields } from "@/components/forms/consent-fields";
 import Link from "next/link";
 import { useState } from "react";
@@ -114,7 +115,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
         {demo ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">🧪 <b>Modo de prueba:</b> no hay llaves de Wompi, se abrirá una pasarela simulada (no se cobra nada).</p>
           : !wompiConfigured && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">⚠️ Configura las llaves de Wompi en el archivo .env para habilitar los pagos.</p>}
-        <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base">{loading ? "Abriendo Wompi…" : "Pagar con Wompi 🔒"}</button>
+        <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Abriendo Wompi…</> : "Pagar con Wompi 🔒"}</button>
         <div className="flex flex-wrap justify-center gap-1.5 pt-1">
           <span className="badge bg-doshi-100 text-doshi-800">PSE</span>
           <span className="badge bg-blue-100 text-blue-800">VISA</span>

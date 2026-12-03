@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/forms/submit-button";
 import { useEffect, useState, useTransition } from "react";
 import { saveCardSlideAction } from "@/app/actions/store-settings";
 
@@ -36,7 +37,7 @@ export function SlideSpeed({ initial }: { initial: number }) {
         </div>
         <div className="flex items-center gap-3">
           {msg && <span className="text-xs font-semibold text-emerald-700">{msg}</span>}
-          <button type="button" onClick={save} disabled={pending || ms === saved} className="btn-primary px-4 py-2 text-sm">{pending ? "Guardando…" : "Guardar"}</button>
+          <button type="button" onClick={save} disabled={pending || ms === saved} className="btn-primary px-4 py-2 text-sm">{pending ? <><Spinner />Guardando…</> : "Guardar"}</button>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

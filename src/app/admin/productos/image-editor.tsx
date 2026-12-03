@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/forms/submit-button";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Tamaño final de cada foto (cuadrada, como se muestra en la tienda) */
@@ -127,7 +128,7 @@ export function ImageEditor({ src, onSave, onClose }: { src: string; onSave: (b:
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
-          <button type="button" className="btn-primary" disabled={!img || saving} onClick={save}>{saving ? "Guardando…" : "Aplicar"}</button>
+          <button type="button" className="btn-primary" disabled={!img || saving} onClick={save}>{saving ? <><Spinner />Guardando…</> : "Aplicar"}</button>
         </div>
       </div>
     </div>

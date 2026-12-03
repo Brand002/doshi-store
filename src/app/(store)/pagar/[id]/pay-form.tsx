@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/forms/submit-button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatCOP } from "@/lib/utils";
@@ -243,7 +244,7 @@ export function PayForm({ orderId, total, defaultDocType, defaultDoc, defaultPho
       {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
 
       <button type="submit" disabled={busy} className="btn-primary w-full py-3 text-base">
-        {busy ? "Procesando…" : `Pagar ${formatCOP(total)}`}
+        {busy ? <><Spinner />Procesando…</> : `Pagar ${formatCOP(total)}`}
       </button>
       <p className="text-center text-[11px] text-gray-400">🔒 Los datos de tu tarjeta van cifrados directamente a Wompi. Doshi Store no los ve ni los guarda.</p>
     </form>

@@ -3,6 +3,8 @@ import "./globals.css";
 import { CartProvider } from "@/components/cart-context";
 import { AuthProvider } from "@/components/auth-context";
 import { DropdownAutoClose } from "@/components/dropdown-autoclose";
+import { NavProgress } from "@/components/loading/nav-progress";
+import { Suspense } from "react";
 import { getCurrentUser, getSession } from "@/lib/auth";
 
 export const metadata: Metadata = {
@@ -25,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" />
       </head>
       <body className="min-h-screen font-sans">
+        <Suspense fallback={null}><NavProgress /></Suspense>
         <AuthProvider user={user}>
           <CartProvider>{children}</CartProvider>
           <DropdownAutoClose />

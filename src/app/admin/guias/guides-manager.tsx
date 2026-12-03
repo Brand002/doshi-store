@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/forms/submit-button";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -257,7 +258,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
           </fieldset>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary" disabled={pending} onClick={save}>{pending ? "Guardando…" : editing ? "Guardar cambios" : "Guardar guía"}</button>
+            <button type="button" className="btn-primary" disabled={pending} onClick={save}>{pending ? <><Spinner />Guardando…</> : editing ? "Guardar cambios" : "Guardar guía"}</button>
             <button type="button" className="btn-secondary" onClick={() => print(form, form.tracking ?? draftTrk, createdAt)}>🖨️ Imprimir guía</button>
             <button type="button" className="btn-secondary" onClick={() => pdf(form, form.tracking ?? draftTrk, createdAt)}>Descargar PDF</button>
             <button type="button" className="btn-ghost" onClick={() => reset()}>Limpiar formulario</button>

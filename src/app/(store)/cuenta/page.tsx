@@ -46,8 +46,8 @@ export default async function AccountPage() {
           <p className="mb-4 text-sm text-gray-500">{user.email}</p>
           <ProfileForm user={user} />
           <p className="mt-4 border-t border-doshi-100 pt-3 text-xs text-gray-500">
-            {user.privacyAcceptedAt ? <>Aceptaste los <Link href="/terminos" className="font-semibold text-doshi-700">Términos</Link> y la <Link href="/privacidad" className="font-semibold text-doshi-700">Política de datos</Link> el {formatDate(user.privacyAcceptedAt)}.</> : <>Consulta nuestros <Link href="/terminos" className="font-semibold text-doshi-700">Términos</Link> y la <Link href="/privacidad" className="font-semibold text-doshi-700">Política de datos</Link>.</>}
-            {" "}Para corregir o borrar tus datos escríbenos a {SITE.supportEmail}.
+            {user.privacyAcceptedAt ? <>Aceptaste los <Link href="/terminos" className="font-semibold text-doshi-700">Términos</Link> y la <Link href="/privacidad" className="font-semibold text-doshi-700">Política de datos</Link> el {formatDate(user.privacyAcceptedAt)}</> : <>Consulta nuestros <Link href="/terminos" className="font-semibold text-doshi-700">Términos</Link> y la <Link href="/privacidad" className="font-semibold text-doshi-700">Política de datos</Link>.</>}
+            <br />Para corregir o borrar tus datos escríbenos a {SITE.supportEmail}.
           </p>
         </section>
         <section className="card p-6">

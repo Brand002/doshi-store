@@ -6,6 +6,8 @@ import { DoshiMark } from "@/components/logo";
 import { getCategoriesWithCount, getNovedades, searchProducts } from "@/lib/queries";
 import { NovedadesCarousel } from "@/components/novedades-carousel";
 import { getCardSlideMs } from "@/lib/store-settings";
+import { Suspense } from "react";
+import { ProductGridSkeleton } from "@/components/loading/skeletons";
 
 export const dynamic = "force-dynamic";
 
@@ -14,22 +16,12 @@ type SP = { q?: string; categoria?: string; orden?: string };
 export default async function Home({ searchParams }: { searchParams: SP }) {
   const q = searchParams.q?.trim() || undefined;
   const showHome = !q && !searchParams.categoria;
-  const [cats, items, novedades, slideMs] = await Promise.all([
+  const [cats, novedades] = await Promise.all([
     getCategoriesWithCount(),
-    searchProducts({ q, category: searchParams.categoria, sort: searchParams.orden }),
     showHome ? getNovedades() : Promise.resolve([]),
-    getCardSlideMs(),
   ]);
   const current = cats.find((c) => c.slug === searchParams.categoria);
   const title = q ? `Resultados para “${q}”` : current ? current.name : "Todos los productos";
-
-  const sortHref = (orden: string) => {
-    const sp = new URLSearchParams();
-    if (q) sp.set("q", q);
-    if (searchParams.categoria) sp.set("categoria", searchParams.categoria);
-    if (orden) sp.set("orden", orden);
-    return `/?${sp}`;
-  };
 
   return (
     <>
@@ -51,6 +43,28 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       <div className="flex flex-col gap-6 md:flex-row">
         <CategorySidebar categories={cats} active={searchParams.categoria} q={q} />
         <section className="flex-1">
+          <Suspense key={`${q ?? ""}|${searchParams.categoria ?? ""}|${searchParams.orden ?? ""}`} fallback={<ProductGridSkeleton />}>
+            <ProductResults q={q} categoria={searchParams.categoria} orden={searchParams.orden} title={title} current={current ? { name: current.name } : null} />
+          </Suspense>
+        </section>
+      </div>
+    </>
+  );
+}
+
+/** Lista de productos (se muestra con esqueleto mientras llega) */
+async function ProductResults({ q, categoria, orden, title, current }: { q?: string; categoria?: string; orden?: string; title: string; current: { name: string } | null }) {
+  const [items, slideMs] = await Promise.all([searchProducts({ q, category: categoria, sort: orden }), getCardSlideMs()]);
+  const searchParams = { orden };
+  const sortHref = (o: string) => {
+    const sp = new URLSearchParams();
+    if (q) sp.set("q", q);
+    if (categoria) sp.set("categoria", categoria);
+    if (o) sp.set("orden", o);
+    return `/?${sp}`;
+  };
+  return (
+    <div className="fade-up">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-2xl font-black text-doshi-950">{current && !q && <CategoryIcon name={current.name} className="h-6 w-6 text-doshi-600" />}{title}</h2>
@@ -74,8 +88,6 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
               {items.map((p) => <ProductCard key={p.id} p={p} slideMs={slideMs} />)}
             </div>
           )}
-        </section>
-      </div>
-    </>
+    </div>
   );
 }
