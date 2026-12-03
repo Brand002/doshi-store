@@ -311,3 +311,7 @@ html.dark { color-scheme: dark; }
 .dark .bg-amber-50 { background-color:#231d33; border:1px solid #3a3052; color:#e2dcef; }
 .dark .bg-amber-50 b, .dark .bg-amber-50 strong { color:#f5cf7a; }
 .dark .bg-amber-50.text-amber-800, .dark .bg-amber-50 .text-amber-800, .dark .bg-amber-50.text-amber-700 { color:#e2dcef; }
+
+/* Carruseles deslizables sin barra visible (galería del producto) */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
