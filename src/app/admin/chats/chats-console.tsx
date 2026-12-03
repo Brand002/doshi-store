@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { TrashIcon } from "@/components/icons";
+import { Spinner } from "@/components/forms/submit-button";
 
 type Row = {
   id: string; name: string; email: string | null; userId: string | null; status: "bot" | "waiting" | "active" | "closed";
@@ -84,14 +86,23 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs.length]);
 
+  // Confirmación de borrado (ventanita propia en vez del aviso del navegador)
+  const [confirmDel, setConfirmDel] = useState(false);
+  useEffect(() => { setConfirmDel(false); }, [sel]);
+  useEffect(() => {
+    if (!confirmDel) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setConfirmDel(false); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [confirmDel]);
+
   async function act(action: "reply" | "take" | "close" | "delete", message?: string) {
     if (!sel) return;
-    if (action === "delete" && !confirm("¿Eliminar esta conversación para siempre? No se puede deshacer.")) return;
     setSending(true);
     try {
       const res = await fetch(`/api/admin/chats/${sel}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, message }) });
       if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? "No se pudo completar"); return; }
-      if (action === "delete") { setSel(null); setDetail(null); setMsgs([]); }
+      if (action === "delete") { setConfirmDel(false); setSel(null); setDetail(null); setMsgs([]); }
       else await loadChat(sel, lastAt);
       if (action === "reply") setText("");
       loadList().catch(() => {});
@@ -149,7 +160,29 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               {c.status === "waiting" && <button type="button" disabled={sending} onClick={() => act("take")} className="btn-primary px-3 py-1.5 text-sm">Atender</button>}
               {c.status === "active" && !mine && <button type="button" disabled={sending} onClick={() => act("take")} className="btn-secondary px-3 py-1.5 text-sm">Tomar el chat</button>}
               {open && <button type="button" disabled={sending} onClick={() => act("close")} className="btn-secondary px-3 py-1.5 text-sm">Cerrar chat</button>}
-              <button type="button" disabled={sending} onClick={() => act("delete")} className="rounded-lg px-2 py-1.5 text-sm text-red-600 hover:bg-red-50" title="Eliminar conversación">🗑</button>
+              <div className="relative">
+                <button type="button" disabled={sending} onClick={() => setConfirmDel((v) => !v)} aria-expanded={confirmDel} aria-haspopup="dialog"
+                  title="Eliminar conversación"
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-bold transition ${confirmDel ? "border-red-600 bg-red-600 text-white" : "border-red-200 bg-white text-red-600 hover:border-red-300 hover:bg-red-50 dark:border-red-900/60 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-950/40"}`}>
+                  <TrashIcon className="h-4 w-4" /><span className="hidden sm:inline">Eliminar</span>
+                </button>
+                {confirmDel && (
+                  <div role="dialog" aria-label="Confirmar eliminación"
+                    className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-red-100 bg-white p-4 text-left shadow-xl dark:border-red-900/50 dark:bg-[#18122a]">
+                    <div className="flex gap-3">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-red-50 text-red-600"><TrashIcon className="h-5 w-5" /></span>
+                      <div>
+                        <p className="font-black text-gray-900 dark:text-gray-100">¿Eliminar esta conversación?</p>
+                        <p className="mt-1 text-xs text-gray-500">Se borrarán todos los mensajes con {c.name}. Esto no se puede deshacer.</p>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex justify-end gap-2">
+                      <button type="button" onClick={() => setConfirmDel(false)} className="btn-secondary px-3 py-1.5 text-sm">Cancelar</button>
+                      <button type="button" disabled={sending} onClick={() => act("delete")} className="btn-danger px-3 py-1.5 text-sm">{sending ? <><Spinner />Eliminando…</> : "Sí, eliminar"}</button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </header>
 
             {detail.orders.length > 0 && (
