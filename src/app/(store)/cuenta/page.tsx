@@ -17,7 +17,7 @@ export default async function AccountPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
-      <section className="card p-6">
+      <section id="pedidos" className="card scroll-mt-28 p-6">
         <h1 className="mb-4 text-2xl font-black text-doshi-950">Mis pedidos</h1>
         {myOrders.length === 0 ? (
           <p className="text-gray-500">Aún no has hecho pedidos. <Link href="/" className="font-bold text-doshi-700">¡Ve a la tienda!</Link></p>
@@ -40,7 +40,7 @@ export default async function AccountPage() {
         )}
       </section>
       <div className="space-y-6">
-        <section className="card p-6">
+        <section id="datos" className="card scroll-mt-28 p-6">
           <h2 className="mb-1 text-lg font-black">Mis datos</h2>
           <p className="mb-4 text-sm text-gray-500">{user.email}</p>
           <ProfileForm user={user} />

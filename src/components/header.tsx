@@ -6,10 +6,11 @@ import { Logo } from "./logo";
 import { CartButton } from "./cart-button";
 import { SearchBar } from "./search-bar";
 import { Drawer } from "./drawer";
-import { UserIcon , BagIcon, CategoryIcon } from "./icons";
+import { UserIcon, BagIcon, BoxIcon, CartIcon, CategoryIcon, ChatIcon, GearIcon, HelpIcon, LogoutIcon } from "./icons";
 
 export async function Header() {
   const [s, cats] = await Promise.all([getSession(), getCategoriesWithCount()]);
+  const initial = (s?.name.trim()[0] ?? "?").toUpperCase();
   const drawerLink = "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-700 hover:bg-doshi-100";
 
   return (
@@ -18,6 +19,41 @@ export async function Header() {
         {/* Menú hamburguesa (solo celular) */}
         <div className="md:hidden">
           <Drawer title={<Logo />}>
+            {/* Cuenta del usuario: lo primero que se ve al abrir el menú */}
+            {s ? (
+              <div className="mb-3 rounded-2xl bg-gradient-to-br from-doshi-600 to-doshi-800 p-4 text-white shadow-md">
+                <Link href="/cuenta#datos" className="flex items-center gap-3">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-xl font-black text-doshi-700">{initial}</span>
+                  <span className="min-w-0">
+                    <span className="block text-xs text-doshi-100">Hola,</span>
+                    <span className="block truncate text-lg font-black leading-tight">{s.name}</span>
+                    <span className="text-xs font-semibold text-doshi-100 underline-offset-2">Ver mi perfil ›</span>
+                  </span>
+                </Link>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Link href="/cuenta#pedidos" className="flex items-center justify-center gap-1.5 rounded-xl bg-white/15 py-2 text-sm font-bold hover:bg-white/25"><BoxIcon className="h-4 w-4" />Mis pedidos</Link>
+                  <Link href="/carrito" className="flex items-center justify-center gap-1.5 rounded-xl bg-white/15 py-2 text-sm font-bold hover:bg-white/25"><CartIcon className="h-4 w-4" />Carrito</Link>
+                </div>
+                {s.role === "ADMIN" && (
+                  <Link href="/admin" className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-white py-2 text-sm font-bold text-doshi-800 hover:bg-doshi-50"><GearIcon className="h-4 w-4" />Panel de administrador</Link>
+                )}
+              </div>
+            ) : (
+              <div className="mb-3 rounded-2xl border border-doshi-100 bg-doshi-50 p-4">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-doshi-600 shadow-sm"><UserIcon className="h-6 w-6" /></span>
+                  <div>
+                    <p className="font-black text-doshi-950">Tu cuenta</p>
+                    <p className="text-xs text-gray-600">Ingresa para comprar y ver tus pedidos.</p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Link href="/login" className="btn-primary whitespace-nowrap px-2 py-2 text-sm">Ingresar</Link>
+                  <Link href="/registro" className="btn-secondary whitespace-nowrap px-2 py-2 text-sm">Crear cuenta</Link>
+                </div>
+              </div>
+            )}
+
             <p className="px-3 pb-1 pt-2 text-xs font-black uppercase tracking-wider text-doshi-700">Categorías</p>
             <nav className="space-y-0.5">
               <Link href="/" className={drawerLink}><span className="flex items-center gap-2.5"><BagIcon className="h-4 w-4" />Todo</span></Link>
@@ -28,28 +64,17 @@ export async function Header() {
               ))}
             </nav>
             <hr className="my-3 border-doshi-100" />
-            <p className="px-3 pb-1 text-xs font-black uppercase tracking-wider text-doshi-700">Mi cuenta</p>
-            <nav className="space-y-0.5">
-              {s ? (
-                <>
-                  {s.role === "ADMIN" && <Link href="/admin" className={`${drawerLink} text-doshi-700`}>⚙️ Panel de administrador</Link>}
-                  <Link href="/cuenta" className={drawerLink}>👤 Mi cuenta y pedidos</Link>
-                  <Link href="/carrito" className={drawerLink}>🛒 Carrito</Link>
-                  <form action={logoutAction}><button className={`${drawerLink} w-full text-red-600 hover:bg-red-50`}>🚪 Cerrar sesión</button></form>
-                </>
-              ) : (
-                <>
-                  <Link href="/login" className={drawerLink}>🔑 Ingresar</Link>
-                  <Link href="/registro" className={drawerLink}>✨ Crear cuenta</Link>
-                </>
-              )}
-            </nav>
-            <hr className="my-3 border-doshi-100" />
             <p className="px-3 pb-1 text-xs font-black uppercase tracking-wider text-doshi-700">Ayuda</p>
             <nav className="space-y-0.5">
-              <Link href="/ayuda#preguntas" className={drawerLink}>❓ Preguntas frecuentes</Link>
-              <Link href="/ayuda#asesor" className={drawerLink}>💬 Ayuda con un asesor</Link>
+              <Link href="/ayuda#preguntas" className={drawerLink}><span className="flex items-center gap-2.5"><HelpIcon className="h-4 w-4" />Preguntas frecuentes</span></Link>
+              <Link href="/ayuda#asesor" className={drawerLink}><span className="flex items-center gap-2.5"><ChatIcon className="h-4 w-4" />Ayuda con un asesor</span></Link>
             </nav>
+            {s && (
+              <>
+                <hr className="my-3 border-doshi-100" />
+                <form action={logoutAction}><button className={`${drawerLink} w-full text-red-600 hover:bg-red-50`}><span className="flex items-center gap-2.5"><LogoutIcon className="h-4 w-4" />Cerrar sesión</span></button></form>
+              </>
+            )}
           </Drawer>
         </div>
 
@@ -73,6 +98,11 @@ export async function Header() {
               <Link href="/registro" className="btn-secondary hidden md:inline-flex">Crear cuenta</Link>
             </>
           )}
+          {/* Celular: acceso directo al perfil, al lado del carrito */}
+          <Link href={s ? "/cuenta" : "/login"} aria-label={s ? "Mi cuenta" : "Ingresar"}
+            className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-1 text-doshi-900 transition hover:bg-doshi-100 md:hidden">
+            {s ? <span className="grid h-8 w-8 place-items-center rounded-full bg-doshi-600 text-sm font-black text-white">{initial}</span> : <UserIcon className="h-6 w-6" />}
+          </Link>
           <CartButton />
         </nav>
       </div>
