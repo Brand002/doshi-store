@@ -1,6 +1,6 @@
 /* Service worker de Doshi Admin: notificaciones push y página sin conexión. No guarda datos de la tienda en caché. */
 const OFFLINE = "/offline.html";
-const CACHE = "doshi-admin-v4";
+const CACHE = "doshi-admin-v5";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png"])).then(() => self.skipWaiting()));
@@ -11,8 +11,15 @@ self.addEventListener("activate", (e) => {
 
 // Solo para páginas: si no hay internet se muestra un aviso en vez de la pantalla de error
 self.addEventListener("fetch", (e) => {
-  if (e.request.mode !== "navigate") return;
-  e.respondWith(fetch(e.request).catch(() => caches.match(OFFLINE)));
+  if (e.request.mode === "navigate") {
+    e.respondWith(fetch(e.request).catch(() => caches.match(OFFLINE)));
+    return;
+  }
+  // Íconos de la app: si no hay internet se usan los guardados (evita errores en la consola sin conexión)
+  const url = new URL(e.request.url);
+  if (url.origin === location.origin && url.pathname.startsWith("/icons/")) {
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request).then((r) => r || Response.error())));
+  }
 });
 
 self.addEventListener("push", (e) => {

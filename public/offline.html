@@ -1,3 +1,9 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión · Doshi Admin</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#240a4d;color:#f1edf9;font-family:system-ui,sans-serif;text-align:center;padding:24px}img{width:96px;height:96px;border-radius:22px}h1{font-size:20px;margin:16px 0 6px}p{color:#bcb4cc;margin:0 0 18px}button{background:#7228e0;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:15px}</style></head>
-<body><div><img src="/icons/icon-192.png" alt=""><h1>Sin conexión a internet</h1><p>Revisa tu conexión para ver pedidos y chats.</p><button onclick="location.reload()">Reintentar</button></div></body></html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión · Doshi Store</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#240a4d;color:#f1edf9;font-family:system-ui,sans-serif;text-align:center;padding:24px}svg{width:96px;height:96px}h1{font-size:20px;margin:14px 0 6px}p{color:#bcb4cc;margin:0 0 18px}button{background:#7228e0;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700;font-size:15px;cursor:pointer}</style></head>
+<body><div>
+<!-- Doshi dibujado aquí mismo: esta página se ve sin internet, así que no puede depender de descargar imágenes -->
+<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 22 L18 8 L27 17 Q32 15 37 17 L46 8 L50 22 Q58 32 54 44 Q48 58 32 58 Q16 58 10 44 Q6 32 14 22Z" fill="#8540f5"/><path d="M18 12 L20.5 19 L24 16Z M46 12 L43.5 19 L40 16Z" fill="#d9c6ff"/><ellipse cx="24" cy="37" rx="3.6" ry="3" fill="#240a4d"/><ellipse cx="40" cy="37" rx="3.6" ry="3" fill="#240a4d"/><ellipse cx="18" cy="44" rx="3.5" ry="2" fill="#f9a8d4" opacity=".8"/><ellipse cx="46" cy="44" rx="3.5" ry="2" fill="#f9a8d4" opacity=".8"/><path d="M28 46 Q32 43 36 46" stroke="#240a4d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+<h1>Sin conexión a internet</h1><p>Revisa tu wifi o tus datos móviles y vuelve a intentarlo.</p><button onclick="location.reload()">Reintentar</button>
+</div>
+<script>addEventListener("online",function(){location.reload()})</script>
+</body></html>
