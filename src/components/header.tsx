@@ -24,7 +24,7 @@ export async function Header() {
             {/* Cuenta del usuario: lo primero que se ve al abrir el menú */}
             {s ? (
               <div className="mb-3 rounded-2xl bg-gradient-to-br from-doshi-600 to-doshi-800 p-4 text-white shadow-md">
-                <Link href="/cuenta#datos" className="flex items-center gap-3">
+                <Link href="/cuenta?seccion=datos" className="flex items-center gap-3">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-xl font-black text-doshi-700">{initial}</span>
                   <span className="min-w-0">
                     <span className="block text-xs text-doshi-100">Hola,</span>
@@ -33,7 +33,7 @@ export async function Header() {
                   </span>
                 </Link>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Link href="/cuenta#pedidos" className="flex items-center justify-center gap-1.5 rounded-xl bg-white/15 py-2 text-sm font-bold hover:bg-white/25"><BoxIcon className="h-4 w-4" />Mis pedidos</Link>
+                  <Link href="/cuenta?seccion=pedidos" className="flex items-center justify-center gap-1.5 rounded-xl bg-white/15 py-2 text-sm font-bold hover:bg-white/25"><BoxIcon className="h-4 w-4" />Mis pedidos</Link>
                   <Link href="/carrito" className="flex items-center justify-center gap-1.5 rounded-xl bg-white/15 py-2 text-sm font-bold hover:bg-white/25"><CartIcon className="h-4 w-4" />Carrito</Link>
                 </div>
                 {s.role === "ADMIN" && (

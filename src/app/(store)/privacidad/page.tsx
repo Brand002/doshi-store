@@ -51,7 +51,7 @@ export default function PrivacyPage() {
         { id: "derechos", t: "Tus derechos", c: <>
           <p>Como titular de los datos puedes, de forma gratuita:</p>
           <ul>
-            <li>Conocer, actualizar y rectificar tus datos (muchos los puedes cambiar tú mismo en <Link href="/cuenta#datos" className="font-bold text-doshi-700">Mi cuenta</Link>).</li>
+            <li>Conocer, actualizar y rectificar tus datos (muchos los puedes cambiar tú mismo en <Link href="/cuenta?seccion=datos" className="font-bold text-doshi-700">Mi cuenta</Link>).</li>
             <li>Pedir prueba de la autorización que nos diste.</li>
             <li>Ser informado sobre el uso que le damos a tus datos.</li>
             <li>Revocar la autorización o pedir que borremos tus datos, cuando no exista un deber legal o contractual de conservarlos (por ejemplo, la información de pedidos ya facturados).</li>
