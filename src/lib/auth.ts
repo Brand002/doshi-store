@@ -27,6 +27,8 @@ export const getCurrentUser = cache(async () => {
   if (!s) return null;
   const u = await db.query.users.findFirst({ where: eq(users.id, s.sub) });
   if (!u || u.disabled) return null;
+  // Si cambió la contraseña en otro dispositivo, las sesiones anteriores dejan de valer
+  if ((s.sv ?? 0) !== (u.sessionVersion ?? 0)) return null;
   const { passwordHash: _ph, ...safe } = u;
   return safe;
 });

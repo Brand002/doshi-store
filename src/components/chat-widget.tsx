@@ -1,4 +1,5 @@
 "use client";
+import { safeInternalPath } from "@/lib/safe-path";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { DoshiMark } from "@/components/logo";
@@ -21,7 +22,7 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1]) { const k = `${keyBase}-${i++}`; out.push(<b key={k}>{inline(m[1], k)}</b>); }
-    else if (m[3].startsWith("/") && !m[3].startsWith("//")) out.push(<Link key={`${keyBase}-${i++}`} href={m[3]} className="font-bold text-doshi-700 underline underline-offset-2">{m[2]}</Link>);
+    else if (safeInternalPath(m[3], "") !== "") out.push(<Link key={`${keyBase}-${i++}`} href={m[3]} className="font-bold text-doshi-700 underline underline-offset-2">{m[2]}</Link>);
     else out.push(m[2]);
     last = re.lastIndex;
   }

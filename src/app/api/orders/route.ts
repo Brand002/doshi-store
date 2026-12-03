@@ -9,19 +9,20 @@ import { buildCheckoutUrl } from "@/lib/wompi";
 import { newReference } from "@/lib/orders";
 import { sizesOf } from "@/lib/sizes";
 import { LEGAL_VERSION } from "@/lib/site";
+import { rateLimit, waitText } from "@/lib/security";
 
 const schema = z.object({
-  items: z.array(z.object({ productId: z.string(), quantity: z.number().int().min(1).max(99), size: z.string().trim().max(10).optional() })).min(1, "El carrito está vacío"),
+  items: z.array(z.object({ productId: z.string().max(64), quantity: z.number().int().min(1).max(99), size: z.string().trim().max(10).optional() })).min(1, "El carrito está vacío").max(50, "Demasiados productos en un solo pedido"),
   shipping: z.object({
-    name: z.string().trim().min(3, "Nombre inválido"),
-    phone: z.string().trim().min(7, "Teléfono inválido"),
-    documentType: z.string().trim().min(2),
-    documentNumber: z.string().trim().min(4, "Documento inválido"),
-    address: z.string().trim().min(5, "Dirección inválida"),
-    city: z.string().trim().min(2, "Ciudad inválida"),
-    department: z.string().trim().min(2, "Departamento inválido"),
-    country: z.string().trim().min(2, "País inválido"),
-    postalCode: z.string().trim().optional(),
+    name: z.string().trim().max(120).min(3, "Nombre inválido"),
+    phone: z.string().trim().max(30).min(7, "Teléfono inválido"),
+    documentType: z.string().trim().max(10).min(2),
+    documentNumber: z.string().trim().max(30).min(4, "Documento inválido"),
+    address: z.string().trim().max(200).min(5, "Dirección inválida"),
+    city: z.string().trim().max(80).min(2, "Ciudad inválida"),
+    department: z.string().trim().max(80).min(2, "Departamento inválido"),
+    country: z.string().trim().max(60).min(2, "País inválido"),
+    postalCode: z.string().trim().max(20).optional(),
   }),
   notes: z.string().max(500).optional(),
   coupon: z.string().max(30).optional(),
@@ -33,6 +34,9 @@ export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Debes iniciar sesión" }, { status: 401 });
 
+  // Máx. 10 pedidos cada 10 minutos por cuenta (evita llenar la tienda de pedidos falsos)
+  const rl = await rateLimit(`order:${user.id}`, 10, 600);
+  if (rl.limited) return NextResponse.json({ error: `Demasiados pedidos seguidos. Espera ${waitText(rl.retryAfter)}.` }, { status: 429 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const { items, shipping, notes, saveProfile, coupon, acceptLegal } = parsed.data;

@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db, categories, products, productImages, orders, orderItems, users, orderStatusEnum, type OrderStatus } from "@/db";
 import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
+import { sniffImage } from "@/lib/security";
 import { slugify } from "@/lib/utils";
 import { ensureShipmentForOrder } from "@/lib/shipments";
 
@@ -62,15 +63,23 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   let gallery: Item[] = [];
   try { gallery = JSON.parse(String(fd.get("gallery") || "[]")); } catch { return { error: "No se pudo leer la galería de fotos" }; }
   if (!Array.isArray(gallery)) gallery = [];
+  gallery = gallery.filter((g): g is Item => !!g && typeof g === "object" && (
+    (g.kind === "existing" && typeof (g as { id?: unknown }).id === "string") ||
+    (g.kind === "new" && typeof (g as { field?: unknown }).field === "string" && /^foto_\d{1,2}$/.test((g as { field: string }).field)) ||
+    g.kind === "legacy"));
   if (gallery.length > 8) return { error: "Máximo 8 fotos por producto" };
   const newFiles = new Map<string, { data: Buffer; mime: string }>();
   for (const it of gallery) {
     if (it.kind !== "new") continue;
     const f = fd.get(it.field) as File | null;
     if (!f || f.size === 0) return { error: "Una de las fotos no llegó, intenta de nuevo" };
-    if (!f.type.startsWith("image/")) return { error: "Los archivos deben ser imágenes" };
-    if (f.type === "image/gif" ? f.size > 4 * 1024 * 1024 : f.size > 3 * 1024 * 1024) return { error: f.type === "image/gif" ? "Cada GIF puede pesar máximo 4 MB" : "Cada foto puede pesar máximo 3 MB" };
-    newFiles.set(it.field, { data: Buffer.from(await f.arrayBuffer()), mime: f.type });
+    if (f.size > 4 * 1024 * 1024) return { error: "Cada foto o GIF puede pesar máximo 4 MB" };
+    const data = Buffer.from(await f.arrayBuffer());
+    // Seguridad: se revisa el contenido real del archivo (no solo su nombre o tipo). Solo JPG, PNG, WEBP o GIF; nunca SVG ni HTML.
+    const mime = sniffImage(data);
+    if (!mime) return { error: "Formato no permitido: sube fotos JPG, PNG, WEBP o GIF" };
+    if (mime !== "image/gif" && data.length > 3 * 1024 * 1024) return { error: "Cada foto puede pesar máximo 3 MB" };
+    newFiles.set(it.field, { data, mime });
   }
 
   const productId = await db.transaction(async (trx) => {

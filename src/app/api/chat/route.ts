@@ -7,6 +7,7 @@ import { askGemini, buildSystemPrompt, chatbotEnabled, type ChatMsg } from "@/li
 import { addMessage, createConversation, getConversation, messagesAfter, toPublic } from "@/lib/live-chat";
 import { SITE } from "@/lib/site";
 import { notifyAdmins } from "@/lib/push";
+import { clientIp, rateLimit } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +35,8 @@ export async function GET(req: Request) {
 }
 
 const postBody = z.object({
-  id: z.string().optional(),
-  token: z.string().optional(),
+  id: z.string().max(64).optional(),
+  token: z.string().max(100).optional(),
   action: z.enum(["message", "handoff", "end"]).default("message"),
   message: z.string().trim().max(1000).optional(),
 });
@@ -45,12 +46,14 @@ export async function POST(req: Request) {
   const parsed = postBody.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Mensaje inválido" }, { status: 400 });
   const { action, message } = parsed.data;
-  if (limited(ipOf(req), 20)) return NextResponse.json({ error: "Vas muy rápido 😅. Espera un momento y vuelve a escribirme." }, { status: 429 });
+  if (limited(ipOf(req), 20) || (await rateLimit(`chat:${clientIp(req)}`, 30, 60)).limited) return NextResponse.json({ error: "Vas muy rápido 😅. Espera un momento y vuelve a escribirme." }, { status: 429 });
 
   const user = await getCurrentUser().catch(() => null);
   let conv = await getConversation(parsed.data.id, parsed.data.token);
   if (!conv) {
     if (action !== "message" && action !== "handoff") return NextResponse.json({ error: "not_found" }, { status: 404 });
+    // Máx. 10 chats nuevos por hora por conexión (evita llenar la base de datos)
+    if ((await rateLimit(`chatnew:${clientIp(req)}`, 10, 3600)).limited) return NextResponse.json({ error: "Demasiados chats nuevos. Intenta más tarde." }, { status: 429 });
     conv = await createConversation(user ? { id: user.id, name: user.name, email: user.email } : null);
   } else if (user && !conv.userId) {
     // El visitante inició sesión después: se asocia el chat a su cuenta
@@ -92,7 +95,7 @@ export async function POST(req: Request) {
 
   let reply: string;
   if (!chatbotEnabled()) reply = fallback;
-  else if (limited(`ai:${ipOf(req)}`)) reply = "Vas muy rápido 😅. Espera un momento y vuelve a escribirme.";
+  else if (limited(`ai:${ipOf(req)}`) || (await rateLimit(`chatai:${clientIp(req)}`, 15, 60)).limited) reply = "Vas muy rápido 😅. Espera un momento y vuelve a escribirme.";
   else {
     try {
       // Historial reciente de esta conversación (cliente, bot y asesor) para que la IA tenga contexto

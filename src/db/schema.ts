@@ -46,6 +46,8 @@ export const users = pgTable("users", {
   privacyAcceptedAt: timestamp("privacy_accepted_at", { withTimezone: true }),
   legalVersion: text("legal_version"),
   marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  // Sube al cambiar la contraseña: invalida las sesiones abiertas en otros dispositivos
+  sessionVersion: integer("session_version").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

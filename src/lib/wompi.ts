@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { db, orders, orderItems, products } from "@/db";
 
@@ -98,11 +98,17 @@ export function verifyEventSignature(event: {
   signature: { properties: string[]; checksum: string };
   timestamp: number;
 }) {
+  const secret = (process.env.WOMPI_EVENTS_SECRET || "").trim();
+  // Sin secreto configurado nunca se acepta un evento (si no, cualquiera podría falsificar pagos)
+  if (!secret || secret.includes("XXXX")) return false;
+  if (!Array.isArray(event.signature?.properties) || typeof event.signature?.checksum !== "string") return false;
   const values = event.signature.properties
     .map((path) => path.split(".").reduce<unknown>((acc, k) => (acc as Record<string, unknown>)?.[k], event.data))
     .join("");
-  const expected = sha256(`${values}${event.timestamp}${(process.env.WOMPI_EVENTS_SECRET || "").trim()}`);
-  return expected.toUpperCase() === String(event.signature.checksum).toUpperCase();
+  const expected = Buffer.from(sha256(`${values}${event.timestamp}${secret}`).toUpperCase());
+  const got = Buffer.from(String(event.signature.checksum).toUpperCase());
+  // Comparación de tiempo constante (no revela cuántos caracteres coinciden)
+  return expected.length === got.length && timingSafeEqual(expected, got);
 }
 
 export type WompiTransaction = {
