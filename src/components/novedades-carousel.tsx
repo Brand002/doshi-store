@@ -80,13 +80,16 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
           <Link
             key={p.id}
             href={`/producto/${p.slug}`}
-            className="card group relative flex w-[78%] shrink-0 snap-start overflow-hidden sm:w-[48%] lg:w-[32%]"
+            className="card group relative flex w-[86%] shrink-0 snap-start overflow-hidden min-[420px]:w-[78%] sm:w-[48%] lg:w-[32%]"
           >
-            <div className="h-36 w-36 shrink-0 overflow-hidden sm:h-40 sm:w-40">
-              <ProductImage src={p.image} alt={p.name} category={p.category} className="transition duration-300 group-hover:scale-105" />
+            {/* La foto ocupa todo el alto de la tarjeta (aunque el nombre tenga 2 líneas): sin espacios vacíos */}
+            <div className="relative min-h-32 w-[42%] max-w-40 shrink-0 self-stretch overflow-hidden sm:min-h-40 sm:w-40">
+              <div className="absolute inset-0">
+                <ProductImage src={p.image} alt={p.name} category={p.category} className="transition duration-300 group-hover:scale-105" />
+              </div>
             </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
-              <span className={`badge w-fit ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-3 sm:p-4">
+              <span className={`badge w-fit whitespace-nowrap ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>
                 {p.kind === "NEW" ? "🆕 Nuevo" : "🔄 ¡Volvió!"}
               </span>
               {p.category && <span className="text-xs font-bold uppercase tracking-wide text-doshi-500">{p.category}</span>}
