@@ -6,6 +6,8 @@ import { ProductImage } from "@/components/product-image";
 import { PlusIcon, SearchIcon } from "@/components/icons";
 import { deleteProductAction, toggleProductAction } from "@/app/actions/admin";
 import { ConfirmButton } from "../confirm-button";
+import { SlideSpeed } from "./slide-speed";
+import { getCardSlideMs } from "@/lib/store-settings";
 
 type SP = { q?: string; categoria?: string; stock?: string; ok?: string };
 
@@ -16,12 +18,13 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
   else if (searchParams.categoria) where.push(eq(products.categoryId, searchParams.categoria));
   if (searchParams.stock === "bajo") where.push(lte(products.stock, 5));
 
-  const [rows, cats] = await Promise.all([
+  const [rows, cats, slideMs] = await Promise.all([
     db.select({
       id: products.id, name: products.name, slug: products.slug, price: products.price, stock: products.stock, active: products.active,
       imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt, category: categories.name, emoji: categories.emoji,
     }).from(products).leftJoin(categories, eq(products.categoryId, categories.id)).where(and(...where)).orderBy(desc(products.createdAt)),
     db.select().from(categories).orderBy(asc(categories.position), asc(categories.name)),
+    getCardSlideMs(),
   ]);
   const currentCat = cats.find((c) => c.id === searchParams.categoria);
 
@@ -35,6 +38,8 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
         <Link href="/admin/productos/nuevo" className="btn-primary"><PlusIcon className="h-4 w-4" /> Nuevo producto</Link>
       </div>
       {searchParams.ok && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">Producto guardado ✔</p>}
+
+      <SlideSpeed initial={slideMs} />
 
       <form className="card flex flex-wrap gap-3 p-4">
         <div className="relative min-w-[220px] flex-1">

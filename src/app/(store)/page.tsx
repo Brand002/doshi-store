@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/product-card";
 import { DoshiMark } from "@/components/logo";
 import { getCategoriesWithCount, getNovedades, searchProducts } from "@/lib/queries";
 import { NovedadesCarousel } from "@/components/novedades-carousel";
+import { getCardSlideMs } from "@/lib/store-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +14,11 @@ type SP = { q?: string; categoria?: string; orden?: string };
 export default async function Home({ searchParams }: { searchParams: SP }) {
   const q = searchParams.q?.trim() || undefined;
   const showHome = !q && !searchParams.categoria;
-  const [cats, items, novedades] = await Promise.all([
+  const [cats, items, novedades, slideMs] = await Promise.all([
     getCategoriesWithCount(),
     searchProducts({ q, category: searchParams.categoria, sort: searchParams.orden }),
     showHome ? getNovedades() : Promise.resolve([]),
+    getCardSlideMs(),
   ]);
   const current = cats.find((c) => c.slug === searchParams.categoria);
   const title = q ? `Resultados para “${q}”` : current ? current.name : "Todos los productos";
@@ -69,7 +71,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
-              {items.map((p) => <ProductCard key={p.id} p={p} />)}
+              {items.map((p) => <ProductCard key={p.id} p={p} slideMs={slideMs} />)}
             </div>
           )}
         </section>

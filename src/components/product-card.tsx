@@ -5,11 +5,11 @@ import { AddToCartButton } from "./add-to-cart";
 
 export type CardProduct = { id: string; slug: string; name: string; price: number; stock: number; image: string | null; emoji?: string | null; category?: string | null; categorySlug?: string | null; sizes?: string | null; images?: CardPic[] };
 
-export function ProductCard({ p }: { p: CardProduct }) {
+export function ProductCard({ p, slideMs = 2000 }: { p: CardProduct; slideMs?: number }) {
   return (
     <div className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
       <Link href={`/producto/${p.slug}`} className="aspect-square overflow-hidden">
-        <CardImages images={p.images ?? (p.image ? [{ src: p.image }] : [])} alt={p.name} category={p.category} soldOut={p.stock <= 0} className="transition duration-300 group-hover:scale-105" />
+        <CardImages images={p.images ?? (p.image ? [{ src: p.image }] : [])} alt={p.name} category={p.category} soldOut={p.stock <= 0} intervalMs={slideMs} className="transition duration-300 group-hover:scale-105" />
       </Link>
       <div className="flex flex-1 flex-col gap-1 p-4">
         {p.category && <span className="text-xs font-bold uppercase tracking-wide text-doshi-500">{p.category}</span>}

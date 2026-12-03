@@ -5,10 +5,10 @@ import { ProductImage } from "./product-image";
 export type CardPic = { src: string; gif?: boolean };
 
 /**
- * Fotos de la tarjeta del producto: si tiene varias, pasan solas cada 2 segundos
- * (solo mientras la tarjeta está en pantalla, para no gastar datos).
+ * Fotos de la tarjeta del producto: si tiene varias, pasan solas cada cierto tiempo
+ * (el tiempo se ajusta en Admin › Productos; solo mientras la tarjeta está en pantalla).
  */
-export function CardImages({ images, alt, category, soldOut, className = "" }: { images: CardPic[]; alt: string; category?: string | null; soldOut?: boolean; className?: string }) {
+export function CardImages({ images, alt, category, soldOut, className = "", intervalMs = 2000 }: { images: CardPic[]; alt: string; category?: string | null; soldOut?: boolean; className?: string; intervalMs?: number }) {
   const [i, setI] = useState(0);
   const [loaded, setLoaded] = useState(1); // cuántas fotos ya se montaron (se cargan a medida que se necesitan)
   const [visible, setVisible] = useState(false);
@@ -23,7 +23,7 @@ export function CardImages({ images, alt, category, soldOut, className = "" }: {
   }, [n]);
 
   useEffect(() => {
-    if (n < 2 || !visible) return;
+    if (n < 2 || !visible || intervalMs <= 0) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
     setLoaded((l) => Math.max(l, 2)); // precarga la siguiente
@@ -31,9 +31,9 @@ export function CardImages({ images, alt, category, soldOut, className = "" }: {
       const next = (v + 1) % n;
       setLoaded((l) => Math.max(l, Math.min(n, next + 2)));
       return next;
-    }), 2000);
+    }), intervalMs);
     return () => clearInterval(t);
-  }, [n, visible]);
+  }, [n, visible, intervalMs]);
 
   if (n < 2) {
     const one = images[0];
