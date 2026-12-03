@@ -1,6 +1,7 @@
 "use server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { LEGAL_VERSION } from "@/lib/site";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -25,6 +26,8 @@ const registerSchema = z.object({
   ...profileFields,
   email: z.string().trim().toLowerCase().email("Correo inválido"),
   password: z.string().min(8, "La contraseña debe tener mínimo 8 caracteres"),
+  acceptTerms: z.literal("on", { errorMap: () => ({ message: "Debes aceptar los Términos y condiciones para crear tu cuenta" }) }),
+  acceptPrivacy: z.literal("on", { errorMap: () => ({ message: "Debes autorizar el tratamiento de tus datos personales para crear tu cuenta" }) }),
 });
 
 const safeNext = (n: FormDataEntryValue | null) => {
@@ -36,13 +39,16 @@ export async function registerAction(_: FormState, fd: FormData): Promise<FormSt
   const parsed = registerSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (fd.get("password") !== fd.get("confirm")) return { error: "Las contraseñas no coinciden" };
-  const { password, ...data } = parsed.data;
+  const { password, acceptTerms: _t, acceptPrivacy: _p, ...data } = parsed.data;
+  const now = new Date();
+  // Prueba del consentimiento: fecha, versión aceptada y permiso (opcional) de promociones
+  const consent = { termsAcceptedAt: now, privacyAcceptedAt: now, legalVersion: LEGAL_VERSION, marketingOptIn: fd.get("marketing") === "on" };
 
   const exists = await db.query.users.findFirst({ where: eq(users.email, data.email) });
   if (exists) return { error: "Ya existe una cuenta con ese correo" };
 
   const [u] = await db.insert(users)
-    .values({ ...data, passwordHash: await bcrypt.hash(password, 10) })
+    .values({ ...data, ...consent, passwordHash: await bcrypt.hash(password, 10) })
     .returning();
   await createSession({ sub: u.id, role: u.role, name: u.name });
   redirect(safeNext(fd.get("next")));

@@ -17,6 +17,8 @@ export function Footer() {
           <ul className="space-y-2">
             <li><Link href="/ayuda#preguntas" className="text-gray-600 hover:text-doshi-700">❓ Preguntas frecuentes</Link></li>
             <li><Link href="/ayuda#asesor" className="text-gray-600 hover:text-doshi-700">💬 Ayuda con un asesor</Link></li>
+            <li><Link href="/terminos" className="text-gray-600 hover:text-doshi-700">Términos y condiciones</Link></li>
+            <li><Link href="/privacidad" className="text-gray-600 hover:text-doshi-700">Política de datos personales</Link></li>
             <li><a href={`mailto:${SITE.supportEmail}`} className="break-all text-gray-600 hover:text-doshi-700">✉️ {SITE.supportEmail}</a></li>
           </ul>
         </div>
@@ -33,7 +35,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-doshi-100 py-4 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} {SITE.name} · {SITE.country}
+        © {new Date().getFullYear()} {SITE.name} · {SITE.country} · <Link href="/terminos" className="hover:text-doshi-700">Términos</Link> · <Link href="/privacidad" className="hover:text-doshi-700">Privacidad</Link>
       </div>
     </footer>
   );

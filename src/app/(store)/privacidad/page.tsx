@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { LegalDoc } from "@/components/legal-doc";
+import { SITE } from "@/lib/site";
+
+export const metadata = { title: "Política de tratamiento de datos personales" };
+
+export default function PrivacyPage() {
+  const mail = <a href={`mailto:${SITE.supportEmail}`} className="font-bold text-doshi-700">{SITE.supportEmail}</a>;
+  return (
+    <LegalDoc
+      title="Política de tratamiento de datos personales"
+      other={{ href: "/terminos", label: "Términos y condiciones" }}
+      intro={<p>En {SITE.name} cuidamos tu información. Esta política explica qué datos personales recogemos, para qué los usamos, con quién los compartimos y cómo puedes ejercer tus derechos, de acuerdo con la <b>Ley 1581 de 2012</b>, el <b>Decreto 1377 de 2013</b> (compilado en el Decreto 1074 de 2015) y demás normas de protección de datos de Colombia.</p>}
+      sections={[
+        { id: "responsable", t: "Responsable del tratamiento", c: <>
+          <p><b>{SITE.legalName}</b>{SITE.legalId && <> · {SITE.legalId}</>}<br />Domicilio: {SITE.city}<br />Correo: {mail}<br />Sitio web: {SITE.url}</p>
+          <p>Este es el canal para cualquier consulta, reclamo o solicitud sobre tus datos personales.</p>
+        </> },
+        { id: "datos", t: "Qué datos recogemos", c: <>
+          <ul>
+            <li><b>De identificación y contacto:</b> nombre completo, correo electrónico, teléfono, tipo y número de documento.</li>
+            <li><b>De envío:</b> dirección, ciudad, departamento, país y código postal.</li>
+            <li><b>De tu cuenta:</b> contraseña (guardada cifrada; nadie puede verla, ni siquiera nosotros), preferencias de apariencia e historial de pedidos.</li>
+            <li><b>De atención:</b> los mensajes que escribes en el chat de ayuda o al asesor.</li>
+            <li><b>Técnicos:</b> una cookie de sesión para mantenerte conectado y el carrito guardado en tu navegador.</li>
+          </ul>
+          <p><b>No guardamos los datos de tus tarjetas ni de tu cuenta bancaria:</b> el pago lo procesa directamente Wompi. Tampoco pedimos datos sensibles (salud, origen racial, creencias, etc.).</p>
+        </> },
+        { id: "finalidades", t: "Para qué usamos tus datos", c: <>
+          <p>Usamos tus datos únicamente para:</p>
+          <ul>
+            <li>Crear y administrar tu cuenta.</li>
+            <li>Procesar tus pedidos y pagos, y confirmarte su estado.</li>
+            <li><b>Enviar tus productos:</b> generar la guía y entregar a la transportadora tu nombre, documento, teléfono y dirección.</li>
+            <li>Atender tus preguntas, cambios, garantías, retractos y reclamos.</li>
+            <li>Cumplir obligaciones legales, contables y tributarias.</li>
+            <li>Proteger la tienda y a los usuarios contra fraudes y usos indebidos.</li>
+            <li>Solo si lo autorizas aparte: enviarte promociones, cupones y novedades. Puedes retirar este permiso cuando quieras.</li>
+          </ul>
+          <p>No vendemos ni alquilamos tus datos a nadie.</p>
+        </> },
+        { id: "terceros", t: "Con quién los compartimos", c: <>
+          <p>Para prestar el servicio, algunos proveedores tratan datos por cuenta nuestra (encargados), solo para la finalidad indicada:</p>
+          <ul>
+            <li><b>Wompi (Bancolombia):</b> procesamiento de los pagos.</li>
+            <li><b>Transportadoras</b> (por ejemplo Servientrega, Interrapidísimo u otras): entrega de tus pedidos.</li>
+            <li><b>Proveedores de tecnología:</b> alojamiento de la tienda y de la base de datos (Vercel y Supabase) y el asistente automático del chat (Google Gemini).</li>
+          </ul>
+          <p>Algunos de estos proveedores tienen servidores fuera de Colombia. Al aceptar esta política autorizas esa <b>transmisión internacional</b> de datos, que se hace con proveedores que ofrecen medidas de seguridad adecuadas. También entregaremos datos a autoridades cuando una ley o una orden judicial lo exija.</p>
+        </> },
+        { id: "derechos", t: "Tus derechos", c: <>
+          <p>Como titular de los datos puedes, de forma gratuita:</p>
+          <ul>
+            <li>Conocer, actualizar y rectificar tus datos (muchos los puedes cambiar tú mismo en <Link href="/cuenta#datos" className="font-bold text-doshi-700">Mi cuenta</Link>).</li>
+            <li>Pedir prueba de la autorización que nos diste.</li>
+            <li>Ser informado sobre el uso que le damos a tus datos.</li>
+            <li>Revocar la autorización o pedir que borremos tus datos, cuando no exista un deber legal o contractual de conservarlos (por ejemplo, la información de pedidos ya facturados).</li>
+            <li>Presentar quejas ante la <b>Superintendencia de Industria y Comercio (SIC)</b>, después de haber hecho tu consulta o reclamo ante nosotros.</li>
+          </ul>
+        </> },
+        { id: "procedimiento", t: "Cómo hacer consultas y reclamos", c: <>
+          <p>Escribe a {mail} desde el correo de tu cuenta, con tu nombre, tu documento, lo que solicitas y, si aplica, los documentos que lo soporten.</p>
+          <ul>
+            <li><b>Consultas:</b> respondemos en máximo <b>10 días hábiles</b> (si no es posible, te avisamos y respondemos en máximo 5 días hábiles más).</li>
+            <li><b>Reclamos</b> (corregir, actualizar, suprimir o revocar): respondemos en máximo <b>15 días hábiles</b> (prorrogables hasta 8 días hábiles más, avisándote el motivo). Si el reclamo está incompleto te pediremos completarlo dentro de los 5 días siguientes.</li>
+          </ul>
+        </> },
+        { id: "conservacion", t: "Seguridad y tiempo de conservación", c: <>
+          <p>Protegemos la información con conexión cifrada (HTTPS), contraseñas cifradas, acceso restringido al personal autorizado y reglas de seguridad en la base de datos.</p>
+          <p>Conservamos tus datos mientras tengas cuenta con nosotros y, después, solo el tiempo que exijan las normas contables, tributarias o de protección al consumidor.</p>
+        </> },
+        { id: "menores", t: "Menores de edad", c: <p>La tienda está dirigida a mayores de 18 años. Si eres menor de edad, tu padre, madre o representante legal debe crear la cuenta y hacer las compras por ti.</p> },
+        { id: "cambios", t: "Cambios a esta política", c: <p>Si cambiamos esta política te lo informaremos en la tienda y, cuando el cambio afecte el uso de tus datos, te pediremos aceptarla de nuevo. Esta política rige desde la fecha de última actualización indicada arriba.</p> },
+      ]}
+    />
+  );
+}

@@ -1,4 +1,5 @@
 "use client";
+import { ConsentFields } from "@/components/forms/consent-fields";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { formatCOP } from "@/lib/utils";
 
 type U = { name: string; email: string; phone: string | null; documentType: string | null; documentNumber: string | null; address: string | null; city: string | null; department: string | null; country: string | null; postalCode: string | null };
 
-export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, demo }: { user: U; shippingCost: number; freeFrom: number; wompiConfigured: boolean; demo: boolean }) {
+export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, demo, needsConsent = false }: { user: U; shippingCost: number; freeFrom: number; wompiConfigured: boolean; demo: boolean; needsConsent?: boolean }) {
   const { items, subtotal, ready } = useCart();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -62,6 +63,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
           notes: get("notes"),
           saveProfile: fd.get("saveProfile") === "on",
           coupon: coupon?.code,
+          acceptLegal: fd.get("acceptTerms") === "on" && fd.get("acceptPrivacy") === "on",
         }),
       });
       const data = await res.json();
@@ -85,6 +87,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         <ProfileFields u={user} />
         <div><label className="label">Notas para el pedido (opcional)</label><textarea name="notes" rows={2} className="input" placeholder="Ej: dejar en portería" /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="saveProfile" defaultChecked className="h-4 w-4 accent-doshi-600" /> Guardar estos datos en mi cuenta</label>
+        {needsConsent && <ConsentFields marketing={false} context="hacer tu compra" />}
       </section>
 
       <aside className="card h-fit space-y-3 p-6 lg:sticky lg:top-24">

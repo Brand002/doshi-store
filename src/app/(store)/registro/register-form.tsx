@@ -5,6 +5,7 @@ import { useFormState } from "react-dom";
 import { registerAction } from "@/app/actions/auth";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { ProfileFields } from "@/components/forms/profile-fields";
+import { ConsentFields } from "@/components/forms/consent-fields";
 
 export function RegisterForm({ next }: { next: string }) {
   const [state, action] = useFormState(registerAction, undefined);
@@ -23,6 +24,7 @@ export function RegisterForm({ next }: { next: string }) {
         </fieldset>
         <hr className="border-doshi-100" />
         <ProfileFields />
+        <ConsentFields />
         <FormMessage state={state} />
         <SubmitButton>Crear cuenta</SubmitButton>
         <p className="text-center text-sm text-gray-500">¿Ya tienes cuenta? <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-bold text-doshi-700">Ingresa</Link></p>

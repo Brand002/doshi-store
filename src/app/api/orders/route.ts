@@ -8,6 +8,7 @@ import { evaluateCoupon } from "@/lib/coupons";
 import { buildCheckoutUrl } from "@/lib/wompi";
 import { newReference } from "@/lib/orders";
 import { sizesOf } from "@/lib/sizes";
+import { LEGAL_VERSION } from "@/lib/site";
 
 const schema = z.object({
   items: z.array(z.object({ productId: z.string(), quantity: z.number().int().min(1).max(99), size: z.string().trim().max(10).optional() })).min(1, "El carrito está vacío"),
@@ -25,6 +26,7 @@ const schema = z.object({
   notes: z.string().max(500).optional(),
   coupon: z.string().max(30).optional(),
   saveProfile: z.boolean().optional(),
+  acceptLegal: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
@@ -33,7 +35,10 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
-  const { items, shipping, notes, saveProfile, coupon } = parsed.data;
+  const { items, shipping, notes, saveProfile, coupon, acceptLegal } = parsed.data;
+  // Quien aún no aceptó la versión vigente de los Términos y la Política de datos debe hacerlo para comprar
+  const needsConsent = !user.privacyAcceptedAt || !user.termsAcceptedAt || user.legalVersion !== LEGAL_VERSION;
+  if (needsConsent && !acceptLegal) return NextResponse.json({ error: "Debes aceptar los Términos y condiciones y autorizar el tratamiento de tus datos para hacer tu compra." }, { status: 400 });
 
   // Precios y stock SIEMPRE desde la base de datos (nunca confiar en el navegador)
   const ids = Array.from(new Set(items.map((i) => i.productId)));
@@ -88,6 +93,7 @@ export async function POST(req: Request) {
     }).returning();
     await trx.insert(orderItems).values(lines.map((l) => ({ ...l, orderId: o.id })));
     if (saveProfile) await trx.update(users).set(shipping).where(eq(users.id, user.id));
+    if (needsConsent) { const now = new Date(); await trx.update(users).set({ termsAcceptedAt: now, privacyAcceptedAt: now, legalVersion: LEGAL_VERSION }).where(eq(users.id, user.id)); }
     return o;
   });
 

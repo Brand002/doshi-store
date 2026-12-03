@@ -41,6 +41,11 @@ export const users = pgTable("users", {
   department: text("department"),
   country: text("country").default("Colombia"),
   postalCode: text("postal_code"),
+  // Consentimiento (Ley 1581 de 2012): cuándo aceptó, qué versión y si quiere promociones
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+  privacyAcceptedAt: timestamp("privacy_accepted_at", { withTimezone: true }),
+  legalVersion: text("legal_version"),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
