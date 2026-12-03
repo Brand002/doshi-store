@@ -8,7 +8,7 @@ export type CardProduct = { id: string; slug: string; name: string; price: numbe
 export function ProductCard({ p, slideMs = 2000 }: { p: CardProduct; slideMs?: number }) {
   return (
     <div className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={`/producto/${p.slug}`} className="aspect-square overflow-hidden">
+      <Link href={`/producto/${p.slug}`} className="block">
         <CardImages images={p.images ?? (p.image ? [{ src: p.image }] : [])} alt={p.name} category={p.category} soldOut={p.stock <= 0} intervalMs={slideMs} className="transition duration-300 group-hover:scale-105" />
       </Link>
       <div className="flex flex-1 flex-col gap-1 p-4">

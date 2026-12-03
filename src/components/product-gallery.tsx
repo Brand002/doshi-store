@@ -107,13 +107,16 @@ export function ProductGallery({ images, alt, category, soldOut }: { images: Img
               <>
                 <button type="button" onClick={() => goTo(i - 1)} aria-label="Foto anterior" className="absolute left-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-lg font-black text-doshi-800 shadow md:hidden">‹</button>
                 <button type="button" onClick={() => goTo(i + 1)} aria-label="Foto siguiente" className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-lg font-black text-doshi-800 shadow md:hidden">›</button>
-                <div className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1 md:hidden">
-                  {images.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? "w-4 bg-doshi-600" : "w-1.5 bg-black/25"}`} />)}
-                </div>
                 <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-bold text-white">{i + 1}/{n}</span>
               </>
             )}
           </div>
+
+          {n > 1 && (
+            <div aria-hidden className="mt-2 flex justify-center gap-1 md:hidden">
+              {images.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? "w-4 bg-doshi-600" : "w-1.5 bg-gray-300"}`} />)}
+            </div>
+          )}
 
           {lens && (
             <div aria-hidden className="pointer-events-none absolute left-[calc(100%+1.5rem)] top-0 z-30 hidden aspect-square w-full overflow-hidden rounded-2xl border border-doshi-100 bg-white shadow-2xl lg:block"
