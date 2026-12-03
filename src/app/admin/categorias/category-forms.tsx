@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { CategoryIcon, TagIcon } from "@/components/icons";
+import { useEffect, useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { saveCategoryAction, deleteCategoryAction } from "@/app/actions/admin";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
@@ -8,13 +9,14 @@ import { ConfirmButton } from "../confirm-button";
 export function NewCategoryForm({ nextPosition }: { nextPosition: number }) {
   const [state, action] = useFormState(saveCategoryAction, undefined);
   const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (state?.ok) ref.current?.reset(); }, [state]);
+  const [newName, setNewName] = useState("");
+  useEffect(() => { if (state?.ok) { ref.current?.reset(); setNewName(""); } }, [state]);
   return (
     <form ref={ref} action={action} className="card space-y-3 p-5">
       <h2 className="font-black">Nueva categoría</h2>
       <div className="grid grid-cols-[60px_1fr_72px] items-end gap-2 sm:grid-cols-[72px_1fr_96px_auto] sm:gap-3">
-        <div><label className="label">Emoji</label><input name="emoji" defaultValue="✨" className="input text-center" maxLength={4} /></div>
-        <div><label className="label">Nombre</label><input name="name" required className="input" placeholder="Ej: Peluches" /></div>
+        <div><span className="label">Ícono</span><span className={`grid h-[42px] place-items-center rounded-xl transition ${newName.trim() ? "bg-doshi-50 text-doshi-600" : "border border-dashed border-doshi-200 text-doshi-400"}`} title="Se elige solo según el nombre">{newName.trim() ? <CategoryIcon name={newName} className="h-5 w-5" /> : <TagIcon className="h-5 w-5" />}</span></div>
+        <div><label className="label">Nombre</label><input name="name" required className="input" placeholder="Ej: Peluches" value={newName} onChange={(e) => setNewName(e.target.value)} /></div>
         <div><label className="label">Posición</label><input name="position" type="number" defaultValue={nextPosition} className="input" /></div>
         <SubmitButton className="btn-primary col-span-3 sm:col-span-1" pendingText="…">Crear</SubmitButton>
       </div>
@@ -32,7 +34,7 @@ export function CategoryRow({ c }: { c: C }) {
       <div className="grid grid-cols-[52px_1fr_64px] items-center gap-2 sm:grid-cols-[64px_1fr_80px_auto] sm:gap-3">
         <form id={`cat-${c.id}`} action={action} className="contents">
           <input type="hidden" name="id" value={c.id} />
-          <input name="emoji" defaultValue={c.emoji ?? ""} className="input text-center" maxLength={4} />
+          <span className="grid h-[42px] place-items-center rounded-xl bg-doshi-50 text-doshi-600" title="El ícono se elige solo según el nombre"><CategoryIcon name={c.name} className="h-5 w-5" /></span>
           <input name="name" defaultValue={c.name} required className="input" />
           <input name="position" type="number" defaultValue={c.position} className="input" />
         </form>

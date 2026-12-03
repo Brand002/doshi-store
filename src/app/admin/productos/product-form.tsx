@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormState } from "react-dom";
 import { saveProductAction } from "@/app/actions/admin";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
+import { CategorySelect } from "@/components/forms/category-select";
 import { GalleryManager, type GalleryItem } from "./gallery-manager";
 import type { Category } from "@/db";
 
@@ -45,10 +46,8 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
           <div><label className="label">Precio (COP)</label><input name="price" type="number" min={0} step={1} required defaultValue={product?.price} className="input" placeholder="35000" /></div>
           <div><label className="label">Stock</label><input name="stock" type="number" min={0} step={1} required defaultValue={product?.stock ?? 0} className="input" /></div>
           <div><label className="label">Categoría</label>
-            <select name="categoryId" defaultValue={product?.categoryId ?? ""} className="input">
-              <option value="">Sin categoría</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
-            </select>
+            <CategorySelect name="categoryId" label="Categoría" defaultValue={product?.categoryId ?? ""}
+              options={[{ value: "", label: "Sin categoría", kind: "none" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
           </div>
         </div>
         <div>

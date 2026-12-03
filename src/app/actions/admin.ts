@@ -141,7 +141,8 @@ export async function saveCategoryAction(_: FormState, fd: FormData): Promise<Fo
   if (dup) return { error: "Ya existe una categoría con ese nombre" };
 
   const slug = await uniqueSlug(categories, slugify(name), id);
-  if (id) await db.update(categories).set({ name, emoji, position, slug }).where(eq(categories.id, id));
+  // El emoji ya no se edita (la tienda usa íconos según el nombre): al editar no se toca
+  if (id) await db.update(categories).set({ name, position, slug, ...(fd.get("emoji") ? { emoji } : {}) }).where(eq(categories.id, id));
   else await db.insert(categories).values({ name, emoji, position, slug });
   refresh();
   return { ok: id ? "Categoría actualizada ✔" : "Categoría creada ✔" };

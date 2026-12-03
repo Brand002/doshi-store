@@ -3,7 +3,8 @@ import { and, asc, desc, eq, ilike, isNull, lte, or, type SQL } from "drizzle-or
 import { db, categories, products } from "@/db";
 import { formatCOP, productImage } from "@/lib/utils";
 import { ProductImage } from "@/components/product-image";
-import { PlusIcon, SearchIcon } from "@/components/icons";
+import { CategoryIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { CategorySelect } from "@/components/forms/category-select";
 import { deleteProductAction, toggleProductAction } from "@/app/actions/admin";
 import { ConfirmButton } from "../confirm-button";
 import { SlideSpeed } from "./slide-speed";
@@ -32,7 +33,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black text-doshi-950">Productos {currentCat && <span className="text-doshi-500">· {currentCat.emoji} {currentCat.name}</span>}</h1>
+          <h1 className="text-3xl font-black text-doshi-950">Productos {currentCat && <span className="inline-flex items-center gap-2 text-doshi-500">· <CategoryIcon name={currentCat.name} className="h-7 w-7" />{currentCat.name}</span>}</h1>
           <p className="text-sm text-gray-500">{rows.length} resultado(s)</p>
         </div>
         <Link href="/admin/productos/nuevo" className="btn-primary"><PlusIcon className="h-4 w-4" /> Nuevo producto</Link>
@@ -46,11 +47,8 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input name="q" defaultValue={searchParams.q} placeholder="Buscar producto…" className="input pl-9" />
         </div>
-        <select name="categoria" defaultValue={searchParams.categoria ?? ""} className="input w-auto">
-          <option value="">Todas las categorías</option>
-          {cats.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
-          <option value="sin">Sin categoría</option>
-        </select>
+        <CategorySelect name="categoria" label="Categoría" defaultValue={searchParams.categoria ?? ""} className="w-full sm:w-56"
+          options={[{ value: "", label: "Todas las categorías", kind: "all" }, ...cats.map((c) => ({ value: c.id, label: c.name })), { value: "sin", label: "Sin categoría", kind: "none" }]} />
         <select name="stock" defaultValue={searchParams.stock ?? ""} className="input w-auto">
           <option value="">Todo el stock</option><option value="bajo">Stock bajo (≤5)</option>
         </select>
@@ -69,7 +67,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
                     <Link href={`/admin/productos/${p.id}`} className="font-bold hover:text-doshi-700">{p.name}</Link>
                   </div>
                 </td>
-                <td className="td text-gray-600">{p.category ? `${p.emoji} ${p.category}` : <span className="text-gray-400">Sin categoría</span>}</td>
+                <td className="td text-gray-600">{p.category ? <span className="inline-flex items-center gap-1.5"><CategoryIcon name={p.category} className="h-4 w-4 text-doshi-600" />{p.category}</span> : <span className="text-gray-400">Sin categoría</span>}</td>
                 <td className="td text-right font-bold">{formatCOP(p.price)}</td>
                 <td className={`td text-right font-bold ${p.stock <= 5 ? "text-amber-600" : ""}`}>{p.stock}</td>
                 <td className="td">
