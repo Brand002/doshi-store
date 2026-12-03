@@ -95,7 +95,7 @@ export function NavProgress() {
       </div>
 
       <div role="status" aria-live="polite"
-        className={`fixed bottom-24 left-1/2 z-[85] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-2xl border border-doshi-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-doshi-900 shadow-lg transition-all duration-300 dark:bg-[#18122a] dark:text-doshi-100 sm:bottom-6 ${slow && online ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
+        className={`fixed bottom-24 left-1/2 z-[85] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-2xl border border-doshi-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-doshi-900 shadow-lg transition-all duration-300 dark:bg-[#18122a] dark:text-doshi-100 sm:bottom-6 ${slow && online ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
         <span className="h-4 w-4 animate-spin rounded-full border-[2.5px] border-doshi-200 border-t-doshi-600" />
         Tu internet está lento, seguimos cargando…
       </div>

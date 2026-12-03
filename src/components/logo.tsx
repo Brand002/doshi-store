@@ -15,11 +15,11 @@ export function DoshiMark({ className = "h-9 w-9" }: { className?: string }) {
   );
 }
 
-export function Logo() {
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2">
-      <DoshiMark />
-      <span className="text-xl font-black tracking-tight text-doshi-900">Doshi<span className="text-doshi-500">Store</span></span>
+      <DoshiMark className={compact ? "h-8 w-8 shrink-0 min-[380px]:h-9 min-[380px]:w-9" : "h-9 w-9"} />
+      <span className={`font-black tracking-tight text-doshi-900 ${compact ? "text-lg min-[380px]:text-xl" : "text-xl"}`}>Doshi<span className="text-doshi-500">Store</span></span>
     </span>
   );
 }

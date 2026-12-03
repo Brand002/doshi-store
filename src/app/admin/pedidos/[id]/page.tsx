@@ -33,18 +33,20 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
         <div className="space-y-6">
           <section className="card overflow-hidden">
             <h2 className="p-5 pb-2 text-lg font-black">Lista de alistamiento · {units} unidades</h2>
-            <table className="w-full">
-              <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th text-right">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
+            <div className="overflow-x-auto">
+            <table className="w-full [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
+              <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th hidden text-right sm:table-cell">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
               <tbody className="divide-y divide-gray-100">
                 {o.items.map((i) => (
-                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name}{i.size && <span className="ml-2 inline-block rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td text-right">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
+                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name}{i.size && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td hidden text-right sm:table-cell">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
                 ))}
-                <tr><td colSpan={4} className="td text-right">Subtotal</td><td className="td text-right">{formatCOP(o.subtotal)}</td></tr>
-                <tr><td colSpan={4} className="td text-right">Envío</td><td className="td text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>
-                {o.discount > 0 && <tr><td colSpan={4} className="td text-right text-emerald-700">Descuento{o.couponCode ? ` (cupón ${o.couponCode})` : ""}</td><td className="td text-right text-emerald-700">−{formatCOP(o.discount)}</td></tr>}
-                <tr><td colSpan={4} className="td text-right text-lg font-bold">Total</td><td className="td text-right text-lg font-black">{formatCOP(o.total)}</td></tr>
+                <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right">Subtotal</td><td className="td text-right">{formatCOP(o.subtotal)}</td></tr>
+                <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right">Envío</td><td className="td text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>
+                {o.discount > 0 && <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right text-emerald-700">Descuento{o.couponCode ? ` (cupón ${o.couponCode})` : ""}</td><td className="td text-right text-emerald-700">−{formatCOP(o.discount)}</td></tr>}
+                <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right text-lg font-bold">Total</td><td className="td text-right text-lg font-black">{formatCOP(o.total)}</td></tr>
               </tbody>
             </table>
+            </div>
           </section>
 
           <section className="card grid gap-6 p-5 sm:grid-cols-2">

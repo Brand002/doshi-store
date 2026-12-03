@@ -350,3 +350,14 @@ html.dark { color-scheme: dark; }
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .doshi-bounce, .doshi-shadow, .doshi-blink, .loading-dots span, .fade-up, .pulse-ring, .step-active { animation: none !important; }
 }
+
+/* ───────── Celulares: que nada se salga por la derecha ─────────
+   Si algo es más ancho que la pantalla, Android/iOS alejan la página y se ve recortada (incluido el menú de arriba). */
+/* "hidden" solo en <html> (pasa a la ventana y no daña el menú fijo de arriba); "clip" en navegadores que lo soportan */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+body { overflow-wrap: break-word; }
+/* Las cajas de grilla y los fieldset no deben estirarse por su contenido más ancho (tablas, textos largos) */
+.grid > * { min-width: 0; }
+fieldset { min-width: 0; }
+img, video, svg, canvas { max-width: 100%; }

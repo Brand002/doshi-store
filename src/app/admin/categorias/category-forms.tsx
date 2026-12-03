@@ -12,11 +12,11 @@ export function NewCategoryForm({ nextPosition }: { nextPosition: number }) {
   return (
     <form ref={ref} action={action} className="card space-y-3 p-5">
       <h2 className="font-black">Nueva categoría</h2>
-      <div className="grid grid-cols-[72px_1fr_96px_auto] items-end gap-3">
+      <div className="grid grid-cols-[60px_1fr_72px] items-end gap-2 sm:grid-cols-[72px_1fr_96px_auto] sm:gap-3">
         <div><label className="label">Emoji</label><input name="emoji" defaultValue="✨" className="input text-center" maxLength={4} /></div>
         <div><label className="label">Nombre</label><input name="name" required className="input" placeholder="Ej: Peluches" /></div>
         <div><label className="label">Posición</label><input name="position" type="number" defaultValue={nextPosition} className="input" /></div>
-        <SubmitButton className="btn-primary" pendingText="…">Crear</SubmitButton>
+        <SubmitButton className="btn-primary col-span-3 sm:col-span-1" pendingText="…">Crear</SubmitButton>
       </div>
       <FormMessage state={state} />
     </form>
@@ -29,14 +29,14 @@ export function CategoryRow({ c }: { c: C }) {
   const [state, action] = useFormState(saveCategoryAction, undefined);
   return (
     <div className="px-4 pt-3">
-      <div className="grid grid-cols-[64px_1fr_80px_auto] items-center gap-3">
+      <div className="grid grid-cols-[52px_1fr_64px] items-center gap-2 sm:grid-cols-[64px_1fr_80px_auto] sm:gap-3">
         <form id={`cat-${c.id}`} action={action} className="contents">
           <input type="hidden" name="id" value={c.id} />
           <input name="emoji" defaultValue={c.emoji ?? ""} className="input text-center" maxLength={4} />
           <input name="name" defaultValue={c.name} required className="input" />
           <input name="position" type="number" defaultValue={c.position} className="input" />
         </form>
-        <div className="flex w-40 justify-end gap-2">
+        <div className="col-span-3 flex justify-end gap-2 sm:col-span-1 sm:w-40">
           <SubmitInForm formId={`cat-${c.id}`} />
           <form action={deleteCategoryAction}>
             <input type="hidden" name="id" value={c.id} />

@@ -30,7 +30,7 @@ export default async function AccountPage() {
                   <Link href={`/cuenta/pedidos/${o.id}`} className="font-bold hover:text-doshi-700">{o.reference}</Link>
                   <p className="text-xs text-gray-500">{formatDate(o.createdAt)} · {o.items.reduce((a, i) => a + i.quantity, 0)} artículos</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <StatusBadge status={o.status} />
                   <span className="font-black">{formatCOP(o.total)}</span>
                   {(o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") && <PayAgainButton orderId={o.id} />}

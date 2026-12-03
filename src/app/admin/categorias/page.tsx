@@ -12,7 +12,7 @@ export default async function AdminCategories() {
       </div>
       <NewCategoryForm nextPosition={cats.length} />
       <div className="card divide-y divide-gray-100">
-        <div className="grid grid-cols-[64px_1fr_80px_auto] gap-3 px-4 py-3 text-xs font-bold uppercase text-gray-500"><span>Emoji</span><span>Nombre</span><span>Posición</span><span className="w-40 text-right">Acciones</span></div>
+        <div className="hidden grid-cols-[64px_1fr_80px_auto] gap-3 px-4 py-3 text-xs font-bold uppercase text-gray-500 sm:grid"><span>Emoji</span><span>Nombre</span><span>Posición</span><span className="w-40 text-right">Acciones</span></div>
         {cats.map((c) => (
           <div key={c.id}>
             <CategoryRow c={c} />

@@ -265,7 +265,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
           </div>
           <label className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
             <span className="font-semibold">Papel de impresión:</span>
-            <select className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" value={paper}
+            <select className="min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" value={paper}
               onChange={(e) => { const v = e.target.value as PaperSize; setPaper(v); savePaper(v); }}>
               {(Object.keys(PAPER_SIZES) as PaperSize[]).map((k) => <option key={k} value={k}>{PAPER_SIZES[k].label}</option>)}
             </select>
@@ -286,7 +286,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-black">Historial de guías</h2>
           <div className="flex flex-wrap gap-2">
-            <input className="input w-60 py-1.5" type="search" placeholder="Buscar por guía, pedido, nombre o ciudad" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar guías" />
+            <input className="input w-full py-1.5 sm:w-60" type="search" placeholder="Buscar por guía, pedido, nombre o ciudad" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar guías" />
             <button type="button" className="btn-secondary px-3 py-1.5 text-xs" onClick={exportCsv}>Exportar CSV</button>
           </div>
         </div>
