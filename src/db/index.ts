@@ -12,8 +12,8 @@ const url = process.env.DATABASE_URL || "pglite:./.data";
 const g = globalThis as unknown as { __db?: DB };
 
 function create(): DB {
-  if (url.startsWith("pglite:") && process.env.VERCEL) {
-    throw new Error("Falta DATABASE_URL en Vercel: pega la cadena de conexión de Supabase en Settings → Environment Variables.");
+  if (url.startsWith("pglite:") && (process.env.VERCEL || process.env.RENDER)) {
+    throw new Error("Falta DATABASE_URL: configura la base de datos en el panel del hosting (Render: se conecta sola con render.yaml).");
   }
   if (url.startsWith("pglite:")) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

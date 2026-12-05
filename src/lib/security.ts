@@ -3,10 +3,16 @@ import { sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 
-/** IP del visitante (Vercel la pone en x-forwarded-for / x-real-ip) */
+/**
+ * IP real del visitante. Cada plataforma la entrega en una cabecera que el visitante no puede falsificar:
+ * Render → true-client-ip · Cloudflare → cf-connecting-ip · Vercel → x-real-ip.
+ * Se configura con TRUSTED_IP_HEADER (por defecto x-real-ip, como en Vercel).
+ */
 export function clientIp(req?: Request): string {
   const h = req ? req.headers : headers();
-  return (h.get("x-real-ip") || (h.get("x-forwarded-for") ?? "").split(",")[0] || "local").trim().slice(0, 64);
+  const trusted = (process.env.TRUSTED_IP_HEADER || "x-real-ip").toLowerCase();
+  const ip = h.get(trusted) || h.get("cf-connecting-ip") || (h.get("x-forwarded-for") ?? "").split(",")[0] || "local";
+  return ip.trim().slice(0, 64);
 }
 
 /**
