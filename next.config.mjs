@@ -43,6 +43,12 @@ const nextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
     serverComponentsExternalPackages: ["@electric-sql/pglite", "pg"],
   },
+  // La tienda se mudó a Render: la copia vieja de Vercel manda todo (páginas, app de escritorio, API) a la nueva dirección
+  async redirects() {
+    if (!process.env.VERCEL) return [];
+    const to = process.env.MOVED_TO || "https://doshi-store.onrender.com";
+    return [{ source: "/:path*", destination: `${to}/:path*`, permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

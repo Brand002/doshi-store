@@ -57,7 +57,7 @@ export default async function PagosPage() {
           <Row ok={!s.demoForced} warn label="Modo demo forzado (DEMO_PAYMENTS)"
             detail={s.demoForced ? <>Está en <code>true</code>. Con llaves reales se ignora, pero bórrala de Vercel cuando termines las pruebas.</> : "Desactivado ✓"} />
           <Row ok={site.startsWith("https://")} label="Dirección de la tienda (NEXT_PUBLIC_SITE_URL)"
-            detail={site ? <>Wompi devolverá al cliente a <code>{site}/pedido/resultado</code></> : "Falta: pon la dirección de la tienda, por ejemplo https://doshi-store.vercel.app"} />
+            detail={site ? <>Wompi devolverá al cliente a <code>{site}/pedido/resultado</code></> : "Falta: pon la dirección de la tienda, por ejemplo https://doshi-store.onrender.com"} />
         </ul>
         <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-bold ${ready ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
           {ready ? "✓ Todo listo: los clientes ya pueden pagar con Wompi." : "Completa lo que está en rojo y vuelve a cargar esta página (después de cada cambio en Vercel hay que hacer Redeploy)."}

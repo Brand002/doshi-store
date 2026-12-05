@@ -1,6 +1,6 @@
 /* Service worker de Doshi Admin: notificaciones push y página sin conexión. No guarda datos de la tienda en caché. */
 const OFFLINE = "/offline.html";
-const CACHE = "doshi-admin-v6";
+const CACHE = "doshi-admin-v7";
 
 // Se guardan uno por uno y sin fallar: si se instala sin internet no salen errores en la consola
 self.addEventListener("install", (e) => {
