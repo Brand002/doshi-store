@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BoxIcon, CardIcon, CategoryIcon, MegaphoneIcon, ChatIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
+import { BoxIcon, CardIcon, ChartIcon, CategoryIcon, MegaphoneIcon, ChatIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
 
 type Cat = { id: string; name: string; emoji: string | null; count: number };
 
@@ -49,6 +49,7 @@ export function AdminNav({ toPrepare, categories, waitingChats = 0 }: { toPrepar
       </Link>
       <Link href="/admin/guias" className={link("/admin/guias")}><TruckIcon /> Guías de envío</Link>
       <Link href="/admin/agente" className={link("/admin/agente")}><MegaphoneIcon /> Agente publicitario</Link>
+      <Link href="/admin/finanzas" className={link("/admin/finanzas")}><ChartIcon /> Finanzas</Link>
       <Link href="/admin/pagos" className={link("/admin/pagos")}><CardIcon /> Pagos (Wompi)</Link>
       <Link href="/admin/productos" className={link("/admin/productos")}><BoxIcon /> Productos</Link>
 

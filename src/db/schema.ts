@@ -69,6 +69,7 @@ export const products = pgTable(
     slug: text("slug").notNull().unique(),
     description: text("description").notNull().default(""),
     price: integer("price").notNull(), // COP sin decimales
+    cost: integer("cost"), // costo de compra por unidad (solo lo ve el admin; vacío = sin registrar)
     stock: integer("stock").notNull().default(0),
     active: boolean("active").notNull().default(true),
     imageUrl: text("image_url"),
@@ -146,6 +147,7 @@ export const orderItems = pgTable("order_items", {
   price: integer("price").notNull(),
   quantity: integer("quantity").notNull(),
   size: text("size"),
+  unitCost: integer("unit_cost"), // costo de compra por unidad al momento de la venta (para la ganancia)
 });
 
 /* ───────── Guías de envío ───────── */
@@ -236,6 +238,21 @@ export const passwordResets = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("password_resets_user_idx").on(t.userId)],
+);
+
+/* ───────── Finanzas: gastos de la tienda ───────── */
+
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: id(),
+    date: timestamp("date", { withTimezone: true }).notNull(),
+    category: text("category").notNull(),
+    description: text("description").notNull().default(""),
+    amount: integer("amount").notNull(), // COP
+    createdAt: createdAt(),
+  },
+  (t) => [index("expenses_date_idx").on(t.date)],
 );
 
 /* ───────── Comprobantes de compra (uno por pedido pagado) ───────── */

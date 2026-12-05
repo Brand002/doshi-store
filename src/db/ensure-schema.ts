@@ -231,6 +231,19 @@ const STATEMENTS = [
 )`,
   `CREATE INDEX IF NOT EXISTS "password_resets_user_idx" ON "password_resets" ("user_id")`,
   `ALTER TABLE "password_resets" ENABLE ROW LEVEL SECURITY`,
+  // Finanzas: costo de compra de los productos y gastos de la tienda
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "cost" integer`,
+  `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "unit_cost" integer`,
+  `CREATE TABLE IF NOT EXISTS "expenses" (
+  "id" text PRIMARY KEY NOT NULL,
+  "date" timestamp with time zone NOT NULL,
+  "category" text NOT NULL,
+  "description" text DEFAULT '' NOT NULL,
+  "amount" integer NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+)`,
+  `CREATE INDEX IF NOT EXISTS "expenses_date_idx" ON "expenses" ("date")`,
+  `ALTER TABLE "expenses" ENABLE ROW LEVEL SECURITY`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

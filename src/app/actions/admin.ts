@@ -45,11 +45,15 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const id = (fd.get("id") as string) || undefined;
   const d = parsed.data;
+  const costRaw = String(fd.get("cost") ?? "").trim();
+  const cost = costRaw === "" ? null : Math.round(Number(costRaw));
+  if (cost !== null && (!Number.isFinite(cost) || cost < 0)) return { error: "Costo de compra inválido" };
 
   const values: Partial<typeof products.$inferInsert> = {
     name: d.name,
     description: d.description,
     price: d.price,
+    cost,
     stock: d.stock,
     active: fd.get("active") === "on",
     categoryId: d.categoryId || null,

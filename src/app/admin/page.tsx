@@ -17,7 +17,7 @@ export default async function AdminHome() {
   ]);
 
   const cards = [
-    { label: "Ventas pagadas", value: formatCOP(Number(sales.total ?? 0)), sub: `${sales.n} pedidos` },
+    { label: "Ventas pagadas", value: formatCOP(Number(sales.total ?? 0)), sub: `${sales.n} pedidos · ver finanzas`, href: "/admin/finanzas" },
     { label: "Por alistar", value: toPrepare.n, sub: "Pagados o alistando", href: "/admin/pedidos?estado=PAID" },
     { label: "En camino", value: shipped.n, sub: "Enviados", href: "/admin/pedidos?estado=SHIPPED" },
     { label: "Stock bajo", value: lowStock.n, sub: "≤ 5 unidades", href: "/admin/productos?stock=bajo" },

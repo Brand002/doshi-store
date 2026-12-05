@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   const ids = Array.from(new Set(items.map((i) => i.productId)));
   const dbProducts = await db.select({ p: products, catName: categories.name, catSlug: categories.slug }).from(products)
     .leftJoin(categories, eq(categories.id, products.categoryId)).where(inArray(products.id, ids));
-  const lines: { productId: string; name: string; price: number; quantity: number; size: string | null }[] = [];
+  const lines: { productId: string; name: string; price: number; quantity: number; size: string | null; unitCost: number | null }[] = [];
   const units = new Map<string, number>();
   for (const it of items) {
     const row = dbProducts.find((x) => x.p.id === it.productId);
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     const total = (units.get(p.id) ?? 0) + it.quantity;
     units.set(p.id, total);
     if (p.stock < total) return NextResponse.json({ error: p.stock <= 0 ? `“${p.name}” se agotó. Quítalo del carrito para continuar.` : `No hay suficientes unidades de “${p.name}”. Reduce la cantidad e intenta de nuevo.` }, { status: 409 });
-    lines.push({ productId: p.id, name: size ? `${p.name} · Talla ${size}` : p.name, price: p.price, quantity: it.quantity, size });
+    lines.push({ productId: p.id, name: size ? `${p.name} · Talla ${size}` : p.name, price: p.price, quantity: it.quantity, size, unitCost: p.cost ?? null });
   }
 
   const subtotal = lines.reduce((a, l) => a + l.price * l.quantity, 0);
