@@ -1,29 +1,30 @@
-# Configuración de Render (Blueprint): crea la tienda y la base de datos en Virginia (EE. UU.), lo más cerca de Colombia.
-# En Render: New → Blueprint → elige este repositorio. Las variables marcadas "sync: false" te las pide Render al crear.
+# Configuración de Render (Blueprint) — MODO PRUEBAS GRATIS
+# Tienda en el plan gratis de Render, conectada a la base de datos actual de Supabase.
+# El día del lanzamiento: cambiar "plan: free" por "plan: starter" y activar la base de Render (ver abajo).
+# En Render: New → Blueprint → elige este repositorio. Las variables "sync: false" te las pide Render al crear.
 services:
   - type: web
     name: doshi-store
     runtime: node
-    region: virginia
-    plan: starter            # US$7/mes, siempre encendida
+    region: virginia            # lo más cerca de Colombia
+    plan: free                  # gratis: se duerme tras 15 min sin visitas (tarda ~1 min en despertar)
     buildCommand: npm ci && npm run build
-    preDeployCommand: node scripts/init-db.mjs   # crea las tablas la primera vez (si ya existen no hace nada)
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true         # cada vez que se sube un cambio a GitHub se publica solo
+    autoDeploy: true            # cada cambio subido a GitHub se publica solo
     envVars:
       - key: NODE_VERSION
         value: "20"
       - key: DATABASE_URL
-        fromDatabase:
-          name: doshi-db
-          property: connectionString   # conexión interna (rápida y privada, sin salir de Render)
+        sync: false             # cadena "Session pooler" de Supabase (Connect → Session pooler)
+      - key: DATABASE_SSL
+        value: "true"           # Supabase exige conexión cifrada
       - key: JWT_SECRET
-        generateValue: true             # Render crea una clave segura y nadie la ve
+        generateValue: true     # Render crea una clave segura y nadie la ve
       - key: TRUSTED_IP_HEADER
-        value: true-client-ip           # Render entrega aquí la IP real del visitante (para los límites de intentos)
+        value: true-client-ip   # IP real del visitante en Render (para los límites de intentos)
       - key: WOMPI_ENV
-        sync: false                     # sandbox o production
+        value: sandbox          # pagos de prueba
       - key: WOMPI_PUBLIC_KEY
         sync: false
       - key: WOMPI_INTEGRITY_SECRET
@@ -33,16 +34,20 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
-        sync: false                     # ej: https://doshi-store.onrender.com (luego tu dominio)
+        value: https://doshi-store.onrender.com
       - key: SHIPPING_COST
         value: "12000"
       - key: FREE_SHIPPING_FROM
         value: "0"
 
-databases:
-  - name: doshi-db
-    region: virginia
-    plan: basic-256mb        # US$6/mes + almacenamiento; nunca se pausa; recuperación de los últimos 3 días
-    databaseName: doshi
-    user: doshi
-    ipAllowList: []          # sin acceso desde internet: solo la tienda (dentro de Render) puede conectarse
+# ── Para el lanzamiento (pago): descomentar esto, cambiar el plan de la tienda a "starter",
+#    agregar "preDeployCommand: node scripts/init-db.mjs", conectar DATABASE_URL con
+#    "fromDatabase: { name: doshi-db, property: connectionString }", quitar DATABASE_SSL
+#    y copiar los datos con scripts/migrate-db.mjs.
+# databases:
+#   - name: doshi-db
+#     region: virginia
+#     plan: basic-256mb         # US$6/mes + almacenamiento
+#     databaseName: doshi
+#     user: doshi
+#     ipAllowList: []           # privada: solo la tienda puede conectarse
