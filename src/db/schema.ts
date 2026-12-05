@@ -222,6 +222,22 @@ export const chatMessages = pgTable(
   (t) => [index("chat_msg_conv_idx").on(t.conversationId, t.createdAt)],
 );
 
+/* ───────── Recuperación de contraseña (código de 6 dígitos por correo) ───────── */
+
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(), // nunca se guarda el código, solo su huella (HMAC)
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("password_resets_user_idx").on(t.userId)],
+);
+
 /* ───────── Comprobantes de compra (uno por pedido pagado) ───────── */
 
 export type InvoiceData = {

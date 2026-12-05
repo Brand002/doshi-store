@@ -24,7 +24,7 @@ const THEME_LABEL = { system: "Automático", light: "Claro", dark: "Oscuro" } as
  * - Computador: menú a la izquierda y solo la opción elegida a la derecha.
  * - Celular: primero la lista de opciones; al tocar una se abre con "← Mi cuenta" para volver.
  */
-export default async function AccountPage({ searchParams }: { searchParams: { seccion?: string } }) {
+export default async function AccountPage({ searchParams }: { searchParams: { seccion?: string; clave?: string } }) {
   const user = await requireUser("/cuenta");
   const chosen = SECTIONS.includes(searchParams.seccion as Section) ? (searchParams.seccion as Section) : null;
   const active: Section = chosen ?? "pedidos";
@@ -83,6 +83,9 @@ export default async function AccountPage({ searchParams }: { searchParams: { se
           <ChevronRightIcon className="h-4 w-4 rotate-180" /> Mi cuenta
         </Link>
 
+        {searchParams.clave === "actualizada" && (
+          <p className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">✔ Listo, tu contraseña quedó cambiada. Por seguridad cerramos tu sesión en los otros dispositivos.</p>
+        )}
         {active === "pedidos" && (
           <section className="card fade-up p-6">
             <h1 className="mb-4 text-2xl font-black text-doshi-950">Mis pedidos</h1>

@@ -37,6 +37,10 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: BREVO_API_KEY
+        sync: false             # correos (recuperar contraseña): Brevo → SMTP y API → Claves API
+      - key: MAIL_FROM
+        sync: false             # correo remitente verificado en Brevo
       - key: NEXT_PUBLIC_SITE_URL
         value: https://doshi-store.onrender.com
       - key: SHIPPING_COST

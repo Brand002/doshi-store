@@ -19,7 +19,10 @@ export function LoginForm({ next, compra = false }: { next: string; compra?: boo
         {compra && <p className="rounded-xl bg-doshi-50 px-3 py-2 text-center text-sm font-semibold text-doshi-800">🛒 Para agregar productos y comprar, primero inicia sesión o crea tu cuenta.</p>}
         <input type="hidden" name="next" value={next} />
         <div><label className="label">Correo</label><input name="email" type="email" required className="input" autoComplete="email" /></div>
-        <div><label className="label">Contraseña</label><PasswordInput name="password" required className="input" autoComplete="current-password" /></div>
+        <div>
+          <div className="flex items-baseline justify-between"><label className="label">Contraseña</label><Link href="/recuperar" className="text-xs font-bold text-doshi-700 hover:underline">¿Olvidaste tu contraseña?</Link></div>
+          <PasswordInput name="password" required className="input" autoComplete="current-password" />
+        </div>
         <FormMessage state={state} />
         <SubmitButton>Ingresar</SubmitButton>
         <p className="text-center text-sm text-gray-500">¿No tienes cuenta? <Link href={`/registro?next=${encodeURIComponent(next)}`} className="font-bold text-doshi-700">Regístrate</Link></p>
