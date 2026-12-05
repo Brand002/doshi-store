@@ -1,6 +1,8 @@
 # Configuración de Render (Blueprint) — MODO PRUEBAS GRATIS
-# Tienda en el plan gratis de Render, conectada a la base de datos actual de Supabase.
-# El día del lanzamiento: cambiar "plan: free" por "plan: starter" y activar la base de Render (ver abajo).
+# Tienda + base de datos en los planes gratis de Render.
+# OJO: la base gratis de Render vence a los 30 días de creada (luego hay 14 días para pasarla a pago o se borra).
+# Al arrancar: crea las tablas (init-db) y, SOLO la primera vez (base vacía), copia los datos de Supabase (migrate-db).
+# El día del lanzamiento: tienda "plan: starter" y base "plan: basic-256mb".
 # En Render: New → Blueprint → elige este repositorio. Las variables "sync: false" te las pide Render al crear.
 services:
   - type: web
@@ -9,16 +11,18 @@ services:
     region: virginia            # lo más cerca de Colombia
     plan: free                  # gratis: se duerme tras 15 min sin visitas (tarda ~1 min en despertar)
     buildCommand: npm ci && npm run build
-    startCommand: npm start
+    startCommand: node scripts/init-db.mjs && node scripts/migrate-db.mjs --only-if-empty && npm start
     healthCheckPath: /api/health
     autoDeploy: true            # cada cambio subido a GitHub se publica solo
     envVars:
       - key: NODE_VERSION
         value: "20"
       - key: DATABASE_URL
-        sync: false             # cadena "Session pooler" de Supabase (Connect → Session pooler)
-      - key: DATABASE_SSL
-        value: "true"           # Supabase exige conexión cifrada
+        fromDatabase:           # conexión interna y privada con la base de Render
+          name: doshi-db
+          property: connectionString
+      - key: SOURCE_DATABASE_URL
+        sync: false             # cadena "Session pooler" de Supabase: solo para la copia inicial de datos
       - key: JWT_SECRET
         generateValue: true     # Render crea una clave segura y nadie la ve
       - key: TRUSTED_IP_HEADER
@@ -40,14 +44,10 @@ services:
       - key: FREE_SHIPPING_FROM
         value: "0"
 
-# ── Para el lanzamiento (pago): descomentar esto, cambiar el plan de la tienda a "starter",
-#    agregar "preDeployCommand: node scripts/init-db.mjs", conectar DATABASE_URL con
-#    "fromDatabase: { name: doshi-db, property: connectionString }", quitar DATABASE_SSL
-#    y copiar los datos con scripts/migrate-db.mjs.
-# databases:
-#   - name: doshi-db
-#     region: virginia
-#     plan: basic-256mb         # US$6/mes + almacenamiento
-#     databaseName: doshi
-#     user: doshi
-#     ipAllowList: []           # privada: solo la tienda puede conectarse
+databases:
+  - name: doshi-db
+    region: virginia            # misma región que la tienda (conexión interna)
+    plan: free                  # gratis: 1 GB, vence a los 30 días, sin copias de seguridad
+    databaseName: doshi
+    user: doshi
+    ipAllowList: []             # privada: solo la tienda puede conectarse

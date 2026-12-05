@@ -4,8 +4,12 @@
 // El destino es la DATABASE_URL del servicio. Borra lo que haya en el destino y lo reemplaza por lo del origen.
 import pg from "pg";
 
+// --only-if-empty: modo automático al arrancar en Render. Solo copia si la base destino aún no tiene usuarios
+// (la primera vez); después nunca vuelve a tocar nada. Sin SOURCE_DATABASE_URL simplemente no hace nada.
+const ONLY_IF_EMPTY = process.argv.includes("--only-if-empty");
 const SRC = process.env.SOURCE_DATABASE_URL;
 const DST = process.env.TARGET_DATABASE_URL || process.env.DATABASE_URL;
+if (ONLY_IF_EMPTY && (!SRC || !DST)) { console.log("[migrate-db] Sin SOURCE_DATABASE_URL: nada que copiar."); process.exit(0); }
 if (!SRC || !DST) {
   console.error("Falta SOURCE_DATABASE_URL (origen) o DATABASE_URL (destino).");
   process.exit(1);
@@ -24,8 +28,13 @@ const dst = new pg.Client({ connectionString: DST, ssl: ssl(DST) });
 const SKIP = new Set(["rate_limits"]); // contadores temporales: no hace falta copiarlos
 const q = (s) => `"${s.replace(/"/g, '""')}"`;
 
+if (ONLY_IF_EMPTY) {
+  await dst.connect();
+  const { rows } = await dst.query(`select to_regclass('public.users') as t`);
+  const n = rows[0].t ? (await dst.query("select count(*)::int n from users")).rows[0].n : 0;
+  if (n > 0) { console.log("[migrate-db] La base destino ya tiene datos: no se copia nada."); await dst.end(); process.exit(0); }
+} else await dst.connect();
 await src.connect();
-await dst.connect();
 console.log("Conectado al origen y al destino.");
 
 // Tablas del destino (ya creadas por la tienda al arrancar) y del origen
