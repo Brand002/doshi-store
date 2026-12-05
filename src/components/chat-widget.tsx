@@ -30,11 +30,32 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
   return out;
 }
 
+const PDF_TAG = /^\s*\[\[pdf:([^|\]]{1,80})\|(\/api\/orders\/[\w-]{1,64}\/comprobante)\]\]\s*$/;
+const hasPdf = (m: { content: string }) => m.content.includes("[[pdf:");
+
+/** Archivo PDF adjunto en un mensaje (ej.: comprobante de compra): ver o descargar. */
+function FileCard({ title, href }: { title: string; href: string }) {
+  return (
+    <div className="my-1.5 flex items-center gap-3 rounded-xl border border-doshi-200 bg-doshi-50 p-2.5">
+      <span className="grid h-10 w-9 shrink-0 place-items-center rounded-md bg-red-500 text-[10px] font-black text-white">PDF</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-bold text-gray-800">{title}</p>
+        <div className="mt-0.5 flex gap-3 text-xs font-bold">
+          <a href={href} target="_blank" rel="noopener" className="text-doshi-700 underline underline-offset-2">Ver</a>
+          <a href={`${href}?descargar=1`} className="text-doshi-700 underline underline-offset-2">Descargar</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Rich({ text }: { text: string }) {
   return (
     <>
-      {text.replace(HANDOFF_TAG, " ").trim().split("\n").map((l, i) => {
+      {text.replace(HANDOFF_TAG, " ").replace(/(\[\[pdf:[^\]]+\]\])/g, "\n$1\n").trim().split("\n").map((l, i) => {
         if (!l.trim()) return <div key={i} className="h-1.5" />;
+        const pdf = PDF_TAG.exec(l);
+        if (pdf) return <FileCard key={i} title={pdf[1]} href={pdf[2]} />;
         const bullet = /^\s*[-*•]\s+/.test(l);
         const content = inline(l.replace(/^\s*[-*•]\s+/, ""), `l${i}`);
         return bullet
@@ -48,6 +69,10 @@ function Rich({ text }: { text: string }) {
 const loadConv = (): Conv | null => {
   try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v?.id && v?.token ? v : null; } catch { return null; }
 };
+const SEEN_KEY = "doshi_chat_seen";
+const loadSeen = () => { try { return localStorage.getItem(SEEN_KEY) || ""; } catch { return ""; } };
+const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, new Date().toISOString()); } catch { /* sin almacenamiento */ } };
+
 const saveConv = (c: Conv | null) => {
   try { if (c) localStorage.setItem(KEY, JSON.stringify(c)); else localStorage.removeItem(KEY); } catch { /* sin almacenamiento */ }
 };
@@ -73,7 +98,10 @@ export function ChatWidget() {
       const seen = new Set(prev.map((m) => m.id));
       const fresh = incoming.filter((m) => !seen.has(m.id));
       if (!fresh.length) return prev;
-      if (!openRef.current) setUnread((u) => u + fresh.filter((m) => m.role === "admin").length);
+      if (!openRef.current) {
+        const seen = loadSeen();
+        setUnread((u) => u + fresh.filter((m) => (m.role === "admin" || hasPdf(m)) && m.createdAt > seen).length);
+      }
       return [...prev, ...fresh];
     });
   }, []);
@@ -94,8 +122,19 @@ export function ChatWidget() {
   // Recupera la conversación guardada en este navegador
   useEffect(() => {
     const c = loadConv();
-    if (c) { setConv(c); poll(c, null).catch(() => {}); }
-  }, [poll]);
+    (async () => {
+      // Si el cliente inició sesión se abre su último chat (ahí le llegan sus comprobantes de compra)
+      const res = await fetch("/api/chat?mine=1", { cache: "no-store" }).catch(() => null);
+      const data = res?.ok ? await res.json().catch(() => null) : null;
+      if (data?.conversation) {
+        const mine: Conv = data.conversation;
+        setConv(mine); saveConv(mine); setStatus(data.status); setAdminName(data.adminName ?? null);
+        setMsgs([]); merge(data.messages ?? []);
+        return;
+      }
+      if (c) { setConv(c); await poll(c, null); }
+    })().catch(() => {});
+  }, [poll, merge]);
 
   // Mientras hay un asesor (o se espera uno) se consultan los mensajes nuevos cada pocos segundos
   useEffect(() => {
@@ -112,6 +151,7 @@ export function ChatWidget() {
   useEffect(() => {
     if (!open) return;
     setUnread(0);
+    saveSeen();
     if (window.matchMedia("(min-width: 640px)").matches) setTimeout(() => inputRef.current?.focus(), 50);
   }, [open]);
 
@@ -190,6 +230,11 @@ export function ChatWidget() {
 
   return (
     <>
+      {!open && unread > 0 && msgs.some((m) => hasPdf(m) && m.createdAt > loadSeen()) && (
+        <button type="button" onClick={() => setOpen(true)} className="fixed bottom-[4.75rem] right-4 z-40 max-w-[260px] rounded-2xl rounded-br-sm border border-doshi-200 bg-white px-3.5 py-2 text-left text-sm font-semibold text-gray-800 shadow-lg sm:bottom-[5.5rem] sm:right-6">
+          📄 Te envié el comprobante de tu compra. <span className="text-doshi-700 underline">Ver</span>
+        </button>
+      )}
       {!open && (
         <button
           type="button"

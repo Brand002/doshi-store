@@ -222,6 +222,32 @@ export const chatMessages = pgTable(
   (t) => [index("chat_msg_conv_idx").on(t.conversationId, t.createdAt)],
 );
 
+/* ───────── Comprobantes de compra (uno por pedido pagado) ───────── */
+
+export type InvoiceData = {
+  reference: string;
+  customer: { name: string; document: string; email: string; phone: string };
+  address: { line: string; city: string; department: string; country: string; postalCode: string | null };
+  items: { name: string; size: string | null; quantity: number; price: number }[];
+  subtotal: number;
+  discount: number;
+  couponCode: string | null;
+  shipping: number;
+  total: number;
+  payment: { method: string | null; transactionId: string | null; paidAt: string | null };
+  seller: { name: string; legalId: string; city: string; taxNote: string; email: string; site: string };
+};
+
+export const invoices = pgTable("invoices", {
+  id: id(),
+  seq: integer("seq").notNull().unique().default(sql`nextval('invoice_seq')`), // consecutivo
+  number: text("number").notNull().unique(), // ej: DS-2026-000001
+  orderId: text("order_id").notNull().unique().references(() => orders.id, { onDelete: "cascade" }),
+  data: jsonb("data").$type<InvoiceData>().notNull(), // copia de los datos al momento del pago (no cambia después)
+  issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
+  sentAt: timestamp("sent_at", { withTimezone: true }), // cuándo se envió por el chat
+});
+
 /* ───────── Marketing: cupones y agente publicitario ───────── */
 
 export const coupons = pgTable("coupons", {
@@ -327,6 +353,7 @@ export const productsRelations = relations(products, ({ one }) => ({
 }));
 export const ordersRelations = relations(orders, ({ one, many }) => ({
   user: one(users, { fields: [orders.userId], references: [users.id] }),
+  invoice: one(invoices, { fields: [orders.id], references: [invoices.orderId] }),
   items: many(orderItems),
   shipments: many(shipments),
 }));
@@ -350,3 +377,6 @@ export type ChatMessage = typeof chatMessages.$inferSelect;
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 
 export { sql };
+export const invoicesRelations = relations(invoices, ({ one }) => ({
+  order: one(orders, { fields: [invoices.orderId], references: [orders.id] }),
+}));

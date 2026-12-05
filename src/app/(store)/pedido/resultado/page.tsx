@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db, orders } from "@/db";
+import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { applyTransaction, fetchTransaction, isDemoPayments, type WompiTransaction } from "@/lib/wompi";
 import { getSession } from "@/lib/auth";
 import { formatCOP, STATUS_LABEL } from "@/lib/utils";
@@ -44,6 +45,7 @@ export default async function ResultPage({ searchParams }: { searchParams: { id?
       )}
       <div className="flex justify-center gap-2">
         {mine && <Link href={`/cuenta/pedidos/${order!.id}`} className="btn-primary">Ver mi pedido</Link>}
+        {mine && isPaidOrder(order!) && <a href={invoicePath(order!.id)} target="_blank" rel="noopener" className="btn-secondary">📄 Comprobante</a>}
         <Link href="/" className="btn-secondary">Volver a la tienda</Link>
       </div>
     </div>

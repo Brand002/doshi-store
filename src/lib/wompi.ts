@@ -149,6 +149,11 @@ export async function applyTransaction(tx: WompiTransaction) {
       tag: `order-${result.id}`,
     });
   }
+  // Comprobante de compra: se crea y se envía al cliente por el chat (una sola vez, aunque esto se llame varias veces)
+  if (tx.status === "APPROVED" && result?.id) {
+    const { issueAndSendInvoice } = await import("@/lib/invoices");
+    await issueAndSendInvoice(result.id).catch((e) => console.error("[comprobante]", e));
+  }
   return result;
 }
 

@@ -19,7 +19,7 @@ const BADGE: Record<Row["status"], string> = {
 };
 const LABEL: Record<Row["status"], string> = { waiting: "Esperando", active: "En atención", closed: "Cerrado", bot: "Solo bot" };
 const time = (d: string) => new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short", timeZone: "America/Bogota" }).format(new Date(d));
-const clean = (s: string) => s.replace(/\s*\[ASESOR\]\s*/g, " ").replace(/\*\*/g, "").trim();
+const clean = (s: string) => s.replace(/\s*\[ASESOR\]\s*/g, " ").replace(/\[\[pdf:([^|\]]+)\|[^\]]+\]\]/g, "📄 $1 (PDF)").replace(/\*\*/g, "").trim();
 
 function beep() {
   try {

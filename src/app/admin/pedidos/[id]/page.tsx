@@ -8,9 +8,10 @@ import { OrderTimeline } from "@/components/order-timeline";
 import { OrderUpdateForm, PrintButton } from "./order-form";
 import { OrderMenu } from "../order-menu";
 import { generateGuideForOrderAction } from "@/app/actions/shipments";
+import { invoicePath, isPaidOrder } from "@/lib/invoices";
 
 export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
-  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, user: { columns: { email: true, name: true } } } });
+  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, invoice: { columns: { number: true } }, user: { columns: { email: true, name: true } } } });
   if (!o) notFound();
   const units = o.items.reduce((a, i) => a + i.quantity, 0);
 
@@ -19,6 +20,7 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href="/admin/pedidos" className="text-sm font-semibold text-doshi-700">← Pedidos</Link>
         <div className="flex items-center gap-2">
+          {(o.invoice || isPaidOrder(o)) && <a href={invoicePath(o.id)} target="_blank" rel="noopener" className="btn-secondary" title={o.invoice ? `Comprobante ${o.invoice.number}` : "Comprobante de compra"}>📄 Comprobante</a>}
           <PrintButton />
           <OrderMenu id={o.id} reference={o.reference} status={o.status} showDetail={false} redirectOnDelete />
         </div>

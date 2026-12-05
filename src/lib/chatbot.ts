@@ -1,6 +1,7 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { db, products, categories, orders } from "@/db";
+import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { SITE } from "@/lib/site";
 import { STATUS_LABEL, formatCOP, formatDate } from "@/lib/utils";
 
@@ -34,7 +35,8 @@ export async function buildSystemPrompt(user: { id: string; name: string } | nul
         mine
           .map((o) => `- ${o.reference} | ${formatDate(o.createdAt)} | estado: ${STATUS_LABEL[o.status] ?? o.status} | total ${formatCOP(o.total)} | envío a ${o.shipCity}, ${o.shipDepartment}` +
             `${o.carrier ? ` | transportadora: ${o.carrier}` : ""}${o.trackingNumber ? ` | guía: ${o.trackingNumber}` : ""}` +
-            ` | productos: ${o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}`)
+            ` | productos: ${o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}` +
+            (isPaidOrder(o) ? ` | comprobante PDF: [[pdf:Comprobante ${o.reference}|${invoicePath(o.id)}]]` : ""))
           .join("\n")
       : `El cliente ${user.name} inició sesión pero todavía no tiene pedidos.`;
   }
@@ -60,6 +62,7 @@ INFORMACIÓN DE LA TIENDA
 - Envío: ${formatCOP(shipping)}${free > 0 ? `, gratis en compras desde ${formatCOP(free)}` : ""}. Enviamos a todo ${SITE.country}. El tiempo de entrega depende de la ciudad.
 - Estados de pedido: Pendiente de pago → Pagado · por alistar → Alistando → Enviado (con transportadora y número de guía) → Entregado.
 - El cliente ve sus pedidos, estado y guía en /cuenta. Si un pago fue rechazado no hubo cobro y puede reintentar con "Pagar ahora" en /cuenta. PSE puede tardar unos minutos en confirmarse.
+- COMPROBANTE / FACTURA: cada pedido pagado tiene un comprobante de compra en PDF (también está en /cuenta → el pedido). Si el cliente lo pide, envíalo copiando EXACTAMENTE la etiqueta [[pdf:…|…]] de ese pedido en una línea sola (la tienda la muestra como archivo para ver o descargar). Nunca inventes etiquetas ni rutas. Aclara, si pregunta, que es un comprobante de compra y no una factura electrónica de la DIAN. Los pedidos sin pagar no tienen comprobante.
 - Cancelaciones, cambios y devoluciones (producto defectuoso o equivocado): las atiende un asesor (ofrece conectarlo con [ASESOR]) o el correo ${SITE.supportEmail} con el número de pedido.
 - Preguntas frecuentes y contacto con un asesor: /ayuda
 

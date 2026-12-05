@@ -28,6 +28,15 @@ const fallback = `Por ahora no puedo responder automáticamente 😿. Puedes hab
 /** GET /api/chat?id=&token=&after= → estado de la conversación y mensajes nuevos (el widget lo consulta cada pocos segundos cuando hay un asesor). */
 export async function GET(req: Request) {
   const u = new URL(req.url);
+  // ?mine=1 → último chat del cliente que inició sesión (ahí le llegan, por ejemplo, sus comprobantes de compra)
+  if (u.searchParams.get("mine")) {
+    const user = await getCurrentUser().catch(() => null);
+    if (!user) return NextResponse.json({ conversation: null });
+    const [c] = await db.select().from(chatConversations).where(eq(chatConversations.userId, user.id)).orderBy(desc(chatConversations.lastMessageAt)).limit(1);
+    if (!c) return NextResponse.json({ conversation: null });
+    const msgs = await messagesAfter(c.id, null);
+    return NextResponse.json({ conversation: { id: c.id, token: c.token }, status: c.status, adminName: c.adminName, messages: msgs.map(toPublic) });
+  }
   const conv = await getConversation(u.searchParams.get("id"), u.searchParams.get("token"));
   if (!conv) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const msgs = await messagesAfter(conv.id, u.searchParams.get("after"));
@@ -102,7 +111,7 @@ export async function POST(req: Request) {
       const recent = await db.select().from(chatMessages)
         .where(and(eq(chatMessages.conversationId, conv.id), inArray(chatMessages.role, ["user", "bot", "admin"])))
         .orderBy(desc(chatMessages.createdAt)).limit(12);
-      let history: ChatMsg[] = recent.reverse().map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.content.replace(/\s*\[ASESOR\]\s*$/, "") }));
+      let history: ChatMsg[] = recent.reverse().map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.content.replace(/\s*\[ASESOR\]\s*$/, "").replace(/\[\[pdf:([^|\]]+)\|[^\]]+\]\]/g, "(archivo adjunto: $1, PDF)") }));
       while (history.length && history[0].role !== "user") history = history.slice(1);
       const system = await buildSystemPrompt(user ? { id: user.id, name: user.name } : null);
       reply = await askGemini(system, history);

@@ -7,12 +7,13 @@ import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { PayAgainButton } from "@/components/pay-again-button";
 import { OrderTimeline } from "@/components/order-timeline";
+import { invoicePath, isPaidOrder } from "@/lib/invoices";
 
 export const dynamic = "force-dynamic";
 
 export default async function MyOrderPage({ params }: { params: { id: string } }) {
   const user = await requireUser("/cuenta");
-  const o = await db.query.orders.findFirst({ where: and(eq(orders.id, params.id), eq(orders.userId, user.id)), with: { items: true } });
+  const o = await db.query.orders.findFirst({ where: and(eq(orders.id, params.id), eq(orders.userId, user.id)), with: { items: true, invoice: { columns: { number: true } } } });
   if (!o) notFound();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -32,6 +33,17 @@ export default async function MyOrderPage({ params }: { params: { id: string } }
             <tr><td className="py-2 text-lg font-bold">Total</td><td className="py-2 text-right text-lg font-black">{formatCOP(o.total)}</td></tr>
           </tbody>
         </table>
+        {(o.invoice || isPaidOrder(o)) && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-doshi-100 bg-doshi-50 p-4">
+            <span className="grid h-11 w-10 shrink-0 place-items-center rounded-lg bg-red-500 text-[11px] font-black text-white">PDF</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold text-doshi-950">Comprobante de compra</p>
+              <p className="text-xs text-gray-500">{o.invoice ? `N.º ${o.invoice.number}` : "Listo para ver o descargar"}</p>
+            </div>
+            <a href={invoicePath(o.id)} target="_blank" rel="noopener" className="btn-primary px-4 py-2 text-sm">Ver</a>
+            <a href={`${invoicePath(o.id)}?descargar=1`} className="btn-secondary px-4 py-2 text-sm">Descargar</a>
+          </div>
+        )}
         <div className="text-sm text-gray-600"><b>Envío a:</b> {o.shipName} · {o.shipAddress}, {o.shipCity}, {o.shipDepartment}, {o.shipCountry} · {o.shipPhone}</div>
       </div>
     </div>

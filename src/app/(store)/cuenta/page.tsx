@@ -5,6 +5,7 @@ import { db, orders } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
+import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { PayAgainButton } from "@/components/pay-again-button";
 import { ProfileForm, PasswordForm } from "./forms";
 import { ThemeSelector } from "@/components/theme-selector";
@@ -103,6 +104,7 @@ export default async function AccountPage({ searchParams }: { searchParams: { se
                       <StatusBadge status={o.status} />
                       <span className="font-black">{formatCOP(o.total)}</span>
                       {(o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") && <PayAgainButton orderId={o.id} />}
+                      {isPaidOrder(o) && <a href={invoicePath(o.id)} target="_blank" rel="noopener" className="btn-ghost px-2 py-1.5 text-xs" title="Comprobante de compra (PDF)">📄 Comprobante</a>}
                       <Link href={`/cuenta/pedidos/${o.id}`} className="btn-secondary px-3 py-1.5 text-xs">Ver detalle</Link>
                     </div>
                   </li>

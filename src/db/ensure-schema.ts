@@ -202,6 +202,22 @@ const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "rate_limits" ("key" text PRIMARY KEY, "count" integer NOT NULL DEFAULT 0, "reset_at" timestamp with time zone NOT NULL)`,
   `ALTER TABLE "rate_limits" ENABLE ROW LEVEL SECURITY`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "session_version" integer DEFAULT 0 NOT NULL`,
+  // Comprobantes de compra (uno por pedido pagado, con consecutivo)
+  `CREATE SEQUENCE IF NOT EXISTS "invoice_seq"`,
+  `CREATE TABLE IF NOT EXISTS "invoices" (
+  "id" text PRIMARY KEY NOT NULL,
+  "seq" integer DEFAULT nextval('invoice_seq') NOT NULL,
+  "number" text NOT NULL,
+  "order_id" text NOT NULL,
+  "data" jsonb NOT NULL,
+  "issued_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "sent_at" timestamp with time zone,
+  CONSTRAINT "invoices_seq_unique" UNIQUE("seq"),
+  CONSTRAINT "invoices_number_unique" UNIQUE("number"),
+  CONSTRAINT "invoices_order_id_unique" UNIQUE("order_id"),
+  CONSTRAINT "invoices_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."orders"("id") ON DELETE cascade
+)`,
+  `ALTER TABLE "invoices" ENABLE ROW LEVEL SECURITY`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };
