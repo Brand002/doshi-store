@@ -46,10 +46,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 md:flex">
+    <div className="min-h-screen bg-gray-50 md:flex print:block print:min-h-0 print:bg-white">
       <RegisterAdminSW />
       {/* Barra superior en celular: menú de 3 rayas + logo + cerrar sesión */}
-      <header className="sticky top-0 z-30 flex items-center gap-2 bg-doshi-950 px-3 py-2 md:hidden">
+      <header className="sticky top-0 z-30 flex items-center gap-2 bg-doshi-950 px-3 py-2 md:hidden print:hidden">
         <Suspense>
           <Drawer dark title={<span className="block rounded-xl bg-white px-3 py-1.5"><Logo /></span>}>
             <AdminNav toPrepare={toPrepare} categories={navCats} waitingChats={waitingChats} />
@@ -62,7 +62,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </header>
 
       {/* Menú lateral fijo en computador */}
-      <aside className="hidden bg-doshi-950 text-doshi-100 md:fixed md:inset-y-0 md:block md:w-64 md:overflow-y-auto">
+      <aside className="hidden bg-doshi-950 text-doshi-100 md:fixed md:inset-y-0 md:block md:w-64 md:overflow-y-auto print:!hidden">
         <div className="p-4">
           <Link href="/admin" className="block rounded-xl bg-white px-3 py-2"><Logo /></Link>
         </div>
@@ -71,7 +71,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {footer}
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-4 md:ml-64 md:p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-4 md:ml-64 md:p-8 print:m-0 print:p-0">{children}</main>
     </div>
   );
 }

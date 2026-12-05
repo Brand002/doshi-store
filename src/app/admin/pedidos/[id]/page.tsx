@@ -25,13 +25,18 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
           <OrderMenu id={o.id} reference={o.reference} status={o.status} showDetail={false} redirectOnDelete />
         </div>
       </div>
+      {/* Encabezado que solo sale en la hoja impresa */}
+      <div className="hidden items-end justify-between border-b-2 border-gray-800 pb-2 print:flex">
+        <div><p className="text-lg font-black">Doshi Store</p><p className="text-sm font-bold uppercase tracking-wider">Orden de alistamiento</p></div>
+        <p className="text-right text-xs">Impresa: {formatDate(new Date())}</p>
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-black text-doshi-950">{o.reference}</h1>
         <StatusBadge status={o.status} />
       </div>
       <div className="print:hidden"><OrderTimeline status={o.status} /></div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px] print:block">
         <div className="space-y-6">
           <section className="card overflow-hidden">
             <h2 className="p-5 pb-2 text-lg font-black">Lista de alistamiento · {units} unidades</h2>
@@ -77,6 +82,10 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
           </section>
         </div>
 
+          {/* Control de alistamiento (solo en la hoja impresa) */}
+          <section className="hidden grid-cols-3 gap-6 pt-10 text-sm print:grid">
+            {["Alistado por", "Revisado por", "Fecha de despacho"].map((t) => <div key={t} className="border-t border-gray-800 pt-1">{t}</div>)}
+          </section>
         <aside className="space-y-6 print:hidden">
           <section className="card space-y-3 p-5">
             <h2 className="text-lg font-black">🚚 Guía de envío</h2>

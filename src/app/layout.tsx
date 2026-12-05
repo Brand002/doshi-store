@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" />
       </head>
-      <body className="min-h-screen font-sans">
+      <body className="min-h-screen font-sans print:min-h-0">
         <Suspense fallback={null}><NavProgress /></Suspense>
         <AuthProvider user={user}>
           <CartProvider>{children}</CartProvider>

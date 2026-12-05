@@ -48,7 +48,7 @@ export function Drawer({
 
       {mounted && createPortal(<>
       <div
-        className={`fixed inset-0 z-50 bg-black/40 transition-opacity ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed print:hidden inset-0 z-50 bg-black/40 transition-opacity ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
         onClick={() => setOpen(false)}
         aria-hidden
       />
@@ -56,7 +56,7 @@ export function Drawer({
         role="dialog"
         aria-modal="true"
         aria-label="Menú"
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto shadow-2xl transition-transform duration-300 ${open ? "translate-x-0" : "-translate-x-full"} ${dark ? "bg-doshi-950 text-doshi-100" : "bg-white"}`}
+        className={`fixed print:hidden inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto shadow-2xl transition-transform duration-300 ${open ? "translate-x-0" : "-translate-x-full"} ${dark ? "bg-doshi-950 text-doshi-100" : "bg-white"}`}
       >
         <div className={`flex items-center justify-between border-b p-4 ${dark ? "border-doshi-900" : "border-doshi-100"}`}>
           <div>{title}</div>
