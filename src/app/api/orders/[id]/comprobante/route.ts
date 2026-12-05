@@ -12,7 +12,12 @@ export const runtime = "nodejs";
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   const url = new URL(req.url);
   const user = await getCurrentUser().catch(() => null);
-  if (!user) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(url.pathname + url.search)}`, url));
+  if (!user) {
+    // Detrás del proxy de Render req.url trae el host interno: se usa el dominio público
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+    const origin = host ? `${req.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "")}://${host}` : url.origin;
+    return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(url.pathname + url.search)}`, origin));
+  }
   const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), columns: { id: true, userId: true } });
   if (!o || (o.userId !== user.id && user.role !== "ADMIN")) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
