@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db, orders } from "@/db";
+import { orderReferenceOf } from "@/lib/orders";
 import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { applyTransaction, fetchTransaction, isDemoPayments, type WompiTransaction } from "@/lib/wompi";
 import { getSession } from "@/lib/auth";
@@ -20,7 +21,7 @@ export default async function ResultPage({ searchParams }: { searchParams: { id?
     if (d?.paymentStatus) tx = { id: d.wompiTransactionId ?? "DEMO", reference: d.reference, status: d.paymentStatus as WompiTransaction["status"], amount_in_cents: d.total * 100, currency: "COP", payment_method_type: d.paymentMethod ?? undefined };
   }
   if (tx && !searchParams.demo) await applyTransaction(tx);
-  const order = tx ? await db.query.orders.findFirst({ where: eq(orders.reference, tx.reference) }) : null;
+  const order = tx ? await db.query.orders.findFirst({ where: eq(orders.reference, orderReferenceOf(tx.reference)) }) : null;
   const mine = order && session && order.userId === session.sub;
 
   const view =

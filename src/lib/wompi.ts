@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { db, orders, orderItems, products } from "@/db";
+import { orderReferenceOf, paymentReference } from "@/lib/orders";
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -59,6 +60,7 @@ export function buildCheckoutUrl(o: {
 }) {
   const amountInCents = o.total * 100;
   const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const ref = paymentReference(o.reference); // referencia única para este intento de pago
   if (isDemoPayments()) return `/pago-demo?ref=${encodeURIComponent(o.reference)}`;
   // Por defecto se usa la pantalla de pago de Wompi. Con WOMPI_CUSTOM_CHECKOUT=true se usa el pago propio (/pagar: solo Tarjeta, Nequi y PSE).
   if (o.id && process.env.WOMPI_CUSTOM_CHECKOUT === "true") return `/pagar/${o.id}`;
@@ -67,8 +69,8 @@ export function buildCheckoutUrl(o: {
     "public-key": wompiPublicKey(),
     currency: "COP",
     "amount-in-cents": String(amountInCents),
-    reference: o.reference,
-    "signature:integrity": integritySignature(o.reference, amountInCents),
+    reference: ref,
+    "signature:integrity": integritySignature(ref, amountInCents),
     "redirect-url": `${site}/pedido/resultado`,
     "customer-data:email": o.shipEmail,
     "customer-data:full-name": o.shipName,
@@ -136,7 +138,7 @@ export async function fetchTransaction(id: string): Promise<WompiTransaction | n
  * puede llamarse desde el webhook y desde la página de retorno sin duplicar nada.
  */
 export async function applyTransaction(tx: WompiTransaction) {
-  const before = await db.query.orders.findFirst({ where: eq(orders.reference, tx.reference) });
+  const before = await db.query.orders.findFirst({ where: eq(orders.reference, orderReferenceOf(tx.reference)) });
   const result = await applyTransactionInner(tx);
   // Aviso al celular de los administradores la primera vez que el pedido queda pagado
   if (tx.status === "APPROVED" && before && !before.stockDiscounted && result?.status === "PAID") {
@@ -158,7 +160,7 @@ export async function applyTransaction(tx: WompiTransaction) {
 }
 
 async function applyTransactionInner(tx: WompiTransaction) {
-  const order = await db.query.orders.findFirst({ where: eq(orders.reference, tx.reference) });
+  const order = await db.query.orders.findFirst({ where: eq(orders.reference, orderReferenceOf(tx.reference)) });
   if (!order) return null;
 
   // Seguridad: el monto pagado debe coincidir con el total del pedido
