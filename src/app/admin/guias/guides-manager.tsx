@@ -1,5 +1,12 @@
 "use client";
 import { Spinner } from "@/components/forms/submit-button";
+import { CopyIcon, DownloadIcon, PencilIcon, PrinterIcon, TrashIcon } from "@/components/icons";
+
+// Botones de acción de cada guía: todos del mismo alto, con ícono y sin partirse en dos líneas
+const ACT = "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold shadow-sm transition disabled:opacity-50";
+const ACT2 = "border-doshi-200 bg-white text-doshi-800 hover:border-doshi-300 hover:bg-doshi-50 dark:border-[#463a66] dark:bg-[#211936] dark:text-[#dcc9ff]";
+const ICO = "h-4 w-4 shrink-0";
+const SQ = "w-9 justify-center !px-0"; // botón cuadrado solo con ícono (el nombre sale al pasar el mouse)
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -299,7 +306,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
           ))}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px]">
+          <table className="w-full min-w-[1040px] [&_td]:px-3 [&_th]:px-3">
             <thead className="bg-gray-50"><tr><th className="th">Guía</th><th className="th">Fecha</th><th className="th">Pedido</th><th className="th">Destinatario</th><th className="th">Destino</th><th className="th">Transportadora</th><th className="th">Pago</th><th className="th">Estado</th><th className="th" /></tr></thead>
             <tbody className="divide-y divide-gray-100">
               {rows.map((h) => {
@@ -309,7 +316,7 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
                   <tr key={h.id} className={sel ? "bg-doshi-50" : ""}>
                     <td className="td font-mono text-xs">{h.tracking}{incomplete && <span className="badge ml-1 bg-amber-100 font-sans text-amber-800">Falta peso</span>}</td>
                     <td className="td text-xs text-gray-500">{fdate(h.createdAt)}</td>
-                    <td className="td text-xs">{h.orderRef ? <Link href={`/admin/pedidos/${h.orderId}`} className="font-bold text-doshi-700 hover:underline">{h.orderRef}</Link> : <span className="text-gray-400">Manual</span>}</td>
+                    <td className="td whitespace-nowrap text-xs">{h.orderRef ? <Link href={`/admin/pedidos/${h.orderId}`} className="font-bold text-doshi-700 hover:underline">{h.orderRef}</Link> : <span className="text-gray-400">Manual</span>}</td>
                     <td className="td">{d.nombre}<div className="text-xs text-gray-500">{d.tel}</div></td>
                     <td className="td">{d.ciudad}<div className="text-xs text-gray-500">{d.depto} · {d.pais}</div></td>
                     <td className="td">{h.form.carrier}<div className="text-xs text-gray-500">{h.form.service}</div></td>
@@ -322,17 +329,17 @@ export function GuidesManager({ history, sender, initial, initialNote, autoPrint
                       </select>
                     </td>
                     <td className="td">
-                      <div className="flex justify-end gap-1">
-                        <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={() => reset(h.form)}>Editar</button>
-                        <button type="button" className="btn-primary px-2.5 py-1 text-xs" title="Abrir la impresión de la guía" onClick={() => print(h.form, h.tracking, h.createdAt)}>🖨️ Imprimir</button>
-                        <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={() => pdf(h.form, h.tracking, h.createdAt)}>PDF</button>
-                        <button type="button" className="btn-secondary px-2.5 py-1 text-xs" title="Copiar los datos en una guía nueva"
-                          onClick={() => { reset({ ...h.form, id: undefined, tracking: undefined, orderId: null, orderRef: null }); setMsg({ text: "Datos copiados en una guía nueva. Revisa y guarda." }); }}>Repetir envío</button>
-                        <button type="button" className="btn-ghost px-2 py-1 text-xs text-red-600" aria-label={`Eliminar ${h.tracking}`}
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <button type="button" className={`${ACT} border-doshi-600 bg-doshi-600 text-white hover:bg-doshi-700`} title="Abrir la impresión de la guía" onClick={() => print(h.form, h.tracking, h.createdAt)}><PrinterIcon className={ICO} /> Imprimir</button>
+                        <button type="button" className={`${ACT} ${SQ} ${ACT2}`} title="Descargar PDF" onClick={() => pdf(h.form, h.tracking, h.createdAt)}><DownloadIcon className={ICO} /><span className="sr-only">Descargar PDF</span></button>
+                        <button type="button" className={`${ACT} ${SQ} ${ACT2}`} title="Editar" onClick={() => reset(h.form)}><PencilIcon className={ICO} /><span className="sr-only">Editar</span></button>
+                        <button type="button" className={`${ACT} ${SQ} ${ACT2}`} title="Repetir envío (copia los datos en una guía nueva)"
+                          onClick={() => { reset({ ...h.form, id: undefined, tracking: undefined, orderId: null, orderRef: null }); setMsg({ text: "Datos copiados en una guía nueva. Revisa y guarda." }); }}><CopyIcon className={ICO} /><span className="sr-only">Repetir envío</span></button>
+                        <button type="button" className={`${ACT} ${SQ} border-red-200 bg-white text-red-600 hover:border-red-300 hover:bg-red-50 dark:border-red-900 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-950`} title="Eliminar guía" aria-label={`Eliminar ${h.tracking}`}
                           onClick={() => {
                             if (!confirm(`¿Eliminar la guía ${h.tracking} de ${d.nombre}? No se puede deshacer.`)) return;
                             start(async () => { await deleteGuideAction(h.id); if (form.id === h.id) reset(); setMsg({ text: "Guía eliminada." }); router.refresh(); });
-                          }}>×</button>
+                          }}><TrashIcon className={ICO} /></button>
                       </div>
                     </td>
                   </tr>
