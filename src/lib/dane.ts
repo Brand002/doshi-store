@@ -55,6 +55,8 @@ export const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g
 const ALIAS: Record<string, string> = {
   "bogota d c": "11001", "bogota dc": "11001", "santa fe de bogota": "11001", "cucuta": "54001", "cartagena": "13001",
   "san andres": "88001", "villa de leyva": "15407", "mompox": "13468", "tumaco": "52835", "ubate": "25843",
+  "cali": "76001", "buga": "76111", "mariquita": "73443", "tolu": "70820", "el espinal": "73268", "cartagena de indias": "13001",
+  "san jose de cucuta": "54001", "villa del rosario de cucuta": "54874", "providencia": "88564", "santa fe de antioquia": "05042",
 };
 
 /** Departamento escrito por el cliente → nombre oficial de la lista (o null) */
