@@ -21,12 +21,12 @@ export function EcTest() {
       {state?.rates && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs uppercase text-gray-500"><th className="py-1">Transportadora</th><th>Servicio</th><th className="text-right">Costo</th><th className="text-right">Días</th></tr></thead>
+            <thead><tr className="text-left text-xs uppercase text-gray-500"><th className="py-1">Transportadora</th><th>Servicio</th><th className="text-right">Te cuesta</th><th className="text-right">Cliente paga</th><th className="text-right">Días</th></tr></thead>
             <tbody className="divide-y">{state.rates.map((r, i) => (
-              <tr key={i}><td className="py-1.5 font-semibold">{r.carrier}</td><td>{r.product}</td><td className="text-right font-bold">{formatCOP(r.cost)}</td><td className="text-right">{r.days}</td></tr>
+              <tr key={i}><td className="py-1.5 font-semibold">{r.carrier}</td><td>{r.product}</td><td className="text-right">{formatCOP(r.cost)}</td><td className="text-right font-bold">{formatCOP(r.price)}</td><td className="text-right">{r.days}</td></tr>
             ))}</tbody>
           </table>
-          <p className="mt-1 text-xs text-gray-500">Paquete típico de los ajustes de abajo, valor declarado $50.000. Incluye el seguro mínimo.</p>
+          <p className="mt-1 text-xs text-gray-500">Paquete típico de los ajustes de abajo, valor declarado $50.000. “Te cuesta” incluye el seguro; “Cliente paga” es lo que verá en el checkout (con empaque si está activado y redondeado).</p>
         </div>
       )}
     </div>
@@ -40,8 +40,9 @@ const Check = ({ name, defaultChecked, title, desc }: { name: string; defaultChe
   </label>
 );
 
-export function EcSettingsForm({ s, carriers, sender }: { s: EnvioclickSettings; carriers: string[]; sender: GuideParty }) {
+export function EcSettingsForm({ s, carriers, sender, packagingCost }: { s: EnvioclickSettings; carriers: string[]; sender: GuideParty; packagingCost: number }) {
   const [state, action] = useFormState(saveEcSettingsAction, undefined);
+  const [pack, setPack] = useState(s.chargePackaging);
   return (
     <>
       <SenderForm sender={sender} />
@@ -62,10 +63,17 @@ export function EcSettingsForm({ s, carriers, sender }: { s: EnvioclickSettings;
             <div><label className="text-xs text-gray-500">Alto (cm)</label><input name="height" type="number" min="1" defaultValue={s.height} className="input" /></div>
           </div>
         </div>
+        <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${pack ? "border-doshi-600 bg-doshi-50" : "border-gray-200"}`}>
+          <input type="checkbox" name="chargePackaging" checked={pack} onChange={(e) => setPack(e.target.checked)} className="mt-0.5 h-4 w-4 accent-doshi-600" />
+          <span><b>Cobrar el empaque dentro del envío</b>
+            <span className="block text-xs text-gray-500">{pack
+              ? "Activado: el cliente ve un solo valor de envío (guía + empaque). Ej.: guía $11.474 + empaque $1.500 → Envío $13.000."
+              : "Apagado: el cliente paga solo la guía y el empaque lo asumes tú."}</span></span>
+        </label>
         <div className="grid gap-3 sm:grid-cols-3">
           <div><label className="label">Elegir tarifa</label>
             <select name="choose" defaultValue={s.choose} className="input"><option value="cheapest">La más barata</option><option value="fastest">La más rápida</option></select></div>
-          <div><label className="label">Sumar al envío ($)</label><input name="margin" type="number" min="0" step="100" defaultValue={s.margin} className="input" /><p className="mt-1 text-xs text-gray-500">Empaque o imprevistos. 0 = precio real.</p></div>
+          <div><label className="label">Costo del empaque ($)</label><input name="packagingCost" type="number" min="0" step="100" defaultValue={packagingCost} className="input" /><p className="mt-1 text-xs text-gray-500">Caja, cinta, bolsa… por pedido. También se usa en Finanzas.</p></div>
           <div><label className="label">Redondear a ($)</label><input name="roundTo" type="number" min="1" step="1" defaultValue={s.roundTo} className="input" /></div>
         </div>
         <div>

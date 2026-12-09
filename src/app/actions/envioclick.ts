@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { cancelEcGuide, generateEcGuide, saveEcSettings, testConnection, trackEcOrder, type EnvioclickSettings } from "@/lib/envioclick";
 import { formatCOP } from "@/lib/utils";
 
-export type EcState = { error?: string; ok?: string; rates?: { carrier: string; product: string; cost: number; days: number }[] } | undefined;
+export type EcState = { error?: string; ok?: string; rates?: { carrier: string; product: string; cost: number; price: number; days: number }[] } | undefined;
 
 const num = (min: number, max: number) => z.coerce.number().min(min).max(max);
 const refresh = () => { revalidatePath("/admin", "layout"); revalidatePath("/cuenta", "layout"); };
@@ -43,11 +43,14 @@ export async function saveEcSettingsAction(_: EcState, fd: FormData): Promise<Ec
   await requireAdmin();
   const p = z.object({
     weight: num(0.1, 150), length: num(1, 300), width: num(1, 300), height: num(1, 300),
-    margin: num(0, 200000), roundTo: num(1, 10000), choose: z.enum(["cheapest", "fastest"]),
+    packagingCost: num(0, 200000), roundTo: num(1, 10000), choose: z.enum(["cheapest", "fastest"]),
   }).safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
+  const { packagingCost, ...rest } = p.data;
   const s: EnvioclickSettings = {
-    ...p.data,
+    ...rest,
+    margin: 0,
+    chargePackaging: fd.get("chargePackaging") === "on",
     enabled: fd.get("enabled") === "on",
     sandbox: fd.get("sandbox") === "on",
     requestPickup: fd.get("requestPickup") === "on",
@@ -55,6 +58,10 @@ export async function saveEcSettingsAction(_: EcState, fd: FormData): Promise<Ec
     carriers: fd.getAll("carriers").map(String).filter((c) => c.length < 40).slice(0, 20),
   };
   await saveEcSettings(s);
+  // El costo del empaque es uno solo para toda la tienda (también lo usa Finanzas)
+  const { getFinanceSettings, saveFinanceSettings } = await import("@/lib/finance");
+  const fin = await getFinanceSettings();
+  if (fin.packagingCost !== packagingCost) await saveFinanceSettings({ ...fin, packagingCost });
   refresh();
   return { ok: "Ajustes de envío guardados ✔" };
 }

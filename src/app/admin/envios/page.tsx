@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
-import { EC_CARRIERS, ecKeySet, getEcSettings } from "@/lib/envioclick";
+import { EC_CARRIERS, ecKeyHint, ecKeySet, getEcSettings } from "@/lib/envioclick";
+import { getFinanceSettings } from "@/lib/finance";
 import { getSender } from "@/lib/shipments";
 import { daneCode } from "@/lib/dane";
 import { EcSettingsForm, EcTest } from "./forms";
@@ -18,8 +19,9 @@ function Row({ ok, label, detail }: { ok: boolean; label: string; detail: React.
 
 export default async function EnviosPage() {
   await requireAdmin();
-  const [s, sender] = await Promise.all([getEcSettings(), getSender()]);
+  const [s, sender, fin] = await Promise.all([getEcSettings(), getSender(), getFinanceSettings()]);
   const key = ecKeySet();
+  const hint = ecKeyHint();
   const ua = Boolean(process.env.ENVIOCLICK_USER_AGENT?.trim());
   const senderOk = Boolean(sender.nombre && sender.tel && sender.email && sender.dir && daneCode(sender.ciudad, sender.depto));
   const mode = !key || !s.enabled
@@ -39,7 +41,7 @@ export default async function EnviosPage() {
       <section className="card p-5">
         <h2 className="font-black text-doshi-950">Revisión de la configuración</h2>
         <ul className="divide-y">
-          <Row ok={key} label="API key (ENVIOCLICK_API_KEY)" detail={key ? "Configurada en el servidor ✓" : "Falta. Cópiala de Envíoclick → Mi cuenta → API Key / Desarrolladores y pégala en Render → Environment."} />
+          <Row ok={key} label="API key (ENVIOCLICK_API_KEY)" detail={key && hint ? <>Configurada · termina en <code className="font-bold">…{hint.last4}</code> ({hint.length} caracteres){!hint.uuid && <span className="block font-semibold text-red-600">No tiene el formato de una API key de Envíoclick (debe verse como 6a8b…-…-…-…-…). Cópiala otra vez con el botón de copiar.</span>}{hint.cleaned && hint.uuid && <span className="block text-xs text-gray-500">Tenía espacios o saltos de línea; la tienda los quita sola.</span>}<span className="block text-xs text-gray-500">Compárala con la que aparece en Envíoclick → Mi cuenta → API Key: deben terminar igual.</span></> : "Falta. Cópiala de Envíoclick → Mi cuenta → API Key / Desarrolladores y pégala en Render → Environment."} />
           <Row ok={ua} label="User-Agent (ENVIOCLICK_USER_AGENT)" detail={ua ? "Configurado ✓" : "Falta. Está en la misma pestaña de Envíoclick (ej. EcUserAgent-2/…)."} />
           <Row ok={senderOk} label="Remitente (dónde recogen los paquetes)"
             detail={senderOk ? <>{sender.nombre} · {sender.dir}, {sender.ciudad} · {sender.tel}</> : "Completa nombre, celular, correo, dirección y ciudad en el formulario “Remitente” de abajo."} />
@@ -47,7 +49,7 @@ export default async function EnviosPage() {
         {key && <EcTest />}
       </section>
 
-      <EcSettingsForm s={s} carriers={EC_CARRIERS} sender={sender} />
+      <EcSettingsForm s={s} carriers={EC_CARRIERS} sender={sender} packagingCost={fin.packagingCost} />
 
       <section className="card space-y-2 p-5 text-sm text-gray-600">
         <h2 className="font-black text-doshi-950">¿Cómo funciona?</h2>

@@ -14,7 +14,8 @@ export type EnvioclickSettings = {
   enabled: boolean; // cotizar en el checkout con Envíoclick (si no, tarifa fija)
   sandbox: boolean; // guías de prueba: no se cobran ni se recogen
   weight: number; length: number; width: number; height: number; // paquete típico (kg / cm)
-  margin: number; // pesos que se suman al costo real (empaque, imprevistos)
+  margin: number; // (antiguo) ya no se usa: ahora es chargePackaging + el costo de empaque de Finanzas
+  chargePackaging: boolean; // sumar el empaque al envío (el cliente ve un solo valor)
   roundTo: number; // redondeo hacia arriba del precio al cliente
   choose: "cheapest" | "fastest";
   carriers: string[]; // transportadoras permitidas (vacío = todas)
@@ -23,12 +24,25 @@ export type EnvioclickSettings = {
 };
 export const EC_DEFAULTS: EnvioclickSettings = {
   enabled: true, sandbox: true, weight: 1, length: 20, width: 15, height: 10,
-  margin: 0, roundTo: 100, choose: "cheapest", carriers: [], requestPickup: true, autoGuide: false,
+  margin: 0, chargePackaging: false, roundTo: 100, choose: "cheapest", carriers: [], requestPickup: true, autoGuide: false,
 };
 
 export const EC_CARRIERS = ["Coordinadora", "Envía", "Interrapidísimo", "Servientrega", "TCC", "99 Minutos", "Mensajeros Urbanos", "Pibox"];
 
-export const ecKeySet = () => Boolean(process.env.ENVIOCLICK_API_KEY?.trim());
+/** La API key limpia: sin espacios ni saltos de línea (al copiarla a mano suele venir partida en dos líneas)
+ *  y, si se pegó con texto alrededor ("Mi API key es: …"), solo el código. */
+export function ecKey() {
+  const raw = (process.env.ENVIOCLICK_API_KEY ?? "").replace(/\s+/g, "");
+  const uuid = raw.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  return uuid ? uuid[0] : raw;
+}
+export const ecKeySet = () => Boolean(ecKey());
+/** Pista segura para comparar con la que muestra Envíoclick (sin revelarla) */
+export function ecKeyHint() {
+  const k = ecKey();
+  if (!k) return null;
+  return { last4: k.slice(-4), length: k.length, uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k), cleaned: k !== (process.env.ENVIOCLICK_API_KEY ?? "") };
+}
 
 export async function getEcSettings(): Promise<EnvioclickSettings> {
   const [row] = await db.select().from(settings).where(eq(settings.key, "envioclick")).catch(() => []);
@@ -56,7 +70,7 @@ function errorText(m: unknown): string {
 }
 
 async function ec<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
-  const key = process.env.ENVIOCLICK_API_KEY?.trim();
+  const key = ecKey();
   if (!key) throw new Error("Falta ENVIOCLICK_API_KEY en el servidor");
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -126,9 +140,15 @@ export function pickRate(rates: Rate[], s: EnvioclickSettings, prefer?: Pick<Shi
 
 const pretty = (c: string) => c.toLowerCase().replace(/(^|\s|-)\S/g, (m) => m.toUpperCase()).replace("Interrapidisimo", "Interrapidísimo").replace("Envia", "Envía");
 
-export function priceFor(r: Rate, s: EnvioclickSettings) {
+/** Precio del envío para el cliente: guía real + empaque (si está activado), redondeado. Un solo valor. */
+export function priceFor(r: Rate, s: EnvioclickSettings, packaging = 0) {
   const step = Math.max(1, s.roundTo || 1);
-  return Math.ceil((rateCost(r) + Math.max(0, s.margin || 0)) / step) * step;
+  return Math.ceil((rateCost(r) + (s.chargePackaging ? Math.max(0, packaging) : 0)) / step) * step;
+}
+
+async function packagingCost() {
+  const { getFinanceSettings } = await import("./finance");
+  return (await getFinanceSettings()).packagingCost || 0;
 }
 
 async function origin() {
@@ -148,13 +168,15 @@ export type ShippingQuoteResult =
 export async function shippingQuoteFor(input: { city: string; department: string; country?: string; address?: string; subtotal: number }): Promise<ShippingQuoteResult> {
   const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
   const isFree = input.subtotal > 0 && free > 0 && input.subtotal >= free;
+  const s = await getEcSettings();
+  const pack = s.chargePackaging ? await packagingCost() : 0;
   const fixed = (dane: string | null): ShippingQuoteResult => {
-    const cost = shippingFor(input.subtotal);
+    const base = shippingFor(input.subtotal);
+    const cost = base > 0 ? base + pack : 0;
     return { ok: true, cost, free: cost === 0, dane, quote: { carrier: "", product: "", idCarrier: 0, idProduct: 0, flete: 0, insurance: 0, days: 0, price: cost, source: "fijo" } };
   };
   const colombia = !input.country || /colombia/i.test(input.country);
   const dane = colombia ? daneCode(input.city, input.department) : null;
-  const s = await getEcSettings();
   if (!ecKeySet() || !s.enabled || !colombia) return fixed(dane);
   if (!dane) return { ok: false, error: "No encontramos esa ciudad. Elígela de la lista para calcular el envío." };
   try {
@@ -162,7 +184,7 @@ export async function shippingQuoteFor(input: { city: string; department: string
     const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: dane, destAddress: input.address ?? "", contentValue: input.subtotal, pkg: s });
     const r = pickRate(rates, s);
     if (!r) return { ok: false, error: "Ninguna transportadora llega a esa ciudad por ahora. Escríbenos por el chat y te ayudamos." };
-    const price = priceFor(r, s);
+    const price = priceFor(r, s, pack);
     return {
       ok: true, cost: isFree ? 0 : price, free: isFree, dane,
       quote: { carrier: pretty(r.carrier), product: r.product, idCarrier: r.idCarrier, idProduct: r.idProduct, flete: r.flete, insurance: r.minimumInsurance || 0, days: r.deliveryDays, price, source: "envioclick" },
@@ -310,7 +332,8 @@ export async function refreshStaleTracking() {
 /** Prueba de conexión para el panel: cotiza Girardot → Bogotá */
 export async function testConnection() {
   const s = await getEcSettings();
+  const pack = s.chargePackaging ? await packagingCost() : 0;
   const o = await origin();
   const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: "11001", destAddress: "Calle 100 # 15-20", contentValue: 50000, pkg: s, fresh: true });
-  return rates.map((r) => ({ carrier: pretty(r.carrier), product: r.product, cost: rateCost(r), days: r.deliveryDays })).sort((a, b) => a.cost - b.cost);
+  return rates.map((r) => ({ carrier: pretty(r.carrier), product: r.product, cost: rateCost(r), price: priceFor(r, s, pack), days: r.deliveryDays })).sort((a, b) => a.cost - b.cost);
 }
