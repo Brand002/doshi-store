@@ -7,16 +7,29 @@ import { NavProgress } from "@/components/loading/nav-progress";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth";
 import { getThemePref } from "@/lib/theme";
+import { getBrand } from "@/lib/brand";
+import { BrandProvider } from "@/components/brand-context";
 
-export const metadata: Metadata = {
-  title: { default: "Doshi Store", template: "%s · Doshi Store" },
-  description: "Tienda oficial de Doshi: mugs, camisetas, pines, stickers y más.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getBrand();
+  return {
+    title: { default: "Doshi Store", template: "%s · Doshi Store" },
+    description: "Tienda oficial de Doshi: mugs, camisetas, pines, stickers y más.",
+    // Ícono de la pestaña del navegador: el logo subido por el admin
+    ...(brand.src || brand.srcDark
+      ? { icons: { icon: [
+          ...(brand.src ? [{ url: brand.src, media: brand.srcDark ? "(prefers-color-scheme: light)" : undefined }] : []),
+          ...(brand.srcDark ? [{ url: brand.srcDark, media: brand.src ? "(prefers-color-scheme: dark)" : undefined }] : []),
+        ] } }
+      : {}),
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
   const user = s ? { id: s.sub, name: s.name, role: s.role } : null;
   const theme = await getThemePref();
+  const brand = await getBrand();
   return (
     <html lang="es" data-theme-pref={theme} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
       <head>
@@ -29,10 +42,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-screen font-sans print:min-h-0">
         <Suspense fallback={null}><NavProgress /></Suspense>
-        <AuthProvider user={user}>
-          <CartProvider>{children}</CartProvider>
-          <DropdownAutoClose />
-        </AuthProvider>
+        <BrandProvider value={{ src: brand.src, srcDark: brand.srcDark, mode: brand.mode }}>
+          <AuthProvider user={user}>
+            <CartProvider>{children}</CartProvider>
+            <DropdownAutoClose />
+          </AuthProvider>
+        </BrandProvider>
       </body>
     </html>
   );

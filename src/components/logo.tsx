@@ -1,5 +1,23 @@
-// Mascota Doshi: blob/gato morado (diseño original)
+"use client";
+/* eslint-disable @next/next/no-img-element */
+import { useBrand } from "./brand-context";
+
+// Ícono de la tienda: el logo que subió el admin (Panel → Logo de la tienda) o, si no hay, la mascota Doshi.
+// Si hay logo para modo oscuro, el navegador muestra uno u otro según el modo (clase "dark" en <html>).
 export function DoshiMark({ className = "h-9 w-9" }: { className?: string }) {
+  const { src, srcDark } = useBrand();
+  if (!src && !srcDark) return <DefaultMark className={className} />;
+  const light = src ? <img src={src} alt="" aria-hidden className={`${className} object-contain`} /> : <DefaultMark className={className} />;
+  if (!srcDark || srcDark === src) return light;
+  return (
+    <>
+      <span className="contents dark:hidden">{light}</span>
+      <img src={srcDark} alt="" aria-hidden className={`${className} hidden object-contain dark:inline-block`} />
+    </>
+  );
+}
+
+function DefaultMark({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
       <path d="M14 22 L18 8 L27 17 Q32 15 37 17 L46 8 L50 22 Q58 32 54 44 Q48 58 32 58 Q16 58 10 44 Q6 32 14 22Z" fill="#8540f5" />
@@ -16,6 +34,19 @@ export function DoshiMark({ className = "h-9 w-9" }: { className?: string }) {
 }
 
 export function Logo({ compact = false }: { compact?: boolean }) {
+  const { src, srcDark, mode } = useBrand();
+  // Logo completo (imagen horizontal con el nombre incluido): se muestra solo, sin el texto
+  if ((src || srcDark) && mode === "full") {
+    const cls = `${compact ? "h-8 min-[380px]:h-9" : "h-9"} w-auto max-w-[170px] object-contain object-left`;
+    const l = src ?? srcDark!, d = srcDark ?? src!;
+    if (l === d) return <img src={l} alt="Doshi Store" className={cls} />;
+    return (
+      <>
+        <img src={l} alt="Doshi Store" className={`${cls} dark:hidden`} />
+        <img src={d} alt="Doshi Store" className={`${cls} hidden dark:block`} />
+      </>
+    );
+  }
   return (
     <span className="flex items-center gap-2">
       <DoshiMark className={compact ? "h-8 w-8 shrink-0 min-[380px]:h-9 min-[380px]:w-9" : "h-9 w-9"} />

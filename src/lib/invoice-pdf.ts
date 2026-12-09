@@ -25,7 +25,9 @@ const clean = (s: string | null | undefined) =>
   (s ?? "").replace(/[−–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
     .replace(/[^\x20-\x7E -ÿ]/g, "").replace(/\s+/g, " ").trim();
 
-export function buildInvoicePdf(inv: { number: string; issuedAt: Date; data: InvoiceData }) {
+export type PdfLogo = { dataUrl: string; fmt: "PNG" | "JPEG"; w: number; h: number };
+
+export function buildInvoicePdf(inv: { number: string; issuedAt: Date; data: InvoiceData }, logo?: PdfLogo | null) {
   const d = inv.data;
   const doc = new jsPDF({ unit: "mm", format: "letter" }); // 215.9 × 279.4
   const W = 215.9, H = 279.4, M = 12, CX = W / 2;
@@ -57,7 +59,12 @@ export function buildInvoicePdf(inv: { number: string; issuedAt: Date; data: Inv
 
   /* Encabezado: logo, gracias y estado */
   fill([239, 230, 255]); doc.circle(CX, y + 13, 14, "F");
-  doc.addImage(INVOICE_LOGO, "PNG", CX - 10.5, y + 2.5, 21, 21);
+  if (logo && logo.w > 0 && logo.h > 0) {
+    // Logo subido por el admin: cabe en el círculo sin deformarse
+    const box = 22, r = Math.min(box / logo.w, box / logo.h);
+    const w = logo.w * r, h = logo.h * r;
+    doc.addImage(logo.dataUrl, logo.fmt, CX - w / 2, y + 13 - h / 2, w, h);
+  } else doc.addImage(INVOICE_LOGO, "PNG", CX - 10.5, y + 2.5, 21, 21);
   y += 35;
   font("bold", 21); color(PURPLE); doc.text("¡Gracias por tu compra!", CX, y, { align: "center" });
   y += 6.5;
