@@ -101,6 +101,13 @@ export type Rate = {
 };
 type Pkg = { weight: number; length: number; width: number; height: number };
 
+/** Envíoclick rechaza textos fuera de rango (ej. dirección 2–50, descripción 2–25): se recortan y se rellenan */
+export function fit(s: string | null | undefined, max: number, fallback = "N/A") {
+  const t = (s ?? "").replace(/\s+/g, " ").trim();
+  const v = t.length >= 2 ? t : fallback;
+  return v.length > max ? v.slice(0, max).trim() : v;
+}
+
 const rateCache = new Map<string, { at: number; rates: Rate[] }>();
 
 /** Tarifas de todas las transportadoras de origen → destino para un paquete */
@@ -111,10 +118,10 @@ export async function quoteRates(opts: { origin5: string; originAddress: string;
   if (!opts.fresh && hit && Date.now() - hit.at < 15 * 60_000) return hit.rates;
   const data = await ec<{ rates: Rate[] }>("/quotation", {
     packages: [{ weight: opts.pkg.weight, height: opts.pkg.height, width: opts.pkg.width, length: opts.pkg.length }],
-    description: "Accesorios y artículos de regalo",
+    description: "Accesorios de regalo", // Envíoclick: 2 a 25 caracteres
     contentValue: value,
-    origin: { daneCode: daneCode8(opts.origin5), address: opts.originAddress || "Centro" },
-    destination: { daneCode: daneCode8(opts.dest5), address: opts.destAddress || "Centro" },
+    origin: { daneCode: daneCode8(opts.origin5), address: fit(opts.originAddress || "Centro", 50) },
+    destination: { daneCode: daneCode8(opts.dest5), address: fit(opts.destAddress || "Centro", 50) },
   });
   const rates = (data?.rates ?? []).filter((r) => !r.cod && r.flete > 0);
   rateCache.set(key, { at: Date.now(), rates });
@@ -207,9 +214,9 @@ export function nextPickupDate(from = new Date()) {
 
 const splitName = (n: string) => {
   const p = n.trim().split(/\s+/);
-  if (p.length === 1) return { firstName: p[0], lastName: "." };
+  if (p.length === 1) return { firstName: fit(p[0], 40), lastName: "N/A" };
   const cut = p.length >= 4 ? 2 : 1;
-  return { firstName: p.slice(0, cut).join(" "), lastName: p.slice(cut).join(" ") };
+  return { firstName: fit(p.slice(0, cut).join(" "), 40), lastName: fit(p.slice(cut).join(" "), 40) };
 };
 const phone10 = (t: string) => t.replace(/\D/g, "").slice(-10);
 
@@ -236,7 +243,7 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
   const requestPickup = input?.requestPickup ?? s.requestPickup;
   const from = splitName(sender.nombre);
   const to = splitName(o.shipName);
-  const description = (await contentByCategory(o.items)).slice(0, 90) || "Accesorios";
+  const description = fit(await contentByCategory(o.items), 25, "Accesorios de regalo");
   const data = await ec<{ idOrder: number; tracker: string; url: string }>(sandbox ? "/shipment_sandbox" : "/shipment", {
     idRate: r.idRate,
     myShipmentReference: o.reference,
@@ -249,11 +256,11 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
     packages: [{ weight: pkg.weight, height: pkg.height, width: pkg.width, length: pkg.length }],
     origin: {
       company: "Doshi Store", ...from, email: sender.email, phone: phone10(sender.tel),
-      address: sender.dir, suburb: sender.barrio || "Centro", crossStreet: "N/A", reference: "N/A", daneCode: daneCode8(orig),
+      address: fit(sender.dir, 50), suburb: fit(sender.barrio, 40, "Centro"), crossStreet: "N/A", reference: "N/A", daneCode: daneCode8(orig),
     },
     destination: {
       company: "N/A", ...to, email: o.shipEmail, phone: phone10(o.shipPhone),
-      address: o.shipAddress, suburb: "N/A", crossStreet: "N/A", reference: (o.notes || "N/A").slice(0, 80), daneCode: daneCode8(dest),
+      address: fit(o.shipAddress, 50), suburb: "N/A", crossStreet: "N/A", reference: fit(o.notes, 50), daneCode: daneCode8(dest),
     },
   });
   if (!data?.idOrder) throw new Error("Envíoclick no devolvió el número de la guía");
