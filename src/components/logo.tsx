@@ -10,9 +10,11 @@ export function DoshiMark({ className = "h-9 w-9" }: { className?: string }) {
   const light = src ? <img src={src} alt="" aria-hidden className={`${className} object-contain`} /> : <DefaultMark className={className} />;
   if (!srcDark || srcDark === src) return light;
   return (
+    // Cada versión va dentro de su envoltura (display: contents / none): así ninguna clase del ícono
+    // (ej. "md:block" en la portada) puede hacer que se vean las dos a la vez.
     <>
       <span className="contents dark:hidden">{light}</span>
-      <img src={srcDark} alt="" aria-hidden className={`${className} hidden object-contain dark:inline-block`} />
+      <span className="hidden dark:contents"><img src={srcDark} alt="" aria-hidden className={`${className} object-contain`} /></span>
     </>
   );
 }
@@ -42,8 +44,8 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     if (l === d) return <img src={l} alt="Doshi Store" className={cls} />;
     return (
       <>
-        <img src={l} alt="Doshi Store" className={`${cls} dark:hidden`} />
-        <img src={d} alt="Doshi Store" className={`${cls} hidden dark:block`} />
+        <span className="contents dark:hidden"><img src={l} alt="Doshi Store" className={cls} /></span>
+        <span className="hidden dark:contents"><img src={d} alt="Doshi Store" className={cls} /></span>
       </>
     );
   }
