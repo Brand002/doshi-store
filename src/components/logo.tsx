@@ -1,27 +1,16 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useBrand } from "./brand-context";
+import type { CSSProperties } from "react";
+import { useBrand, type BrandInfo } from "./brand-context";
+import { PLACES, resolveImage, type Place } from "@/lib/appearance";
 
-// Ícono de la tienda: el logo que subió el admin (Panel → Logo de la tienda) o, si no hay, la mascota Doshi.
-// Si hay logo para modo oscuro, el navegador muestra uno u otro según el modo (clase "dark" en <html>).
-export function DoshiMark({ className = "h-9 w-9" }: { className?: string }) {
-  const { src, srcDark } = useBrand();
-  if (!src && !srcDark) return <DefaultMark className={className} />;
-  const light = src ? <img src={src} alt="" aria-hidden className={`${className} object-contain`} /> : <DefaultMark className={className} />;
-  if (!srcDark || srcDark === src) return light;
-  return (
-    // Cada versión va dentro de su envoltura (display: contents / none): así ninguna clase del ícono
-    // (ej. "md:block" en la portada) puede hacer que se vean las dos a la vez.
-    <>
-      <span className="contents dark:hidden">{light}</span>
-      <span className="hidden dark:contents"><img src={srcDark} alt="" aria-hidden className={`${className} object-contain`} /></span>
-    </>
-  );
-}
+/* Logos de la tienda según Panel → Apariencia: cada lugar usa el logo principal, el ícono, la mascota
+   original o nada, con su tamaño. Si hay versión para modo oscuro, el navegador muestra la que toca. */
 
-function DefaultMark({ className }: { className: string }) {
+// Mascota Doshi original (blob/gato morado)
+export function DoshiMark({ className = "h-9 w-9", style }: { className?: string; style?: CSSProperties }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+    <svg viewBox="0 0 64 64" className={className} style={style} aria-hidden>
       <path d="M14 22 L18 8 L27 17 Q32 15 37 17 L46 8 L50 22 Q58 32 54 44 Q48 58 32 58 Q16 58 10 44 Q6 32 14 22Z" fill="#8540f5" />
       <path d="M18 12 L20.5 19 L24 16Z M46 12 L43.5 19 L40 16Z" fill="#d9c6ff" />
       <ellipse cx="24" cy="36" rx="3.6" ry="4.4" fill="#240a4d" />
@@ -35,24 +24,61 @@ function DefaultMark({ className }: { className: string }) {
   );
 }
 
-export function Logo({ compact = false }: { compact?: boolean }) {
-  const { src, srcDark, mode } = useBrand();
-  // Logo completo (imagen horizontal con el nombre incluido): se muestra solo, sin el texto
-  if ((src || srcDark) && mode === "full") {
-    const cls = `${compact ? "h-8 min-[380px]:h-9" : "h-9"} w-auto max-w-[170px] object-contain object-left`;
-    const l = src ?? srcDark!, d = srcDark ?? src!;
-    if (l === d) return <img src={l} alt="Doshi Store" className={cls} />;
-    return (
-      <>
-        <span className="contents dark:hidden"><img src={l} alt="Doshi Store" className={cls} /></span>
-        <span className="hidden dark:contents"><img src={d} alt="Doshi Store" className={cls} /></span>
-      </>
-    );
-  }
+/**
+ * Imagen de la marca para un lugar.
+ * - Lugares en px: alto = tamaño elegido (el ancho se ajusta a la imagen).
+ * - Lugares en % (chat, productos sin foto): ocupa ese % de la caja que lo contiene.
+ * `compact` lo reduce en pantallas muy angostas. `brand` permite dibujar con datos que aún no se guardan (vista previa).
+ * `forceTheme` muestra una sola versión (vista previa del panel).
+ */
+export function BrandImage({ place, className = "", compact = false, brand, forceTheme }: { place: Place; className?: string; compact?: boolean | number; brand?: BrandInfo; forceTheme?: "light" | "dark" }) {
+  const ctx = useBrand();
+  const { images, appearance } = brand ?? ctx;
+  const cfg = appearance.places[place];
+  const unit = PLACES.find((p) => p.id === place)?.unit;
+  const r = resolveImage(cfg.use, images);
+  if (r === "none") return null;
+
+  const pct = unit === "%";
+  const h = typeof compact === "number" ? `min(${cfg.size}px, ${compact}vw)` : compact ? `clamp(24px, 11vw, ${cfg.size}px)` : `${cfg.size}px`;
+  const boxStyle: CSSProperties = pct ? { width: `${cfg.size}%`, height: `${cfg.size}%` } : { height: h, width: h };
+  const imgStyle: CSSProperties = pct ? { width: `${cfg.size}%`, height: `${cfg.size}%` } : { height: h, width: "auto", maxWidth: `calc(${h} * 4.5)` };
+
+  if (r === "default") return <DoshiMark className={`shrink-0 ${className}`} style={boxStyle} />;
+  const img = (src: string) => <img src={src} alt="" aria-hidden className={`shrink-0 object-contain ${className}`} style={imgStyle} />;
+  if (forceTheme) return img((forceTheme === "dark" ? r.dark : r.light)!);
+  if (r.light === r.dark) return img(r.light!);
+  // Cada versión dentro de su envoltura: ninguna clase de la imagen (ej. "md:block") puede mostrar las dos a la vez
   return (
-    <span className="flex items-center gap-2">
-      <DoshiMark className={compact ? "h-8 w-8 shrink-0 min-[380px]:h-9 min-[380px]:w-9" : "h-9 w-9"} />
-      <span className={`font-black tracking-tight text-doshi-900 ${compact ? "text-lg min-[380px]:text-xl" : "text-xl"}`}>Doshi<span className="text-doshi-500">Store</span></span>
+    <>
+      <span className="contents dark:hidden">{img(r.light!)}</span>
+      <span className="hidden dark:contents">{img(r.dark!)}</span>
+    </>
+  );
+}
+
+/** Nombre de la tienda en dos partes: "Doshi" + "Store" (la segunda en color) */
+export function Wordmark({ size = 20, brand, dark }: { size?: number; brand?: BrandInfo; dark?: boolean }) {
+  const ctx = useBrand();
+  const t = (brand ?? ctx).appearance.texts;
+  return (
+    <span className={`whitespace-nowrap font-black tracking-tight ${dark === undefined ? "text-doshi-900" : ""}`} style={{ fontSize: size, ...(dark === undefined ? {} : { color: dark ? "#ede4ff" : "#3b0f80" }) }}>
+      {t.nameA}<span className={dark === undefined ? "text-doshi-500" : ""} style={dark === undefined ? undefined : { color: "#a275ff" }}>{t.nameB}</span>
+    </span>
+  );
+}
+
+/** Logo del encabezado o del pie: imagen + nombre (si está activado) */
+export function Logo({ place = "header", compact = false, brand, forceTheme }: { place?: "header" | "footer"; compact?: boolean; brand?: BrandInfo; forceTheme?: "light" | "dark" }) {
+  const ctx = useBrand();
+  const b = brand ?? ctx;
+  const cfg = b.appearance.places[place];
+  const showName = cfg.showName !== false || cfg.use === "none";
+  const text = Math.max(place === "footer" ? 15 : 17, Math.min(30, Math.round(cfg.size * 0.55)));
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <BrandImage place={place} compact={compact} brand={brand} forceTheme={forceTheme} />
+      {showName && <Wordmark size={compact ? Math.min(text, 20) : text} brand={brand} dark={forceTheme ? forceTheme === "dark" : undefined} />}
     </span>
   );
 }

@@ -7,19 +7,23 @@ import { NavProgress } from "@/components/loading/nav-progress";
 import { Suspense } from "react";
 import { getSession } from "@/lib/auth";
 import { getThemePref } from "@/lib/theme";
-import { getBrand } from "@/lib/brand";
+import { getBrandState } from "@/lib/brand";
+import { resolveImage } from "@/lib/appearance";
 import { BrandProvider } from "@/components/brand-context";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const brand = await getBrand();
+  const brand = await getBrandState();
+  const fav = resolveImage(brand.appearance.places.favicon.use, brand.images);
+  const t = brand.appearance.texts;
+  const name = `${t.nameA}${t.nameB ? " " + t.nameB : ""}`.trim() || "Doshi Store";
   return {
-    title: { default: "Doshi Store", template: "%s · Doshi Store" },
+    title: { default: name, template: `%s · ${name}` },
     description: "Tienda oficial de Doshi: mugs, camisetas, pines, stickers y más.",
     // Ícono de la pestaña del navegador: el logo subido por el admin
-    ...(brand.src || brand.srcDark
-      ? { icons: { icon: [
-          ...(brand.src ? [{ url: brand.src, media: brand.srcDark ? "(prefers-color-scheme: light)" : undefined }] : []),
-          ...(brand.srcDark ? [{ url: brand.srcDark, media: brand.src ? "(prefers-color-scheme: dark)" : undefined }] : []),
+    ...(typeof fav === "object"
+      ? { icons: { icon: fav.light === fav.dark ? fav.light! : [
+          { url: fav.light!, media: "(prefers-color-scheme: light)" },
+          { url: fav.dark!, media: "(prefers-color-scheme: dark)" },
         ] } }
       : {}),
   };
@@ -29,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const s = await getSession();
   const user = s ? { id: s.sub, name: s.name, role: s.role } : null;
   const theme = await getThemePref();
-  const brand = await getBrand();
+  const brand = await getBrandState();
   return (
     <html lang="es" data-theme-pref={theme} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
       <head>
@@ -42,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="min-h-screen font-sans print:min-h-0">
         <Suspense fallback={null}><NavProgress /></Suspense>
-        <BrandProvider value={{ src: brand.src, srcDark: brand.srcDark, mode: brand.mode }}>
+        <BrandProvider value={brand}>
           <AuthProvider user={user}>
             <CartProvider>{children}</CartProvider>
             <DropdownAutoClose />

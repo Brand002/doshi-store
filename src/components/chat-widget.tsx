@@ -2,7 +2,8 @@
 import { safeInternalPath } from "@/lib/safe-path";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { DoshiMark } from "@/components/logo";
+import { BrandImage } from "@/components/logo";
+import { useBrand } from "@/components/brand-context";
 
 type Role = "user" | "bot" | "admin" | "system";
 type Msg = { id: string; role: Role; content: string; authorName: string | null; createdAt: string };
@@ -95,6 +96,7 @@ const saveConv = (c: Conv | null) => {
 };
 
 export function ChatWidget() {
+  const brandTexts = useBrand().appearance.texts;
   const [open, setOpen] = useState(false);
   const [conv, setConv] = useState<Conv | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -278,7 +280,7 @@ export function ChatWidget() {
           aria-label="Abrir chat de ayuda"
           className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-doshi-600 py-2 pl-2 pr-4 font-bold text-white shadow-lg shadow-doshi-900/30 transition hover:bg-doshi-700 sm:bottom-6 sm:right-6"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-white"><DoshiMark className="h-7 w-7" /></span>
+          <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-white"><BrandImage place="chat" /></span>
           {human ? "Chat con asesor" : "¿Te ayudo?"}
           {unread > 0 && <span className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-pink-500 px-1.5 text-xs font-black">{unread}</span>}
         </button>
@@ -292,9 +294,9 @@ export function ChatWidget() {
           className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-white pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:pb-0 sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-3rem)] sm:w-[390px] sm:rounded-2xl sm:border sm:border-doshi-100 sm:shadow-2xl"
         >
           <header className={`flex shrink-0 items-center gap-3 px-4 py-3 text-white sm:rounded-t-2xl ${human ? "bg-gradient-to-r from-emerald-700 to-emerald-500" : "bg-gradient-to-r from-doshi-700 to-doshi-500"}`}>
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-white">{human ? <span className="text-xl">🙋</span> : <DoshiMark className="h-8 w-8" />}</span>
+            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-white">{human ? <span className="text-xl">🙋</span> : <BrandImage place="chat" />}</span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-black leading-tight">{status === "active" ? (adminName ?? "Asesor") : status === "waiting" ? "Esperando un asesor…" : "Doshi · Asistente"}</p>
+              <p className="truncate font-black leading-tight">{status === "active" ? (adminName ?? "Asesor") : status === "waiting" ? "Esperando un asesor…" : `${brandTexts.chatName} · Asistente`}</p>
               <p className="text-xs text-white/80">{status === "active" ? "Asesor de Doshi Store" : status === "waiting" ? "Te responderemos en este chat" : "Asistente con IA"}</p>
             </div>
             <button type="button" onClick={reset} className="rounded-lg px-2 py-1 text-xs font-semibold text-white/90 hover:bg-white/15" title="Empezar una conversación nueva">Nuevo chat</button>

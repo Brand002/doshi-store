@@ -3,7 +3,7 @@ import Link from "next/link";
 import { itemKey, useCart } from "@/components/cart-context";
 import { ProductImage } from "@/components/product-image";
 import { TrashIcon } from "@/components/icons";
-import { DoshiMark } from "@/components/logo";
+import { BrandImage } from "@/components/logo";
 import { formatCOP } from "@/lib/utils";
 
 export function CartView({ shippingCost, freeFrom, byCity = false }: { shippingCost: number; freeFrom: number; byCity?: boolean }) {
@@ -14,7 +14,7 @@ export function CartView({ shippingCost, freeFrom, byCity = false }: { shippingC
   if (items.length === 0)
     return (
       <div className="card mx-auto flex max-w-md flex-col items-center gap-3 p-12 text-center">
-        <DoshiMark className="h-24 w-24" />
+        <BrandImage place="pages" />
         <h1 className="text-xl font-black">Tu carrito está vacío</h1>
         <Link href="/" className="btn-primary">Ir a la tienda</Link>
       </div>

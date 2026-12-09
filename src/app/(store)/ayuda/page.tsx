@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SITE, advisorMailto } from "@/lib/site";
 import { formatCOP } from "@/lib/utils";
-import { DoshiMark } from "@/components/logo";
+import { BrandImage } from "@/components/logo";
 
 export const metadata = { title: "Ayuda y preguntas frecuentes" };
 
@@ -23,7 +23,7 @@ export default function HelpPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-10">
       <header className="text-center">
-        <DoshiMark className="mx-auto h-16 w-16" />
+        <span className="flex justify-center"><BrandImage place="pages" /></span>
         <h1 className="mt-2 text-3xl font-black text-doshi-950">¿En qué te ayudamos?</h1>
         <p className="text-gray-500">Encuentra respuestas rápidas o habla con un asesor.</p>
       </header>

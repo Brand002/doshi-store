@@ -24,10 +24,12 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   const inv = await ensureInvoice(o.id);
   if (!inv) return NextResponse.json({ error: "Este pedido aún no está pagado: el comprobante se genera cuando se aprueba el pago." }, { status: 409 });
 
-  const { getBrandLogo } = await import("@/lib/brand");
-  const custom = await getBrandLogo("light").catch(() => null); // el papel es blanco: logo del modo claro
+  // Logo del comprobante según Panel → Apariencia (versión del modo claro: el papel es blanco)
+  const { imageForPlace, getBrandState } = await import("@/lib/brand");
+  const custom = await imageForPlace("pdf", "light").catch(() => null);
+  const size = (await getBrandState()).appearance.places.pdf.size;
   const fmt = custom?.mime === "image/png" ? "PNG" : custom?.mime === "image/jpeg" ? "JPEG" : null; // jsPDF solo dibuja PNG y JPG
-  const pdf = buildInvoicePdf(inv, custom && fmt ? { dataUrl: `data:${custom.mime};base64,${custom.data.toString("base64")}`, fmt, w: custom.w, h: custom.h } : null);
+  const pdf = buildInvoicePdf(inv, custom && fmt ? { dataUrl: `data:${custom.mime};base64,${custom.data.toString("base64")}`, fmt, w: custom.w, h: custom.h, size } : { size });
   const name = `Comprobante-${inv.number}.pdf`;
   return new NextResponse(pdf, {
     headers: {

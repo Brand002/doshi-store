@@ -2,65 +2,99 @@ import "server-only";
 import { cache } from "react";
 import { eq, inArray } from "drizzle-orm";
 import { db, settings } from "@/db";
+import { DEFAULT_APPEARANCE, normalizeAppearance, resolveImage, type Appearance, type BrandImages, type Place, type Slot } from "./appearance";
 
-/* Logo de la tienda que el admin puede cambiar: uno para el modo claro y, opcional, otro para el modo oscuro
-   (la página muestra el que corresponda sola). Las imágenes se guardan en la base de datos y se sirven en
-   /api/logo?v=… (claro) y /api/logo?t=dark&v=… (oscuro); "v" cambia con cada subida para no ver la vieja en caché. */
+/* Imágenes de la marca (logo principal e ícono, cada uno con versión para modo claro y oscuro) y la
+   configuración de apariencia. Las imágenes se guardan en la base de datos y se sirven en
+   /api/logo?s=main|icon&t=light|dark&v=…; "v" cambia con cada subida para no ver la vieja en caché. */
 
-export type BrandMode = "icon" | "full"; // icon = imagen + nombre de la tienda · full = la imagen es el logo completo
 export type Theme = "light" | "dark";
 type Img = { mime: string; v: string; w: number; h: number };
-type Meta = { mode?: BrandMode; light?: Img; dark?: Img };
-export type Brand = { mode: BrandMode; src: string | null; srcDark: string | null };
+type Imgs = Record<Slot, Partial<Record<Theme, Img>>>;
+// "light"/"dark"/"mode" son del formato anterior (un solo logo): se leen como el logo principal
+type Meta = { imgs?: Imgs; light?: Img; dark?: Img; mode?: "icon" | "full" };
 
 const META = "brand";
-const DATA: Record<Theme, string> = { light: "brand_logo", dark: "brand_logo_dark" };
+const APPEARANCE = "appearance";
+const DATA: Record<Slot, Record<Theme, string>> = {
+  main: { light: "brand_logo", dark: "brand_logo_dark" },
+  icon: { light: "brand_icon", dark: "brand_icon_dark" },
+};
 
-const url = (t: Theme, i?: Img) => (i ? `/api/logo?${t === "dark" ? "t=dark&" : ""}v=${i.v}` : null);
-
-async function meta(): Promise<Meta> {
-  const [row] = await db.select().from(settings).where(eq(settings.key, META)).catch(() => []);
-  return (row?.value ?? {}) as Meta;
+function imgsOf(m: Meta): Imgs {
+  if (m.imgs) return { main: m.imgs.main ?? {}, icon: m.imgs.icon ?? {} };
+  return { main: { ...(m.light ? { light: m.light } : {}), ...(m.dark ? { dark: m.dark } : {}) }, icon: {} };
 }
 
+const url = (s: Slot, t: Theme, i?: Img) => (i ? `/api/logo?s=${s}&t=${t}&v=${i.v}` : null);
+
+export type BrandState = { images: BrandImages; appearance: Appearance };
+
 /** Lo que necesita cada página (sin las imágenes): una consulta pequeña por petición */
-export const getBrand = cache(async (): Promise<Brand> => {
-  const m = await meta();
-  return { mode: m.mode === "full" ? "full" : "icon", src: url("light", m.light), srcDark: url("dark", m.dark) };
+export const getBrandState = cache(async (): Promise<BrandState> => {
+  const rows = await db.select().from(settings).where(inArray(settings.key, [META, APPEARANCE])).catch(() => []);
+  const m = (rows.find((r) => r.key === META)?.value ?? {}) as Meta;
+  const a = rows.find((r) => r.key === APPEARANCE)?.value as Partial<Appearance> | undefined;
+  const imgs = imgsOf(m);
+  const images: BrandImages = {
+    main: { light: url("main", "light", imgs.main.light), dark: url("main", "dark", imgs.main.dark) },
+    icon: { light: url("icon", "light", imgs.icon.light), dark: url("icon", "dark", imgs.icon.dark) },
+  };
+  let appearance = normalizeAppearance(a);
+  // Formato anterior con "logo completo": el encabezado mostraba solo la imagen
+  if (!a && m.mode === "full") appearance = { ...appearance, places: { ...appearance.places, header: { ...appearance.places.header, use: "main", showName: false } } };
+  return { images, appearance };
 });
 
-export async function getBrandLogo(t: Theme = "light"): Promise<(Img & { data: Buffer }) | null> {
-  const rows = await db.select().from(settings).where(inArray(settings.key, [META, DATA[t]])).catch(() => []);
-  const m = (rows.find((r) => r.key === META)?.value ?? {}) as Meta;
-  const d = rows.find((r) => r.key === DATA[t])?.value as { data?: string } | undefined;
-  const info = m[t];
+export async function getBrandImage(s: Slot, t: Theme): Promise<(Img & { data: Buffer }) | null> {
+  const rows = await db.select().from(settings).where(inArray(settings.key, [META, DATA[s][t]])).catch(() => []);
+  const info = imgsOf((rows.find((r) => r.key === META)?.value ?? {}) as Meta)[s][t];
+  const d = rows.find((r) => r.key === DATA[s][t])?.value as { data?: string } | undefined;
   if (!info || !d?.data) return null;
   return { ...info, data: Buffer.from(d.data, "base64") };
+}
+
+/** La imagen que va en un lugar (para el PDF, que se arma en el servidor) */
+export async function imageForPlace(place: Place, theme: Theme = "light") {
+  const { images, appearance } = await getBrandState();
+  const r = resolveImage(appearance.places[place].use, images);
+  if (r === "none" || r === "default") return null;
+  const src = theme === "dark" ? r.dark : r.light;
+  const sp = src ? new URLSearchParams(src.split("?")[1]) : null;
+  if (!sp) return null;
+  const img = await getBrandImage(sp.get("s") as Slot, sp.get("t") as Theme);
+  return img ? { ...img, size: appearance.places[place].size } : null;
 }
 
 async function put(key: string, value: unknown) {
   await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
 }
 
-/**
- * Guarda los cambios del logo.
- * light / dark: imagen nueva · null = quitarla · undefined = dejarla como está.
- */
-export async function saveBrand(opts: { mode: BrandMode; light?: { mime: string; data: Buffer } | null; dark?: { mime: string; data: Buffer } | null }) {
-  const m = await meta();
-  const next: Meta = { ...m, mode: opts.mode };
-  for (const t of ["light", "dark"] as const) {
-    const img = opts[t];
-    if (img === null) {
-      delete next[t];
-      await db.delete(settings).where(eq(settings.key, DATA[t]));
-    } else if (img) {
-      await put(DATA[t], { data: img.data.toString("base64") });
-      next[t] = { mime: img.mime, v: Date.now().toString(36) + t[0], ...imageSize(img.data) };
+type Upload = { mime: string; data: Buffer };
+/** Cambios de imágenes: imagen nueva · null = quitarla · undefined = dejarla como está */
+export type ImageChanges = Partial<Record<Slot, Partial<Record<Theme, Upload | null>>>>;
+
+export async function saveBrand(changes: ImageChanges, appearance?: Appearance) {
+  const [row] = await db.select().from(settings).where(eq(settings.key, META));
+  const imgs = imgsOf((row?.value ?? {}) as Meta);
+  for (const s of ["main", "icon"] as const) for (const t of ["light", "dark"] as const) {
+    const c = changes[s]?.[t];
+    if (c === null) { delete imgs[s][t]; await db.delete(settings).where(eq(settings.key, DATA[s][t])); }
+    else if (c) {
+      await put(DATA[s][t], { data: c.data.toString("base64") });
+      imgs[s][t] = { mime: c.mime, v: `${Date.now().toString(36)}${s[0]}${t[0]}`, ...imageSize(c.data) };
     }
   }
-  await put(META, next);
+  await put(META, { imgs });
+  if (appearance) await put(APPEARANCE, normalizeAppearance(appearance));
 }
+
+/** Volver todo a como venía: mascota Doshi, textos y tamaños originales */
+export async function resetBrand() {
+  await db.delete(settings).where(inArray(settings.key, [META, APPEARANCE, ...Object.values(DATA).flatMap((x) => Object.values(x))]));
+}
+
+export { DEFAULT_APPEARANCE };
 
 /** Ancho y alto de un PNG, JPG, WEBP o GIF (para el comprobante PDF y para dibujarlo sin deformar) */
 export function imageSize(b: Buffer): { w: number; h: number } {

@@ -1,4 +1,4 @@
-import { DoshiMark } from "./logo";
+import { BrandImage } from "./logo";
 import { CategoryIcon } from "./icons";
 import { SmoothImg } from "./loading/smooth-img";
 
@@ -22,7 +22,7 @@ function ImageOnly({ src, alt, category, className = "" }: { src: string | null;
   }
   return (
     <div className={`relative flex h-full w-full items-center justify-center bg-gradient-to-br from-doshi-100 via-doshi-50 to-pink-50 ${className}`}>
-      <DoshiMark className="h-1/2 w-1/2 opacity-90" />
+      <BrandImage place="placeholder" className="opacity-90" />
       {category && <span className="absolute bottom-2 right-2 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-doshi-600 shadow-sm"><CategoryIcon name={category} className="h-5 w-5" /></span>}
     </div>
   );

@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { DoshiMark } from "./logo";
+import { Logo } from "./logo";
+import { getBrandState } from "@/lib/brand";
 import { SITE, advisorMailto } from "@/lib/site";
 
-export function Footer() {
+export async function Footer() {
+  const { texts } = (await getBrandState()).appearance;
   return (
     <footer className="mt-16 border-t border-doshi-100 bg-white">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-base font-black text-doshi-900"><DoshiMark className="h-8 w-8" /> {SITE.name}</div>
-          <p className="text-gray-500">Mugs, camisetas, pines, stickers y más del mundo Doshi.</p>
+          <Logo place="footer" />
+          {texts.footerText && <p className="whitespace-pre-line text-gray-500">{texts.footerText}</p>}
           <p className="text-gray-500">📍 {SITE.country}</p>
         </div>
 

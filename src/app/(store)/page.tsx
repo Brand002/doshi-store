@@ -2,7 +2,8 @@ import { CategoryIcon } from "@/components/icons";
 import Link from "next/link";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { ProductCard } from "@/components/product-card";
-import { DoshiMark } from "@/components/logo";
+import { BrandImage } from "@/components/logo";
+import { getBrandState } from "@/lib/brand";
 import { getCategoriesWithCount, getNovedades, searchProducts } from "@/lib/queries";
 import { NovedadesCarousel } from "@/components/novedades-carousel";
 import { getCardSlideMs } from "@/lib/store-settings";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 type SP = { q?: string; categoria?: string; orden?: string };
 
 export default async function Home({ searchParams }: { searchParams: SP }) {
+  const hero = (await getBrandState()).appearance;
   const q = searchParams.q?.trim() || undefined;
   const showHome = !q && !searchParams.categoria;
   const [cats, novedades] = await Promise.all([
@@ -29,11 +31,11 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <section className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-r from-doshi-700 via-doshi-600 to-doshi-500 p-6 text-white shadow-lg md:p-10">
           <div className="flex items-center justify-between gap-6">
             <div>
-              <p className="text-sm font-bold uppercase tracking-widest text-doshi-200">Tienda oficial</p>
-              <h1 className="mt-1 text-3xl font-black md:text-5xl">El mundo de Doshi 💜</h1>
-              <p className="mt-3 max-w-lg text-doshi-100">Mugs, camisetas, pines, stickers y más. Paga con PSE, Visa o Mastercard y recíbelo en tu casa.</p>
+              {hero.texts.heroKicker && <p className="text-sm font-bold uppercase tracking-widest text-doshi-200">{hero.texts.heroKicker}</p>}
+              {hero.texts.heroTitle && <h1 className="mt-1 text-3xl font-black md:text-5xl">{hero.texts.heroTitle}</h1>}
+              {hero.texts.heroText && <p className="mt-3 max-w-lg whitespace-pre-line text-doshi-100">{hero.texts.heroText}</p>}
             </div>
-            <DoshiMark className="hidden h-36 w-36 shrink-0 drop-shadow-xl md:block" />
+            <div className={`shrink-0 ${hero.places.hero.mobile ? "" : "hidden md:block"}`}><BrandImage place="hero" compact={hero.places.hero.mobile ? 28 : false} className="drop-shadow-xl" /></div>
           </div>
         </section>
       )}
@@ -79,7 +81,7 @@ async function ProductResults({ q, categoria, orden, title, current }: { q?: str
 
           {items.length === 0 ? (
             <div className="card flex flex-col items-center gap-3 p-12 text-center">
-              <DoshiMark className="h-20 w-20 opacity-60" />
+              <BrandImage place="pages" className="opacity-60" />
               <p className="font-bold">No encontramos productos.</p>
               <Link href="/" className="btn-secondary">Ver todo el catálogo</Link>
             </div>

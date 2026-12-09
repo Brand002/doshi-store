@@ -1,31 +1,47 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { saveBrand, type BrandMode } from "@/lib/brand";
+import { resetBrand, saveBrand, type ImageChanges, type Theme } from "@/lib/brand";
+import { normalizeAppearance, type Appearance, type Slot } from "@/lib/appearance";
 import { sniffImage } from "@/lib/security";
 
-export type BrandState = { error?: string; ok?: string } | undefined;
+export type BrandState = { error?: string; ok?: string; at?: number } | undefined;
 
-async function readImage(f: FormDataEntryValue | null, label: string) {
-  if (!(f instanceof File) || f.size === 0) return undefined;
-  if (f.size > 2 * 1024 * 1024) throw new Error(`El logo ${label} es muy pesado (máximo 2 MB).`);
-  const data = Buffer.from(await f.arrayBuffer());
-  const mime = sniffImage(data);
-  if (!mime || mime === "image/gif") throw new Error(`El logo ${label} debe ser una imagen PNG, JPG o WEBP.`);
-  return { mime, data };
-}
+const LABEL: Record<Slot, string> = { main: "logo principal", icon: "ícono" };
+const T: Record<Theme, string> = { light: "modo claro", dark: "modo oscuro" };
+const clip = (s: unknown, max: number) => String(s ?? "").replace(/\r/g, "").slice(0, max);
 
-export async function saveBrandAction(_: BrandState, fd: FormData): Promise<BrandState> {
+export async function saveAppearanceAction(_: BrandState, fd: FormData): Promise<BrandState> {
   await requireAdmin();
-  const mode: BrandMode = fd.get("mode") === "full" ? "full" : "icon";
-  const reset = String(fd.get("reset") ?? "");
-  try {
-    if (reset === "all") await saveBrand({ mode: "icon", light: null, dark: null });
-    else if (reset === "dark") await saveBrand({ mode, dark: null });
-    else await saveBrand({ mode, light: await readImage(fd.get("logo"), "del modo claro"), dark: await readImage(fd.get("logoDark"), "del modo oscuro") });
-  } catch (e) {
-    return { error: (e as Error).message };
+  if (fd.get("reset") === "all") {
+    await resetBrand();
+    revalidatePath("/", "layout");
+    return { ok: "Todo volvió a como venía: mascota Doshi, textos y tamaños originales ✔", at: Date.now() };
   }
+  let raw: Partial<Appearance>;
+  try { raw = JSON.parse(String(fd.get("appearance") ?? "{}")); } catch { return { error: "Datos inválidos" }; }
+  const a = normalizeAppearance(raw);
+  const t = a.texts;
+  a.texts = {
+    nameA: clip(t.nameA, 30), nameB: clip(t.nameB, 30), heroKicker: clip(t.heroKicker, 60), heroTitle: clip(t.heroTitle, 80),
+    heroText: clip(t.heroText, 300), footerText: clip(t.footerText, 300), chatName: clip(t.chatName, 30) || "Doshi",
+  };
+  if (!a.texts.nameA.trim() && !a.texts.nameB.trim()) return { error: "Escribe el nombre de la tienda." };
+
+  const changes: ImageChanges = {};
+  const removed = new Set(fd.getAll("remove").map(String));
+  for (const s of ["main", "icon"] as const) for (const th of ["light", "dark"] as const) {
+    const key = `${s}_${th}`;
+    const f = fd.get(key);
+    if (f instanceof File && f.size > 0) {
+      if (f.size > 2 * 1024 * 1024) return { error: `El ${LABEL[s]} (${T[th]}) pesa más de 2 MB.` };
+      const data = Buffer.from(await f.arrayBuffer());
+      const mime = sniffImage(data);
+      if (!mime || mime === "image/gif") return { error: `El ${LABEL[s]} (${T[th]}) debe ser PNG, JPG o WEBP.` };
+      (changes[s] ??= {})[th] = { mime, data };
+    } else if (removed.has(key)) (changes[s] ??= {})[th] = null;
+  }
+  await saveBrand(changes, a);
   revalidatePath("/", "layout");
-  return { ok: reset === "all" ? "Volviste al logo original de Doshi ✔" : reset === "dark" ? "Logo del modo oscuro quitado: se usa el del modo claro ✔" : "Logo guardado ✔ Ya se ve en toda la tienda." };
+  return { ok: "Apariencia guardada ✔ Ya se ve en toda la tienda.", at: Date.now() };
 }

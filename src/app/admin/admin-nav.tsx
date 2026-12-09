@@ -53,7 +53,7 @@ export function AdminNav({ toPrepare, toReview = 0, categories, waitingChats = 0
       <Link href="/admin/agente" className={link("/admin/agente")}><MegaphoneIcon /> Agente publicitario</Link>
       <Link href="/admin/finanzas" className={link("/admin/finanzas")}><ChartIcon /> Finanzas</Link>
       <Link href="/admin/pagos" className={link("/admin/pagos")}><CardIcon /> Pagos</Link>
-      <Link href="/admin/marca" className={link("/admin/marca")}><TagIcon /> Logo de la tienda</Link>
+      <Link href="/admin/apariencia" className={link("/admin/apariencia")}><TagIcon /> Apariencia de la tienda</Link>
       <Link href="/admin/productos" className={link("/admin/productos")}><BoxIcon /> Productos</Link>
 
       <div className="mt-4 flex items-center justify-between px-3 pb-1 pt-2">
