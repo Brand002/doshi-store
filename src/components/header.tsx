@@ -17,7 +17,8 @@ export async function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-doshi-100 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-1.5 px-3 py-3 min-[380px]:gap-2 min-[380px]:px-4 md:flex-nowrap md:gap-6">
+      {/* Celular: una sola fila (menú · logo · cuenta y carrito) y el buscador debajo; el logo se encoge para caber */}
+      <div className="mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 px-3 py-3 min-[380px]:gap-2 min-[380px]:px-4 md:flex md:flex-nowrap md:gap-6">
         {/* Menú hamburguesa (solo celular) */}
         <div className="md:hidden">
           <Drawer title={<Logo />}>
@@ -85,9 +86,9 @@ export async function Header() {
           </Drawer>
         </div>
 
-        <Link href="/" className="min-w-0 shrink"><Logo compact /></Link>
-        <div className="order-3 w-full md:order-none md:flex-1"><SearchBar /></div>
-        <nav className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
+        <Link href="/" className="flex min-w-0 items-center overflow-hidden md:shrink-0 md:overflow-visible"><Logo compact /></Link>
+        <div className="order-3 col-span-3 w-full md:order-none md:flex-1"><SearchBar /></div>
+        <nav className="flex shrink-0 items-center gap-1 justify-self-end">
           <div className="hidden md:block"><ThemeMenu initial={theme} /></div>
           {s ? (
             <details data-dropdown className="group relative hidden md:block">

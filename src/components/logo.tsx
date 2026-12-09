@@ -45,7 +45,8 @@ export function BrandImage({ place, className = "", compact = false, brand, forc
   const imgStyle: CSSProperties = pct ? { width: `${cfg.size}%`, height: `${cfg.size}%` } : { height: h, width: "auto", maxWidth: `min(100%, calc(${h} * 4.5))` };
 
   if (r === "default") return <DoshiMark className={`shrink-0 ${className}`} style={boxStyle} />;
-  const img = (src: string) => <img src={src} alt="" aria-hidden className={`shrink-0 object-contain ${className}`} style={imgStyle} />;
+  // En px la imagen puede encogerse a lo ancho (sin deformarse) si no cabe, por ejemplo en el encabezado del celular
+  const img = (src: string) => <img src={src} alt="" aria-hidden className={`${pct ? "" : "min-w-0"} object-contain object-left ${className}`} style={imgStyle} />;
   if (forceTheme) return img((forceTheme === "dark" ? r.dark : r.light)!);
   if (r.light === r.dark) return img(r.light!);
   // Cada versión dentro de su envoltura: ninguna clase de la imagen (ej. "md:block") puede mostrar las dos a la vez
@@ -58,11 +59,11 @@ export function BrandImage({ place, className = "", compact = false, brand, forc
 }
 
 /** Nombre de la tienda en dos partes: "Doshi" + "Store" (la segunda en color) */
-export function Wordmark({ size = 20, brand, dark }: { size?: number; brand?: BrandInfo; dark?: boolean }) {
+export function Wordmark({ size = 20, brand, dark, className = "" }: { size?: number; brand?: BrandInfo; dark?: boolean; className?: string }) {
   const ctx = useBrand();
   const t = (brand ?? ctx).appearance.texts;
   return (
-    <span className={`whitespace-nowrap font-black tracking-tight ${dark === undefined ? "text-doshi-900" : ""}`} style={{ fontSize: size, ...(dark === undefined ? {} : { color: dark ? "#ede4ff" : "#3b0f80" }) }}>
+    <span className={`min-w-0 truncate whitespace-nowrap font-black tracking-tight ${dark === undefined ? "text-doshi-900" : ""} ${className}`} style={{ fontSize: size, ...(dark === undefined ? {} : { color: dark ? "#ede4ff" : "#3b0f80" }) }}>
       {t.nameA}<span className={dark === undefined ? "text-doshi-500" : ""} style={dark === undefined ? undefined : { color: "#a275ff" }}>{t.nameB}</span>
     </span>
   );
@@ -93,7 +94,11 @@ export function Logo({ place = "header", compact = false, brand, forceTheme }: {
   return (
     <span className="flex min-w-0 items-center gap-2">
       <BrandImage place={place} compact={compact} brand={brand} forceTheme={forceTheme} />
-      {showName && <Wordmark size={compact ? Math.min(text, 20) : text} brand={brand} dark={forceTheme ? forceTheme === "dark" : undefined} />}
+      {showName && (
+        <Wordmark size={compact ? Math.min(text, 20) : text} brand={brand} dark={forceTheme ? forceTheme === "dark" : undefined}
+          // En celular, con una imagen subida, el nombre se oculta para que el logo se vea completo (suele traer el nombre)
+          className={compact && typeof resolveImage(place, cfg.use, b.images) === "object" ? "max-sm:hidden" : ""} />
+      )}
     </span>
   );
 }
