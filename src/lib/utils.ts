@@ -15,6 +15,7 @@ export function productImage(p: { id: string; imageUrl: string | null; imageMime
 
 export const STATUS_LABEL: Record<string, string> = {
   PENDING_PAYMENT: "Pendiente de pago",
+  PAYMENT_REVIEW: "Pago en revisión",
   PAID: "Pagado · por alistar",
   PREPARING: "Alistando",
   SHIPPED: "Enviado",
@@ -24,6 +25,7 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export const STATUS_COLOR: Record<string, string> = {
   PENDING_PAYMENT: "bg-amber-100 text-amber-800",
+  PAYMENT_REVIEW: "bg-sky-100 text-sky-800",
   PAID: "bg-emerald-100 text-emerald-800",
   PREPARING: "bg-sky-100 text-sky-800",
   SHIPPED: "bg-doshi-100 text-doshi-800",

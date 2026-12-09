@@ -107,7 +107,7 @@ export async function paidOrders(start: Date, end: Date, s: FinanceSettings) {
       const c = i.unitCost ?? i.currentCost;
       if (c == null) missingCost = true; else productCost += c * i.quantity;
     }
-    const fee = wompiFee(o.total, s);
+    const fee = o.paymentMethod === "TRANSFER" ? 0 : wompiFee(o.total, s); // la transferencia no paga comisión
     const net = o.total - fee;
     const profit = net - productCost - s.shippingRealCost - s.packagingCost;
     return {

@@ -2,6 +2,7 @@ import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { db, products, categories, orders } from "@/db";
 import { invoicePath, isPaidOrder } from "@/lib/invoices";
+import { getTransferSettings } from "@/lib/transfer";
 import { SITE } from "@/lib/site";
 import { STATUS_LABEL, formatCOP, formatDate } from "@/lib/utils";
 
@@ -11,6 +12,11 @@ export const chatbotEnabled = () => Boolean(process.env.GEMINI_API_KEY);
 
 /** Instrucciones + datos reales de la tienda que recibe la IA en cada conversación. */
 export async function buildSystemPrompt(user: { id: string; name: string } | null) {
+  const tset = await getTransferSettings();
+  const transferOn = tset.mode !== "wompi" && tset.ready;
+  const payInfo = transferOn
+    ? `se paga por TRANSFERENCIA desde la app de cualquier banco o billetera (Bre-B, Nequi, Bancolombia…), a ${tset.key ? `${tset.key} (${tset.keyLabel})` : "la cuenta de la tienda"}${tset.hasQr ? " o escaneando el QR" : ""}. Al finalizar la compra la tienda muestra el total y el QR. El cliente debe enviar la foto del comprobante por este chat con el botón 📎 (o en la página de pago del pedido). Luego un asesor lo verifica: el pedido queda en "Pago en revisión" y cuando se aprueba pasa a "Pagado" y empezamos a alistar. Tú NO puedes aprobar pagos ni confirmar que el dinero llegó; solo explica el proceso.${tset.mode === "both" ? " Si prefiere tarjeta o PSE, en la página de pago está la opción de Wompi." : ""}`
+    : "con Wompi (Bancolombia): PSE, tarjetas débito y crédito Visa y Mastercard, y Nequi.";
   const rows = await db
     .select({ name: products.name, slug: products.slug, price: products.price, stock: products.stock, description: products.description, category: categories.name })
     .from(products)
@@ -24,6 +30,7 @@ export async function buildSystemPrompt(user: { id: string; name: string } | nul
 
   let ordersInfo = "El cliente NO ha iniciado sesión. Si pregunta por sus pedidos, pídele que inicie sesión en /login y vuelva a preguntar, o que revise /cuenta.";
   if (user) {
+    const transfer = transferOn;
     const mine = await db.query.orders.findMany({
       where: eq(orders.userId, user.id),
       orderBy: desc(orders.createdAt),
@@ -36,7 +43,9 @@ export async function buildSystemPrompt(user: { id: string; name: string } | nul
           .map((o) => `- ${o.reference} | ${formatDate(o.createdAt)} | estado: ${STATUS_LABEL[o.status] ?? o.status} | total ${formatCOP(o.total)} | envío a ${o.shipCity}, ${o.shipDepartment}` +
             `${o.carrier ? ` | transportadora: ${o.carrier}` : ""}${o.trackingNumber ? ` | guía: ${o.trackingNumber}` : ""}` +
             ` | productos: ${o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}` +
-            (isPaidOrder(o) ? ` | comprobante PDF: [[pdf:Comprobante ${o.reference}|${invoicePath(o.id)}]]` : ""))
+            (isPaidOrder(o) ? ` | comprobante PDF: [[pdf:Comprobante ${o.reference}|${invoicePath(o.id)}]]` : "") +
+            (transfer && (o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") ? ` | página para pagar con QR/llave: /transferencia/${o.id}` : "") +
+            (o.status === "PAYMENT_REVIEW" ? " | ya envió el comprobante: un asesor lo está verificando" : ""))
           .join("\n")
       : `El cliente ${user.name} inició sesión pero todavía no tiene pedidos.`;
   }
@@ -58,10 +67,11 @@ REGLAS
 
 INFORMACIÓN DE LA TIENDA
 - Para comprar hay que crear cuenta (/registro) o iniciar sesión (/login).
-- Pagos con Wompi (Bancolombia): PSE, tarjetas débito y crédito Visa y Mastercard, y Nequi. Precios en pesos colombianos (COP).
+- Precios en pesos colombianos (COP).
 - Envío: ${formatCOP(shipping)}${free > 0 ? `, gratis en compras desde ${formatCOP(free)}` : ""}. Enviamos a todo ${SITE.country}. El tiempo de entrega depende de la ciudad.
 - Estados de pedido: Pendiente de pago → Pagado · por alistar → Alistando → Enviado (con transportadora y número de guía) → Entregado.
 - El cliente ve sus pedidos, estado y guía en /cuenta. Si un pago fue rechazado no hubo cobro y puede reintentar con "Pagar ahora" en /cuenta. PSE puede tardar unos minutos en confirmarse.
+- PAGOS: ${payInfo}
 - COMPROBANTE / FACTURA: cada pedido pagado tiene un comprobante de compra en PDF (también está en /cuenta → el pedido). Si el cliente lo pide, envíalo copiando EXACTAMENTE la etiqueta [[pdf:…|…]] de ese pedido en una línea sola (la tienda la muestra como archivo para ver o descargar). Nunca inventes etiquetas ni rutas. Aclara, si pregunta, que es un comprobante de compra y no una factura electrónica de la DIAN. Los pedidos sin pagar no tienen comprobante.
 - Cancelaciones, cambios y devoluciones (producto defectuoso o equivocado): las atiende un asesor (ofrece conectarlo con [ASESOR]) o el correo ${SITE.supportEmail} con el número de pedido.
 - Preguntas frecuentes y contacto con un asesor: /ayuda

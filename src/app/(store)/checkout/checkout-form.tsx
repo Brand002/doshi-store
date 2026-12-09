@@ -11,7 +11,7 @@ import { formatCOP } from "@/lib/utils";
 
 type U = { name: string; email: string; phone: string | null; documentType: string | null; documentNumber: string | null; address: string | null; city: string | null; department: string | null; country: string | null; postalCode: string | null };
 
-export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, demo, needsConsent = false }: { user: U; shippingCost: number; freeFrom: number; wompiConfigured: boolean; demo: boolean; needsConsent?: boolean }) {
+export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, demo, needsConsent = false, transfer = false }: { user: U; shippingCost: number; freeFrom: number; wompiConfigured: boolean; demo: boolean; needsConsent?: boolean; transfer?: boolean }) {
   const { items, subtotal, ready } = useCart();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,7 +48,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
     setError(null);
     setLoading(true);
     // La pestaña de pago se abre YA (en el clic) para que el navegador no la bloquee
-    const tab = openPaymentTab();
+    const tab = transfer ? null : openPaymentTab();
     const fd = new FormData(e.currentTarget);
     const get = (k: string) => String(fd.get(k) ?? "");
     try {
@@ -69,6 +69,8 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "No se pudo crear el pedido");
+      // Transferencia: la página con el QR se abre aquí mismo
+      if (data.transfer) { tab?.close(); router.push(data.checkoutUrl); return; }
       // El pago de Wompi se abre en otra pestaña; esta queda esperando la confirmación
       if (sendToPayment(tab, data.checkoutUrl)) router.push(`/pedido/esperando?id=${data.orderId}`);
     } catch (err) {
@@ -113,16 +115,31 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         </div>
         <div className="flex justify-between border-t border-doshi-100 pt-3 text-lg"><span className="font-bold">Total</span><span className="font-black text-doshi-800">{formatCOP(subtotal + shipping - discount)}</span></div>
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
-        {demo ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">🧪 <b>Modo de prueba:</b> no hay llaves de Wompi, se abrirá una pasarela simulada (no se cobra nada).</p>
-          : !wompiConfigured && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">⚠️ Configura las llaves de Wompi en el archivo .env para habilitar los pagos.</p>}
-        <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Abriendo Wompi…</> : "Pagar con Wompi 🔒"}</button>
-        <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-          <span className="badge bg-doshi-100 text-doshi-800">PSE</span>
-          <span className="badge bg-blue-100 text-blue-800">VISA</span>
-          <span className="badge bg-orange-100 text-orange-800">Mastercard</span>
-          <span className="badge bg-pink-100 text-pink-800">Nequi</span>
-        </div>
-        <p className="text-center text-xs text-gray-500">El pago seguro de Wompi (Bancolombia) se abrirá en una pestaña nueva; la tienda sigue abierta aquí.</p>
+        {transfer ? (
+          <>
+            <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Creando tu pedido…</> : "Continuar al pago 🔒"}</button>
+            <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+              <span className="badge bg-doshi-100 text-doshi-800">Bre-B</span>
+              <span className="badge bg-pink-100 text-pink-800">Nequi</span>
+              <span className="badge bg-yellow-100 text-yellow-800">Bancolombia</span>
+              <span className="badge bg-sky-100 text-sky-800">Todos los bancos</span>
+            </div>
+            <p className="text-center text-xs text-gray-500">Pagas con transferencia desde la app de tu banco (QR o llave) y nos envías el comprobante. Sin costos extra.</p>
+          </>
+        ) : (
+          <>
+            {demo ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">🧪 <b>Modo de prueba:</b> no hay llaves de Wompi, se abrirá una pasarela simulada (no se cobra nada).</p>
+              : !wompiConfigured && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">⚠️ Configura las llaves de Wompi en el archivo .env para habilitar los pagos.</p>}
+            <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Abriendo Wompi…</> : "Pagar con Wompi 🔒"}</button>
+            <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+              <span className="badge bg-doshi-100 text-doshi-800">PSE</span>
+              <span className="badge bg-blue-100 text-blue-800">VISA</span>
+              <span className="badge bg-orange-100 text-orange-800">Mastercard</span>
+              <span className="badge bg-pink-100 text-pink-800">Nequi</span>
+            </div>
+            <p className="text-center text-xs text-gray-500">El pago seguro de Wompi (Bancolombia) se abrirá en una pestaña nueva; la tienda sigue abierta aquí.</p>
+          </>
+        )}
       </aside>
     </form>
   );

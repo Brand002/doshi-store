@@ -6,7 +6,7 @@ import { deleteOrderAction, quickStatusAction } from "@/app/actions/admin";
 import { STATUS_LABEL } from "@/lib/utils";
 
 const STATUS_ICON: Record<string, string> = {
-  PENDING_PAYMENT: "⏳", PAID: "💳", PREPARING: "📦", SHIPPED: "🚚", DELIVERED: "✅", CANCELLED: "🚫",
+  PENDING_PAYMENT: "⏳", PAYMENT_REVIEW: "🧾", PAID: "💳", PREPARING: "📦", SHIPPED: "🚚", DELIVERED: "✅", CANCELLED: "🚫",
 };
 
 /** Menú desplegable para gestionar un pedido: cambiar estado, cancelar o eliminar. */

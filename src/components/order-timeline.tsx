@@ -1,6 +1,6 @@
 const steps = [["PAID", "Pagado"], ["PREPARING", "Alistando"], ["SHIPPED", "Enviado"], ["DELIVERED", "Entregado"]] as const;
 export function OrderTimeline({ status }: { status: string }) {
-  if (status === "CANCELLED" || status === "PENDING_PAYMENT") return null;
+  if (status === "CANCELLED" || status === "PENDING_PAYMENT" || status === "PAYMENT_REVIEW") return null;
   const idx = steps.findIndex(([s]) => s === status);
   return (
     <ol className="flex items-center gap-2">

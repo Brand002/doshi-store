@@ -9,9 +9,11 @@ import { OrderUpdateForm, PrintButton } from "./order-form";
 import { OrderMenu } from "../order-menu";
 import { generateGuideForOrderAction } from "@/app/actions/shipments";
 import { invoicePath, isPaidOrder } from "@/lib/invoices";
+import { approveTransferAction, rejectTransferAction } from "@/app/actions/transfer";
+import { ConfirmButton } from "@/app/admin/confirm-button";
 
 export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
-  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, invoice: { columns: { number: true } }, user: { columns: { email: true, name: true } } } });
+  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, invoice: { columns: { number: true } }, proofs: { columns: { id: true, mime: true, status: true, source: true, createdAt: true, reviewNote: true, reviewedBy: true }, orderBy: (p, { desc }) => [desc(p.createdAt)] }, user: { columns: { email: true, name: true } } } });
   if (!o) notFound();
   const units = o.items.reduce((a, i) => a + i.quantity, 0);
 
@@ -38,6 +40,43 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px] print:block">
         <div className="space-y-6">
+          {(o.proofs.length > 0 || o.status === "PAYMENT_REVIEW") && (
+            <section className={`card space-y-4 p-5 print:hidden ${o.status === "PAYMENT_REVIEW" ? "ring-2 ring-sky-300" : ""}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-black">🧾 Comprobante de transferencia</h2>
+                {o.status === "PAYMENT_REVIEW" && <span className="badge bg-sky-100 text-sky-800">Por verificar</span>}
+              </div>
+              {o.status === "PAYMENT_REVIEW" && (
+                <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">Revisa en la app de tu banco que llegó una transferencia por <b>{formatCOP(o.total)}</b> (idealmente con la referencia <b>{o.reference}</b>). Solo aprueba si el dinero ya está en tu cuenta.</p>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {o.proofs.map((p) => (
+                  <a key={p.id} href={`/api/payment-proofs/${p.id}`} target="_blank" rel="noopener" className="block rounded-xl border border-gray-200 p-2 hover:border-doshi-300">
+                    {p.mime === "application/pdf"
+                      ? <div className="grid h-40 place-items-center rounded-lg bg-gray-50 text-sm font-bold text-doshi-700">📄 Abrir PDF</div>
+                      // eslint-disable-next-line @next/next/no-img-element
+                      : <img src={`/api/payment-proofs/${p.id}`} alt="Comprobante" className="h-56 w-full rounded-lg bg-gray-50 object-contain" />}
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-gray-500">{formatDate(p.createdAt)} · {p.source === "chat" ? "por el chat" : "en la web"}</span>
+                      <span className={`badge ${p.status === "approved" ? "bg-emerald-100 text-emerald-800" : p.status === "rejected" ? "bg-red-100 text-red-700" : "bg-sky-100 text-sky-800"}`}>{p.status === "approved" ? `Aprobado${p.reviewedBy ? ` · ${p.reviewedBy}` : ""}` : p.status === "rejected" ? "Rechazado" : "Pendiente"}</span>
+                    </div>
+                    {p.reviewNote && <p className="mt-1 text-xs text-red-700">Motivo: {p.reviewNote}</p>}
+                  </a>
+                ))}
+              </div>
+              {o.status === "PAYMENT_REVIEW" && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <form action={approveTransferAction.bind(null, o.id)}>
+                    <ConfirmButton message={`¿Confirmas que recibiste ${formatCOP(o.total)} del pedido ${o.reference}? Se marcará como pagado, se descontará el inventario y el cliente recibirá su comprobante.`} className="btn w-full bg-emerald-600 py-3 text-white hover:bg-emerald-700">✅ Aprobar pago</ConfirmButton>
+                  </form>
+                  <form action={rejectTransferAction.bind(null, o.id)} className="flex gap-2">
+                    <input name="reason" maxLength={300} placeholder="Motivo (ej: no llegó el dinero)" className="input min-w-0 flex-1 py-2 text-sm" />
+                    <ConfirmButton message="¿Rechazar el comprobante? El pedido vuelve a pendiente de pago y el cliente recibe el motivo por el chat." className="btn shrink-0 border border-red-200 bg-white text-red-700 hover:bg-red-50">Rechazar</ConfirmButton>
+                  </form>
+                </div>
+              )}
+            </section>
+          )}
           <section className="card overflow-hidden">
             <h2 className="p-5 pb-2 text-lg font-black">Lista de alistamiento · {units} unidades</h2>
             <div className="overflow-x-auto">
@@ -70,8 +109,8 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
             <div>
               <h2 className="mb-2 font-black">💳 Pago</h2>
               <dl className="space-y-1 text-sm">
-                <div><dt className="inline text-gray-500">Estado Wompi: </dt><dd className="inline font-bold">{o.paymentStatus ?? "—"}</dd></div>
-                <div><dt className="inline text-gray-500">Medio: </dt><dd className="inline font-bold">{o.paymentMethod ?? "—"}</dd></div>
+                <div><dt className="inline text-gray-500">{o.paymentMethod === "TRANSFER" ? "Estado del pago: " : "Estado Wompi: "}</dt><dd className="inline font-bold">{({ IN_REVIEW: "En revisión", APPROVED: "Aprobado", REJECTED: "Rechazado", DECLINED: "Rechazado", PENDING: "Pendiente" } as Record<string, string>)[o.paymentStatus ?? ""] ?? o.paymentStatus ?? "—"}</dd></div>
+                <div><dt className="inline text-gray-500">Medio: </dt><dd className="inline font-bold">{o.paymentMethod === "TRANSFER" ? "Transferencia (QR / llave)" : o.paymentMethod ?? "—"}</dd></div>
                 <div><dt className="inline text-gray-500">Transacción: </dt><dd className="inline break-all font-mono text-xs">{o.wompiTransactionId ?? "—"}</dd></div>
                 <div><dt className="inline text-gray-500">Pagado: </dt><dd className="inline">{o.paidAt ? formatDate(o.paidAt) : "—"}</dd></div>
                 <div><dt className="inline text-gray-500">Creado: </dt><dd className="inline">{formatDate(o.createdAt)}</dd></div>

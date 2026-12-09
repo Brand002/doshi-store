@@ -17,6 +17,7 @@ const updatedAt = () =>
 export const roleEnum = pgEnum("role", ["CUSTOMER", "ADMIN"]);
 export const orderStatusEnum = pgEnum("order_status", [
   "PENDING_PAYMENT", // creado, esperando pago en Wompi
+  "PAYMENT_REVIEW", // el cliente envió el comprobante de la transferencia: un admin debe verificarlo
   "PAID", // pago aprobado -> por alistar
   "PREPARING", // alistando
   "SHIPPED", // enviado
@@ -240,6 +241,25 @@ export const passwordResets = pgTable(
   (t) => [index("password_resets_user_idx").on(t.userId)],
 );
 
+/* ───────── Comprobantes de transferencia (pago por QR / llave Bre-B) ───────── */
+
+export const paymentProofs = pgTable(
+  "payment_proofs",
+  {
+    id: id(),
+    orderId: text("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    data: bytea("data").notNull(),
+    mime: text("mime").notNull(),
+    source: text("source").notNull().default("web"), // web | chat
+    status: text("status").notNull().default("pending"), // pending | approved | rejected
+    reviewNote: text("review_note"),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("payment_proofs_order_idx").on(t.orderId)],
+);
+
 /* ───────── Finanzas: gastos de la tienda ───────── */
 
 export const expenses = pgTable(
@@ -386,6 +406,7 @@ export const productsRelations = relations(products, ({ one }) => ({
 }));
 export const ordersRelations = relations(orders, ({ one, many }) => ({
   user: one(users, { fields: [orders.userId], references: [users.id] }),
+  proofs: many(paymentProofs),
   invoice: one(invoices, { fields: [orders.id], references: [invoices.orderId] }),
   items: many(orderItems),
   shipments: many(shipments),
@@ -412,4 +433,7 @@ export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 export { sql };
 export const invoicesRelations = relations(invoices, ({ one }) => ({
   order: one(orders, { fields: [invoices.orderId], references: [orders.id] }),
+}));
+export const paymentProofsRelations = relations(paymentProofs, ({ one }) => ({
+  order: one(orders, { fields: [paymentProofs.orderId], references: [orders.id] }),
 }));

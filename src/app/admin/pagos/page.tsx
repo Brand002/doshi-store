@@ -1,5 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { wompiStatus } from "@/lib/wompi";
+import { getTransferSettings } from "@/lib/transfer";
+import { TransferForm } from "./transfer-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pagos (Wompi)" };
@@ -15,7 +17,7 @@ function Row({ ok, warn, label, detail }: { ok: boolean; warn?: boolean; label: 
 
 export default async function PagosPage() {
   await requireAdmin();
-  const s = await wompiStatus();
+  const [s, t] = await Promise.all([wompiStatus(), getTransferSettings()]);
   const want = s.env === "production" ? "prod" : "test";
   const site = s.siteUrl.replace(/\/$/, "");
   const webhook = `${site || "https://TU-DOMINIO"}/api/webhooks/wompi`;
@@ -32,9 +34,11 @@ export default async function PagosPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-doshi-950">💳 Pagos (Wompi)</h1>
-        <p className="text-sm text-gray-500">Estado de la pasarela de pagos: PSE, tarjetas Visa/Mastercard y Nequi.</p>
+        <h1 className="text-2xl font-black text-doshi-950">💳 Pagos</h1>
+        <p className="text-sm text-gray-500">Cómo te pagan los clientes: transferencia con QR / llave (sin comisión) o Wompi.</p>
       </div>
+      <TransferForm s={t} qrVersion={String(Date.now())} />
+      <h2 className="pt-2 text-lg font-black text-doshi-950">Wompi {t.mode === "transfer" && t.ready && <span className="text-sm font-semibold text-gray-500">(desactivado: los clientes pagan por transferencia)</span>}</h2>
 
       <section className={`rounded-2xl p-5 ${mode.c}`}>
         <p className="text-lg font-black">{mode.t}</p>

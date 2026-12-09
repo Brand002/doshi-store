@@ -24,8 +24,9 @@ export const viewport: Viewport = { themeColor: "#240a4d" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [[{ toPrepare }], cats, [{ waitingChats }]] = await Promise.all([
+  const [[{ toPrepare }], [{ toReview }], cats, [{ waitingChats }]] = await Promise.all([
     db.select({ toPrepare: count() }).from(orders).where(eq(orders.status, "PAID")),
+    db.select({ toReview: count() }).from(orders).where(eq(orders.status, "PAYMENT_REVIEW")),
     getCategoriesWithCount(false),
     db.select({ waitingChats: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting")).catch(() => [{ waitingChats: 0 }]),
   ]);
@@ -52,12 +53,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-30 flex items-center gap-2 bg-doshi-950 px-3 py-2 md:hidden print:hidden">
         <Suspense>
           <Drawer dark title={<span className="block rounded-xl bg-white px-3 py-1.5"><Logo /></span>}>
-            <AdminNav toPrepare={toPrepare} categories={navCats} waitingChats={waitingChats} />
+            <AdminNav toPrepare={toPrepare} toReview={toReview} categories={navCats} waitingChats={waitingChats} />
             {footer}
           </Drawer>
         </Suspense>
         <Link href="/admin" className="rounded-xl bg-white px-2 py-1"><Logo /></Link>
         {waitingChats > 0 && <Link href="/admin/chats" className="ml-auto rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-black text-white">💬 {waitingChats}</Link>}
+        {toReview > 0 && <Link href="/admin/pedidos?estado=PAYMENT_REVIEW" className="ml-auto rounded-full bg-sky-500 px-2.5 py-0.5 text-xs font-black text-white">🧾 {toReview}</Link>}
         {toPrepare > 0 && <Link href="/admin/pedidos?estado=PAID" className="ml-auto rounded-full bg-pink-500 px-2.5 py-0.5 text-xs font-black text-white">{toPrepare} por alistar</Link>}
       </header>
 
@@ -67,7 +69,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin" className="block rounded-xl bg-white px-3 py-2"><Logo /></Link>
         </div>
         <div className="px-3 pb-4">
-          <Suspense><AdminNav toPrepare={toPrepare} categories={navCats} waitingChats={waitingChats} /></Suspense>
+          <Suspense><AdminNav toPrepare={toPrepare} toReview={toReview} categories={navCats} waitingChats={waitingChats} /></Suspense>
           {footer}
         </div>
       </aside>

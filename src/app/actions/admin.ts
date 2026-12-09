@@ -196,7 +196,7 @@ async function changeStatus(id: string, status: OrderStatus, extra: Partial<type
     if (status === "CANCELLED" && o.stockDiscounted) {
       await adjustStock(trx, id, 1);
       stockDiscounted = false;
-    } else if (status !== "CANCELLED" && status !== "PENDING_PAYMENT" && !o.stockDiscounted && o.paymentStatus === "APPROVED") {
+    } else if (status !== "CANCELLED" && status !== "PENDING_PAYMENT" && status !== "PAYMENT_REVIEW" && !o.stockDiscounted && o.paymentStatus === "APPROVED") {
       await adjustStock(trx, id, -1);
       stockDiscounted = true;
     }

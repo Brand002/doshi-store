@@ -28,7 +28,7 @@ function useWaitingChats(initial: number) {
   return n;
 }
 
-export function AdminNav({ toPrepare, categories, waitingChats = 0 }: { toPrepare: number; categories: Cat[]; waitingChats?: number }) {
+export function AdminNav({ toPrepare, toReview = 0, categories, waitingChats = 0 }: { toPrepare: number; toReview?: number; categories: Cat[]; waitingChats?: number }) {
   const waiting = useWaitingChats(waitingChats);
   const path = usePathname();
   const sp = useSearchParams();
@@ -41,7 +41,8 @@ export function AdminNav({ toPrepare, categories, waitingChats = 0 }: { toPrepar
       <Link href="/admin" className={link("/admin", true)}><HomeIcon /> Resumen</Link>
       <Link href="/admin/pedidos" className={link("/admin/pedidos")}>
         <ClipboardIcon /> Pedidos
-        {toPrepare > 0 && <span className="ml-auto rounded-full bg-pink-500 px-2 text-xs font-black text-white">{toPrepare}</span>}
+        {toReview > 0 && <span className="ml-auto rounded-full bg-sky-500 px-2 text-xs font-black text-white" title="Comprobantes por verificar">🧾 {toReview}</span>}
+        {toPrepare > 0 && <span className={`${toReview > 0 ? "" : "ml-auto "}rounded-full bg-pink-500 px-2 text-xs font-black text-white`} title="Pagados por alistar">{toPrepare}</span>}
       </Link>
       <Link href="/admin/chats" className={link("/admin/chats")}>
         <ChatIcon /> Chats con clientes
@@ -50,7 +51,7 @@ export function AdminNav({ toPrepare, categories, waitingChats = 0 }: { toPrepar
       <Link href="/admin/guias" className={link("/admin/guias")}><TruckIcon /> Guías de envío</Link>
       <Link href="/admin/agente" className={link("/admin/agente")}><MegaphoneIcon /> Agente publicitario</Link>
       <Link href="/admin/finanzas" className={link("/admin/finanzas")}><ChartIcon /> Finanzas</Link>
-      <Link href="/admin/pagos" className={link("/admin/pagos")}><CardIcon /> Pagos (Wompi)</Link>
+      <Link href="/admin/pagos" className={link("/admin/pagos")}><CardIcon /> Pagos</Link>
       <Link href="/admin/productos" className={link("/admin/productos")}><BoxIcon /> Productos</Link>
 
       <div className="mt-4 flex items-center justify-between px-3 pb-1 pt-2">

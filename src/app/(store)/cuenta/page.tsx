@@ -7,6 +7,7 @@ import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { PayAgainButton } from "@/components/pay-again-button";
+import { transferActive } from "@/lib/transfer";
 import { ProfileForm, PasswordForm } from "./forms";
 import { ThemeSelector } from "@/components/theme-selector";
 import { logoutAction } from "@/app/actions/auth";
@@ -28,6 +29,7 @@ export default async function AccountPage({ searchParams }: { searchParams: { se
   const user = await requireUser("/cuenta");
   const chosen = SECTIONS.includes(searchParams.seccion as Section) ? (searchParams.seccion as Section) : null;
   const active: Section = chosen ?? "pedidos";
+  const transfer = await transferActive();
   const myOrders = await db.query.orders.findMany({ where: eq(orders.userId, user.id), orderBy: desc(orders.createdAt), with: { items: true } });
   const pendingPay = myOrders.filter((o) => o.status === "PENDING_PAYMENT").length;
   const theme = (user.theme ?? "system") as keyof typeof THEME_LABEL;
@@ -106,7 +108,7 @@ export default async function AccountPage({ searchParams }: { searchParams: { se
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                       <StatusBadge status={o.status} />
                       <span className="font-black">{formatCOP(o.total)}</span>
-                      {(o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") && <PayAgainButton orderId={o.id} />}
+                      {(o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") && <PayAgainButton orderId={o.id} transfer={transfer} label={transfer ? "Pagar / enviar comprobante" : "Pagar ahora"} />}
                       {isPaidOrder(o) && <a href={invoicePath(o.id)} target="_blank" rel="noopener" className="btn-ghost px-2 py-1.5 text-xs" title="Comprobante de compra (PDF)">📄 Comprobante</a>}
                       <Link href={`/cuenta/pedidos/${o.id}`} className="btn-secondary px-3 py-1.5 text-xs">Ver detalle</Link>
                     </div>

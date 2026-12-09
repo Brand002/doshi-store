@@ -111,7 +111,7 @@ export async function POST(req: Request) {
       const recent = await db.select().from(chatMessages)
         .where(and(eq(chatMessages.conversationId, conv.id), inArray(chatMessages.role, ["user", "bot", "admin"])))
         .orderBy(desc(chatMessages.createdAt)).limit(12);
-      let history: ChatMsg[] = recent.reverse().map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.content.replace(/\s*\[ASESOR\]\s*$/, "").replace(/\[\[pdf:([^|\]]+)\|[^\]]+\]\]/g, "(archivo adjunto: $1, PDF)") }));
+      let history: ChatMsg[] = recent.reverse().map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.content.replace(/\s*\[ASESOR\]\s*$/, "").replace(/\[\[pdf:([^|\]]+)\|[^\]]+\]\]/g, "(archivo adjunto: $1, PDF)").replace(/\[\[proof:[^\]]+\]\]/g, "(adjuntó el comprobante de pago)") }));
       while (history.length && history[0].role !== "user") history = history.slice(1);
       const system = await buildSystemPrompt(user ? { id: user.id, name: user.name } : null);
       reply = await askGemini(system, history);

@@ -202,7 +202,13 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
                   <div key={m.id} className={right ? "flex justify-end" : "flex justify-start"}>
                     <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${right ? "rounded-br-sm bg-emerald-600 text-white" : m.role === "bot" ? "rounded-bl-sm border border-doshi-100 bg-doshi-50 text-gray-700" : "rounded-bl-sm border bg-white text-gray-900"}`}>
                       <p className={`text-[11px] font-bold ${right ? "text-emerald-100" : "text-gray-400"}`}>{m.role === "bot" ? "🤖 Bot" : m.role === "admin" ? `${m.authorName ?? "Asesor"}` : c.name} · {time(m.createdAt)}</p>
-                      <p className="whitespace-pre-wrap leading-relaxed">{m.role === "bot" ? clean(m.content) : m.content}</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">{(m.role === "bot" ? clean(m.content) : m.content).replace(/\[\[proof:[\w-]+\|(img|pdf)\]\]/g, "").trim()}</p>
+                      {[...m.content.matchAll(/\[\[proof:([\w-]{1,64})\|(img|pdf)\]\]/g)].map((p) => (
+                        <a key={p[1]} href={`/api/payment-proofs/${p[1]}`} target="_blank" rel="noopener" className="mt-1 block">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {p[2] === "pdf" ? <span className="font-bold underline">📄 Ver comprobante (PDF)</span> : <img src={`/api/payment-proofs/${p[1]}`} alt="Comprobante" className="max-h-56 rounded-lg border object-contain" />}
+                        </a>
+                      ))}
                     </div>
                   </div>
                 );

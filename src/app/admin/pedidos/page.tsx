@@ -92,7 +92,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: { es
                   <td className="td"><Link href={`/admin/pedidos/${o.id}`} className="font-bold text-doshi-700 hover:underline">{o.reference}</Link><div className="text-xs text-gray-500">{formatDate(o.createdAt)}</div></td>
                   <td className="td">{o.shipName}<div className="text-xs text-gray-500">{o.shipCity}, {o.shipDepartment}</div></td>
                   <td className="td text-xs text-gray-600">{o.items.map((i) => <div key={i.id}>{i.quantity} × {i.name}</div>)}</td>
-                  <td className="td"><StatusBadge status={o.status} />{o.paymentMethod && <div className="mt-1 text-xs text-gray-500">{o.paymentMethod}</div>}
+                  <td className="td"><StatusBadge status={o.status} />{o.paymentMethod && <div className="mt-1 text-xs text-gray-500">{o.paymentMethod === "TRANSFER" ? "Transferencia" : o.paymentMethod}</div>}
                     {o.wompiTransactionId?.startsWith("DEMO-") && <span className="badge mt-1 bg-amber-100 text-amber-800">Pago de prueba</span>}</td>
                   <td className="td text-right font-bold">{formatCOP(o.total)}</td>
                   <td className="td">

@@ -244,6 +244,23 @@ const STATEMENTS = [
 )`,
   `CREATE INDEX IF NOT EXISTS "expenses_date_idx" ON "expenses" ("date")`,
   `ALTER TABLE "expenses" ENABLE ROW LEVEL SECURITY`,
+  // Pago por transferencia (QR / llave Bre-B) con comprobante que revisa un admin
+  `ALTER TYPE "order_status" ADD VALUE IF NOT EXISTS 'PAYMENT_REVIEW' AFTER 'PENDING_PAYMENT'`,
+  `CREATE TABLE IF NOT EXISTS "payment_proofs" (
+  "id" text PRIMARY KEY NOT NULL,
+  "order_id" text NOT NULL,
+  "data" bytea NOT NULL,
+  "mime" text NOT NULL,
+  "source" text DEFAULT 'web' NOT NULL,
+  "status" text DEFAULT 'pending' NOT NULL,
+  "review_note" text,
+  "reviewed_by" text,
+  "reviewed_at" timestamp with time zone,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "payment_proofs_order_id_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."orders"("id") ON DELETE cascade
+)`,
+  `CREATE INDEX IF NOT EXISTS "payment_proofs_order_idx" ON "payment_proofs" ("order_id")`,
+  `ALTER TABLE "payment_proofs" ENABLE ROW LEVEL SECURITY`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

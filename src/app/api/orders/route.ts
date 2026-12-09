@@ -101,5 +101,11 @@ export async function POST(req: Request) {
     return o;
   });
 
+  // Pago por transferencia (QR / llave): página con el total y el QR, y el bot le pide el comprobante por el chat
+  const { sendPaymentInstructions, transferActive, transferPath } = await import("@/lib/transfer");
+  if (await transferActive()) {
+    await sendPaymentInstructions(order.id).catch((e) => console.error("[transferencia]", e));
+    return NextResponse.json({ orderId: order.id, reference: order.reference, checkoutUrl: transferPath(order.id), transfer: true });
+  }
   return NextResponse.json({ orderId: order.id, reference: order.reference, checkoutUrl: buildCheckoutUrl(order) });
 }

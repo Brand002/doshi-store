@@ -30,6 +30,23 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
   return out;
 }
 
+const PROOF_TAG = /\[\[proof:([\w-]{1,64})\|(img|pdf)\]\]/;
+
+/** Comprobante de pago que el cliente envió por el chat (miniatura o PDF). */
+function ProofThumb({ id, kind }: { id: string; kind: string }) {
+  const href = `/api/payment-proofs/${id}`;
+  return kind === "pdf"
+    ? <a href={href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-2 rounded-lg bg-white/20 px-3 py-2 font-bold underline">📄 Ver PDF</a>
+    // eslint-disable-next-line @next/next/no-img-element
+    : <a href={href} target="_blank" rel="noopener"><img src={href} alt="Comprobante" className="mt-1 max-h-48 rounded-lg border border-white/30 object-contain" /></a>;
+}
+
+function UserText({ text }: { text: string }) {
+  const m = PROOF_TAG.exec(text);
+  if (!m) return <p className="whitespace-pre-wrap">{text}</p>;
+  return <><p className="whitespace-pre-wrap">{text.replace(PROOF_TAG, "").trim()}</p><ProofThumb id={m[1]} kind={m[2]} /></>;
+}
+
 const PDF_TAG = /^\s*\[\[pdf:([^|\]]{1,80})\|(\/api\/orders\/[\w-]{1,64}\/comprobante)\]\]\s*$/;
 const hasPdf = (m: { content: string }) => m.content.includes("[[pdf:");
 
@@ -88,6 +105,7 @@ export function ChatWidget() {
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef(open);
   openRef.current = open;
@@ -202,6 +220,24 @@ export function ChatWidget() {
     finally { setBusy(false); }
   }
 
+  /** Envía la foto o PDF del comprobante de pago del pedido pendiente. */
+  async function sendProof(file: File) {
+    if (busy) return;
+    if (file.size > 6 * 1024 * 1024) { setError("El archivo es muy pesado (máximo 6 MB)."); return; }
+    setBusy(true); setError(null);
+    try {
+      const fd = new FormData();
+      if (conv) { fd.append("id", conv.id); fd.append("token", conv.token); }
+      fd.append("file", file);
+      const res = await fetch("/api/chat/proof", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "No se pudo enviar el comprobante.");
+      if (data.id && data.token && (!conv || conv.id !== data.id)) { const c = { id: data.id, token: data.token }; setConv(c); saveConv(c); }
+      merge(data.messages ?? []);
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
   async function handoff() {
     if (busy) return;
     setBusy(true);
@@ -273,7 +309,7 @@ export function ChatWidget() {
                 <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
                   <div className={`max-w-[85%] space-y-0.5 rounded-2xl px-3.5 py-2 leading-relaxed ${mine ? "rounded-br-sm bg-doshi-600 text-white" : m.role === "admin" ? "rounded-bl-sm border border-emerald-200 bg-emerald-50 text-gray-800" : "rounded-bl-sm border border-doshi-100 bg-white text-gray-800"}`}>
                     {m.role === "admin" && <p className="text-[11px] font-black text-emerald-700">{m.authorName ?? "Asesor"} · Asesor</p>}
-                    {mine ? <p className="whitespace-pre-wrap">{m.content}</p> : <Rich text={m.content} />}
+                    {mine ? <UserText text={m.content} /> : <Rich text={m.content} />}
                   </div>
                 </div>
               );
@@ -301,6 +337,10 @@ export function ChatWidget() {
           </div>
 
           <form className="flex shrink-0 items-end gap-2 border-t border-doshi-100 p-3" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) sendProof(f); }} />
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} title="Enviar comprobante de pago (foto o PDF)" aria-label="Adjuntar comprobante de pago"
+              className="grid h-[44px] w-10 shrink-0 place-items-center rounded-xl border border-doshi-200 text-lg text-doshi-700 hover:bg-doshi-50 disabled:opacity-50">📎</button>
             <textarea
               ref={inputRef}
               rows={1}

@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { PayAgainButton } from "@/components/pay-again-button";
+import { transferActive } from "@/lib/transfer";
 import { OrderTimeline } from "@/components/order-timeline";
 import { invoicePath, isPaidOrder } from "@/lib/invoices";
 
@@ -15,15 +16,18 @@ export default async function MyOrderPage({ params }: { params: { id: string } }
   const user = await requireUser("/cuenta");
   const o = await db.query.orders.findFirst({ where: and(eq(orders.id, params.id), eq(orders.userId, user.id)), with: { items: true, invoice: { columns: { number: true } } } });
   if (!o) notFound();
+  const transfer = await transferActive();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Link href="/cuenta" className="text-sm font-semibold text-doshi-700">← Mis pedidos</Link>
       <div className="card space-y-6 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h1 className="text-xl font-black">{o.reference}</h1><p className="text-sm text-gray-500">{formatDate(o.createdAt)}</p></div>
-          <div className="flex items-center gap-2"><StatusBadge status={o.status} />{(o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") && <PayAgainButton orderId={o.id} />}</div>
+          <div className="flex items-center gap-2"><StatusBadge status={o.status} />{(o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") && <PayAgainButton orderId={o.id} transfer={transfer} label={transfer ? "Pagar / enviar comprobante" : "Pagar ahora"} />}</div>
         </div>
         <OrderTimeline status={o.status} />
+        {o.status === "PAYMENT_REVIEW" && <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">🧾 Recibimos tu comprobante y lo estamos verificando. Te avisamos por el chat apenas el pago quede aprobado. <Link href={`/transferencia/${o.id}`} className="font-bold underline">Ver detalle</Link></p>}
+        {o.status === "PENDING_PAYMENT" && o.paymentStatus === "REJECTED" && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">No pudimos confirmar tu pago. Revisa el chat para ver el motivo y vuelve a enviar el comprobante.</p>}
         {o.trackingNumber && <p className="rounded-xl bg-doshi-50 p-3 text-sm">🚚 Enviado con <b>{o.carrier || "transportadora"}</b> · Guía <b>{o.trackingNumber}</b></p>}
         <table className="w-full text-sm">
           <tbody className="divide-y divide-doshi-100">
