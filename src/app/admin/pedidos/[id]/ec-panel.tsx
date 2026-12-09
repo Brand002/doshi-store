@@ -7,7 +7,8 @@ import { formatCOP } from "@/lib/utils";
 
 type O = {
   id: string; status: string; shippingCost: number;
-  shipQuote: { carrier: string; days: number; price: number; source: string } | null;
+  shipQuote: { carrier: string; days: number; price: number; pack?: number; source: string } | null;
+  ecDetail: { flete: number; insurance: number; weight: number; length: number; width: number; height: number } | null;
   ecOrderId: number | null; ecTracker: string | null; ecLabelUrl: string | null; ecCost: number | null; ecStatus: string | null; ecSandbox: boolean | null; carrier: string | null;
 };
 type Defaults = { weight: number; length: number; width: number; height: number; requestPickup: boolean; pickupDate: string; sandbox: boolean; keySet: boolean };
@@ -17,6 +18,10 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
   const [msg, setMsg] = useState<EcState>();
   const [pending, start] = useTransition();
   const paid = ["PAID", "PREPARING", "SHIPPED"].includes(o.status);
+  // Lo que el cliente pagó por la guía (sin el empaque, que va aparte en Finanzas)
+  const pack = o.shipQuote?.pack ?? 0;
+  const guidePaid = Math.max(0, o.shippingCost - pack);
+  const diff = o.ecCost != null ? guidePaid - o.ecCost : 0;
   const run = (fn: () => Promise<EcState>) => start(async () => setMsg(await fn()));
 
   return (
@@ -34,9 +39,17 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
             <div><dt className="inline text-gray-500">N.º de guía: </dt><dd className="inline font-mono font-bold">{o.ecTracker ?? "—"}</dd></div>
             <div><dt className="inline text-gray-500">Orden Envíoclick: </dt><dd className="inline font-mono">{o.ecOrderId}</dd></div>
             <div><dt className="inline text-gray-500">Estado: </dt><dd className="inline font-semibold">{o.ecStatus ?? "—"}</dd></div>
-            {o.ecCost != null && <div><dt className="inline text-gray-500">Costo real: </dt><dd className="inline font-bold">{formatCOP(o.ecCost)}</dd>
-              {o.shippingCost > 0 && <span className={`ml-1 text-xs font-semibold ${o.shippingCost - o.ecCost >= 0 ? "text-emerald-700" : "text-red-600"}`}>({o.shippingCost - o.ecCost >= 0 ? "+" : ""}{formatCOP(o.shippingCost - o.ecCost)} vs. lo cobrado)</span>}</div>}
           </dl>
+          {o.ecCost != null && (
+            <div className="rounded-xl bg-gray-50 p-3 text-xs">
+              <div className="flex justify-between"><span>Cliente pagó de envío</span><b>{o.shippingCost === 0 ? "Gratis" : formatCOP(o.shippingCost)}</b></div>
+              {pack > 0 && <div className="flex justify-between text-gray-500"><span>· de eso, empaque</span><span>{formatCOP(pack)}</span></div>}
+              {pack > 0 && <div className="flex justify-between text-gray-500"><span>· de eso, guía</span><span>{formatCOP(guidePaid)}</span></div>}
+              <div className="mt-1 flex justify-between border-t pt-1"><span>Guía real</span><b>{formatCOP(o.ecCost)}</b></div>
+              {o.ecDetail && <div className="text-gray-500">flete {formatCOP(o.ecDetail.flete)} + seguro {formatCOP(o.ecDetail.insurance)} · {o.ecDetail.weight} kg, {o.ecDetail.length}×{o.ecDetail.width}×{o.ecDetail.height} cm</div>}
+              <div className={`mt-1 flex justify-between border-t pt-1 font-bold ${diff >= 0 ? "text-emerald-700" : "text-red-600"}`}><span>{diff >= 0 ? "Sobra" : "Pones tú"}</span><span>{formatCOP(Math.abs(diff))}</span></div>
+            </div>
+          )}
           <div className="grid gap-2">
             {o.ecLabelUrl && <a href={o.ecLabelUrl} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">🖨️ Descargar etiqueta (PDF)</a>}
             <div className="grid grid-cols-2 gap-2">

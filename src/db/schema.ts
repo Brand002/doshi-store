@@ -101,7 +101,8 @@ export const productImages = pgTable(
   (t) => [index("product_images_product_idx").on(t.productId, t.position)],
 );
 
-export type ShipQuote = { carrier: string; product: string; idCarrier: number; idProduct: number; flete: number; insurance: number; days: number; price: number; source: "envioclick" | "fijo" };
+export type ShipQuote = { carrier: string; product: string; idCarrier: number; idProduct: number; flete: number; insurance: number; days: number; price: number; pack?: number; source: "envioclick" | "fijo" };
+export type EcDetail = { flete: number; insurance: number; weight: number; length: number; width: number; height: number };
 
 export const orders = pgTable(
   "orders",
@@ -143,6 +144,7 @@ export const orders = pgTable(
     ecTracker: text("ec_tracker"), // número de guía de la transportadora
     ecLabelUrl: text("ec_label_url"), // PDF de la etiqueta
     ecCost: integer("ec_cost"), // lo que realmente costó la guía (flete + seguro)
+    ecDetail: jsonb("ec_detail").$type<EcDetail>(), // desglose: flete, seguro y paquete con el que se generó
     ecStatus: text("ec_status"), // último estado del rastreo
     ecSandbox: boolean("ec_sandbox"), // guía de prueba (no se cobra ni se recoge)
     ecCheckedAt: timestamp("ec_checked_at", { withTimezone: true }),

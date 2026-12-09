@@ -129,7 +129,9 @@ export async function quoteRates(opts: { origin5: string; originAddress: string;
   return rates;
 }
 
-export const rateCost = (r: Rate) => Math.round(r.flete + (r.minimumInsurance || 0));
+/** Lo que cuesta la guía de verdad: flete + seguro mínimo + seguro extra por el valor declarado
+ *  (la guía se genera asegurada por el valor del pedido; si se cotiza sin el extra, el checkout cobra de menos). */
+export const rateCost = (r: Rate) => Math.round(r.flete + (r.minimumInsurance || 0) + (r.extraInsurance || 0));
 
 export function pickRate(rates: Rate[], s: EnvioclickSettings, prefer?: Pick<ShipQuote, "idCarrier" | "idProduct"> | null) {
   const k = (c: string) => c.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
@@ -194,7 +196,7 @@ export async function shippingQuoteFor(input: { city: string; department: string
     const price = priceFor(r, s, pack);
     return {
       ok: true, cost: isFree ? 0 : price, free: isFree, dane,
-      quote: { carrier: pretty(r.carrier), product: r.product, idCarrier: r.idCarrier, idProduct: r.idProduct, flete: r.flete, insurance: r.minimumInsurance || 0, days: r.deliveryDays, price, source: "envioclick" },
+      quote: { carrier: pretty(r.carrier), product: r.product, idCarrier: r.idCarrier, idProduct: r.idProduct, flete: r.flete, insurance: (r.minimumInsurance || 0) + (r.extraInsurance || 0), days: r.deliveryDays, price, pack: s.chargePackaging ? pack : 0, source: "envioclick" },
     };
   } catch (e) {
     console.error("[envioclick] cotización falló, se usa la tarifa fija:", (e as Error).message);
@@ -264,10 +266,11 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
     },
   });
   if (!data?.idOrder) throw new Error("Envíoclick no devolvió el número de la guía");
-  const cost = Math.round(r.flete + (r.minimumInsurance || 0) + (r.extraInsurance || 0));
+  const cost = rateCost(r);
   await db.update(orders).set({
     ecOrderId: data.idOrder, ecTracker: data.tracker || null, ecLabelUrl: data.url || null, ecCost: cost,
     ecStatus: requestPickup ? "Pendiente de recolección" : "Guía generada", ecSandbox: sandbox, ecCheckedAt: new Date(),
+    ecDetail: { flete: Math.round(r.flete), insurance: Math.round((r.minimumInsurance || 0) + (r.extraInsurance || 0)), ...pkg },
     shipDane: dest, carrier: pretty(r.carrier), trackingNumber: data.tracker || String(data.idOrder),
     ...(o.status === "PAID" ? { status: "PREPARING" as const } : {}),
   }).where(eq(orders.id, o.id));
@@ -282,7 +285,7 @@ export async function cancelEcGuide(orderId: string) {
     const d = await ec<{ not_valid_orders: number[] }>("/cancellation/batch/order", { idOrders: [o.ecOrderId] });
     if (d?.not_valid_orders?.includes(o.ecOrderId)) throw new Error("Envíoclick no permite cancelar esta guía (puede que ya la hayan recogido)");
   }
-  await db.update(orders).set({ ecOrderId: null, ecTracker: null, ecLabelUrl: null, ecCost: null, ecStatus: "Cancelada", ecSandbox: null, trackingNumber: null })
+  await db.update(orders).set({ ecOrderId: null, ecTracker: null, ecLabelUrl: null, ecCost: null, ecDetail: null, ecStatus: "Cancelada", ecSandbox: null, trackingNumber: null })
     .where(eq(orders.id, orderId));
 }
 

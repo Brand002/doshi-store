@@ -271,6 +271,7 @@ const STATEMENTS = [
   `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_status" text`,
   `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_sandbox" boolean`,
   `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_checked_at" timestamp with time zone`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_detail" jsonb`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };
