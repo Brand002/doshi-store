@@ -2,9 +2,10 @@
 // de qué tamaño, y los textos principales. Lo edita el admin en Panel → Apariencia de la tienda.
 
 export type Slot = "main" | "icon"; // logo principal · ícono / mascota (compartidos)
-// custom = imagen propia de ese lugar · default = mascota Doshi original · none = no mostrar
-export type Use = Slot | "custom" | "default" | "none";
 export type Place = "header" | "admin" | "hero" | "footer" | "chat" | "pages" | "placeholder" | "pdf" | "favicon";
+// Cualquier imagen subida ("main", "icon" o la de un lugar, ej. "p:chat"), la mascota original o nada.
+// ("custom" es del formato anterior = la imagen del propio lugar)
+export type Use = Slot | `p:${Place}` | "custom" | "default" | "none";
 export type Frame = "circle" | "rounded" | "none";
 export type PlaceCfg = {
   use: Use; size: number; showName?: boolean; mobile?: boolean;
@@ -58,7 +59,12 @@ export const DEFAULT_APPEARANCE: Appearance = {
   },
 };
 
-export const USE_LABEL: Record<Use, string> = { main: "Logo principal", icon: "Ícono / mascota", custom: "Imagen propia", default: "Mascota Doshi original", none: "No mostrar" };
+/** Nombre de cada imagen para mostrar en el panel */
+export function imageLabel(k: ImgKey) {
+  if (k === "main") return "Logo principal";
+  if (k === "icon") return "Ícono / mascota";
+  return `Imagen de ${PLACES.find((p) => `p:${p.id}` === k)?.title.toLowerCase() ?? k}`;
+}
 
 /** Une lo guardado con los valores por defecto y limita los tamaños */
 export function normalizeAppearance(v: Partial<Appearance> | null | undefined): Appearance {
@@ -66,8 +72,9 @@ export function normalizeAppearance(v: Partial<Appearance> | null | undefined): 
   for (const p of PLACES) {
     const got = (v?.places as Partial<Record<Place, Partial<PlaceCfg>>> | undefined)?.[p.id] ?? {};
     const d = DEFAULT_APPEARANCE.places[p.id];
-    const okUse: Use[] = ["main", "icon", "custom", "default", ...(p.none ? (["none"] as Use[]) : [])];
-    const use = okUse.includes(got.use as Use) ? (got.use as Use) : d.use;
+    const okUse: string[] = ["main", "icon", "default", ...PLACES.map((x) => `p:${x.id}`), ...(p.none ? ["none"] : [])];
+    const raw = got.use === "custom" ? `p:${p.id}` : got.use;
+    const use = okUse.includes(raw as string) ? (raw as Use) : d.use;
     const size = p.unit ? Math.min(p.max, Math.max(p.min, Math.round(Number(got.size) || d.size))) : 0;
     places[p.id] = {
       use, size,
@@ -89,7 +96,8 @@ export type BrandImages = Partial<Record<ImgKey, { light: string | null; dark: s
 export function resolveImage(place: Place, use: Use, imgs: BrandImages): { light: string | null; dark: string | null } | "default" | "none" {
   if (use === "none") return "none";
   if (use === "default") return "default";
-  const order: ImgKey[] = use === "custom" ? [placeKey(place), "icon", "main"] : use === "main" ? ["main", "icon"] : ["icon", "main"];
+  const first: ImgKey = use === "custom" ? placeKey(place) : (use as ImgKey);
+  const order: ImgKey[] = first === "main" ? ["main", "icon"] : first === "icon" ? ["icon", "main"] : [first, "icon", "main"];
   for (const k of order) {
     const i = imgs[k];
     if (i && (i.light || i.dark)) return { light: i.light ?? i.dark, dark: i.dark ?? i.light };

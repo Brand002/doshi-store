@@ -6,7 +6,7 @@ import { saveAppearanceAction } from "@/app/actions/brand";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { BrandImage, ChatMark, DoshiMark, Logo } from "@/components/logo";
 import type { BrandInfo } from "@/components/brand-context";
-import { PLACES, USE_LABEL, placeKey, resolveImage, type Appearance, type BrandImages, type Frame, type ImgKey, type Place, type PlaceCfg, type Texts, type Use } from "@/lib/appearance";
+import { PLACES, imageLabel, placeKey, resolveImage, type Appearance, type BrandImages, type Frame, type ImgKey, type Place, type PlaceCfg, type Texts, type Use } from "@/lib/appearance";
 
 type Theme = "light" | "dark";
 type Key = `${ImgKey}_${Theme}`;
@@ -60,7 +60,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
         {/* 1. Imágenes */}
         <section className="card space-y-4 p-5">
           <div><h2 className="text-lg font-black text-doshi-950">1. Imágenes</h2>
-            <p className="text-sm text-gray-500">Cada una puede tener versión para modo claro y para modo oscuro (opcional: si falta, se usa la otra). PNG con fondo transparente, máx. 2 MB.</p></div>
+            <p className="text-sm text-gray-500">Las dos imágenes generales de la marca. Cada lugar de abajo puede usar estas u otra distinta. Versión para modo oscuro opcional (si falta, se usa la clara). PNG con fondo transparente, máx. 2 MB.</p></div>
           <div className="grid gap-4 lg:grid-cols-2">
             {SLOTS.map((sl) => <ImageSlots key={sl.id} k={sl.id} title={sl.title} help={sl.help} {...slotProps} />)}
           </div>
@@ -69,22 +69,22 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
         {/* 2. Dónde sale cada uno */}
         <section className="card space-y-4 p-5">
           <div><h2 className="text-lg font-black text-doshi-950">2. Dónde sale cada logo y de qué tamaño</h2>
-            <p className="text-sm text-gray-500">Si eliges una imagen que no has subido, se usa la otra; si no hay ninguna, la mascota Doshi original.</p></div>
+            <p className="text-sm text-gray-500">En cada lugar elige cualquier imagen ya subida o sube una nueva solo para ese lugar (con su versión para modo oscuro). Las que subas aparecen también en las galerías de los demás lugares.</p></div>
           <div className="divide-y">
             {PLACES.map((p) => {
               const c = app.places[p.id];
-              const uses: Use[] = ["main", "icon", "custom", "default", ...(p.none ? (["none"] as Use[]) : [])];
+              const own = placeKey(p.id);
               return (
                 <div key={p.id} className="grid gap-3 py-4 md:grid-cols-[220px_minmax(0,1fr)]">
                   <div><p className="font-bold">{p.title}</p><p className="text-xs text-gray-500">{p.where}</p></div>
                   <div className="space-y-2">
-                    <div className="flex flex-wrap gap-1.5">
-                      {uses.map((u) => (
-                        <button key={u} type="button" onClick={() => setPlace(p.id, { use: u })}
-                          className={`rounded-full border px-3 py-1 text-xs font-semibold ${c.use === u ? "border-doshi-600 bg-doshi-600 text-white" : "border-gray-200 text-gray-700 hover:border-doshi-300"}`}>{USE_LABEL[u]}</button>
-                      ))}
+                    <ImagePicker place={p.id} use={c.use} allowNone={Boolean(p.none)} images={images}
+                      onPick={(u) => setPlace(p.id, { use: u })}
+                      onUpload={() => { setPlace(p.id, { use: own }); inputs.current[`${own}_light` as Key]?.click(); }} />
+                    {/* Imagen de este lugar: versión clara y oscura (los campos existen siempre para poder subir desde la galería) */}
+                    <div className={c.use === own ? "" : "hidden"}>
+                      <ImageSlots k={own} title={`Imagen de ${p.title.toLowerCase()}`} help="Puedes usarla también en otros lugares desde su galería." compact {...slotProps} />
                     </div>
-                    {c.use === "custom" && <ImageSlots k={placeKey(p.id)} title={`Imagen propia · ${p.title}`} help="Solo se usa aquí. Si no la subes, se usa el ícono o el logo principal." compact {...slotProps} />}
                     {p.frame && c.use !== "none" && (
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="w-14 text-xs text-gray-500">Marco</span>
@@ -256,8 +256,8 @@ function ImageSlots({ k, title, help, compact = false, images, inputs, pickFile,
           return (
             <div key={t} className="space-y-1.5">
               <p className="text-xs font-bold">{t === "light" ? "☀️ Modo claro" : "🌙 Modo oscuro"}</p>
-              <div className={`grid ${compact ? "h-16" : "h-24"} place-items-center rounded-lg border p-2`} style={{ background: BG[t].card, borderColor: BG[t].border }}>
-                {src ? <img src={src} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-center text-[11px]" style={{ color: BG[t].muted }}>{t === "dark" && images[k]?.light ? "Usa la del modo claro" : "Sin imagen"}</span>}
+              <div className={`flex ${compact ? "h-16" : "h-24"} items-center justify-center overflow-hidden rounded-lg border p-2`} style={{ background: BG[t].card, borderColor: BG[t].border }}>
+                {src ? <img src={src} alt="" className="h-full w-full object-contain" /> : <span className="text-center text-[11px]" style={{ color: BG[t].muted }}>{t === "dark" && images[k]?.light ? "Usa la del modo claro" : "Sin imagen"}</span>}
               </div>
               <label className="btn-secondary w-full cursor-pointer !py-1.5 text-xs">
                 {src ? "Cambiar" : "Subir"}
@@ -268,6 +268,45 @@ function ImageSlots({ k, title, help, compact = false, images, inputs, pickFile,
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Galería de un lugar: cualquier imagen ya subida, subir una nueva, la mascota original o nada */
+function ImagePicker({ place, use, allowNone, images, onPick, onUpload }: {
+  place: Place; use: Use; allowNone: boolean; images: BrandImages; onPick: (u: Use) => void; onUpload: () => void;
+}) {
+  const own = placeKey(place);
+  const available = (Object.keys(images) as ImgKey[]).filter((k) => images[k]?.light || images[k]?.dark)
+    .sort((a, b) => (a === own ? -1 : b === own ? 1 : 0) || ALL_KEYS.indexOf(a) - ALL_KEYS.indexOf(b));
+  const current = use === "custom" ? own : use;
+  const tile = (selected: boolean) => `flex w-20 flex-col items-center gap-1 rounded-xl border p-1.5 text-center text-[10px] font-semibold leading-tight transition ${selected ? "border-doshi-600 bg-doshi-50 ring-2 ring-doshi-300 text-doshi-800" : "border-gray-200 text-gray-600 hover:border-doshi-300"}`;
+  const thumb = "flex h-12 w-full items-center justify-center overflow-hidden rounded-lg bg-[repeating-conic-gradient(#f3f0f9_0_25%,#fff_0_50%)] bg-[length:12px_12px]";
+  return (
+    <div className="flex flex-wrap gap-2">
+      {available.map((k) => {
+        const src = images[k]!.light ?? images[k]!.dark!;
+        return (
+          <button key={k} type="button" onClick={() => onPick(k)} className={tile(current === k)} title={imageLabel(k)}>
+            <span className={thumb}><img src={src} alt="" className="h-full w-full object-contain" /></span>
+            <span className="line-clamp-2">{k === own ? "Imagen de aquí" : imageLabel(k)}</span>
+          </button>
+        );
+      })}
+      {!available.includes(own) && (
+        <button type="button" onClick={onUpload} className={tile(false) + " border-dashed"}>
+          <span className={thumb + " text-xl text-doshi-600"}>＋</span>
+          <span>Subir imagen para aquí</span>
+        </button>
+      )}
+      <button type="button" onClick={() => onPick("default")} className={tile(current === "default")}>
+        <span className={thumb}><DoshiMark className="h-10 w-10" /></span><span>Mascota Doshi</span>
+      </button>
+      {allowNone && (
+        <button type="button" onClick={() => onPick("none")} className={tile(current === "none")}>
+          <span className={thumb + " text-lg text-gray-400"}>⦸</span><span>No mostrar</span>
+        </button>
+      )}
     </div>
   );
 }
