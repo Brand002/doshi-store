@@ -6,7 +6,7 @@ import { TrashIcon } from "@/components/icons";
 import { DoshiMark } from "@/components/logo";
 import { formatCOP } from "@/lib/utils";
 
-export function CartView({ shippingCost, freeFrom }: { shippingCost: number; freeFrom: number }) {
+export function CartView({ shippingCost, freeFrom, byCity = false }: { shippingCost: number; freeFrom: number; byCity?: boolean }) {
   const { items, subtotal, setQty, remove, ready } = useCart();
   if (!ready) return null;
   const shipping = subtotal === 0 ? 0 : freeFrom > 0 && subtotal >= freeFrom ? 0 : shippingCost;
@@ -47,9 +47,9 @@ export function CartView({ shippingCost, freeFrom }: { shippingCost: number; fre
       <aside className="card h-fit space-y-3 p-5 lg:sticky lg:top-24">
         <h2 className="text-lg font-black">Resumen</h2>
         <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-bold">{formatCOP(subtotal)}</span></div>
-        <div className="flex justify-between text-sm"><span>Envío</span><span className="font-bold">{shipping === 0 ? "Gratis" : formatCOP(shipping)}</span></div>
+        <div className="flex justify-between text-sm"><span>Envío</span><span className="font-bold">{shipping === 0 ? "Gratis" : byCity ? <span className="text-xs font-semibold text-gray-500">Según tu ciudad</span> : formatCOP(shipping)}</span></div>
         {freeFrom > 0 && subtotal < freeFrom && <p className="rounded-lg bg-doshi-50 p-2 text-xs text-doshi-800">Te faltan {formatCOP(freeFrom - subtotal)} para envío gratis 🚚</p>}
-        <div className="flex justify-between border-t border-doshi-100 pt-3 text-lg"><span className="font-bold">Total</span><span className="font-black text-doshi-800">{formatCOP(subtotal + shipping)}</span></div>
+        <div className="flex justify-between border-t border-doshi-100 pt-3 text-lg"><span className="font-bold">Total</span><span className="font-black text-doshi-800">{formatCOP(subtotal + (byCity ? 0 : shipping))}{byCity && shipping > 0 && <span className="block text-right text-xs font-semibold text-gray-500">+ envío</span>}</span></div>
         <Link href="/checkout" className="btn-primary w-full py-3">Continuar con el pago</Link>
         <Link href="/" className="btn-ghost w-full">Seguir comprando</Link>
       </aside>

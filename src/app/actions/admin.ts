@@ -202,9 +202,18 @@ async function changeStatus(id: string, status: OrderStatus, extra: Partial<type
     }
     await trx.update(orders).set({ ...extra, status, stockDiscounted }).where(eq(orders.id, id));
   });
-  // Al alistar o enviar un pedido se genera su guía automáticamente (si aún no tiene)
+  // Al alistar o enviar un pedido se genera su guía automáticamente (si aún no tiene):
+  // con Envíoclick activo, la guía real (solo si está marcada la opción); si no, la guía manual.
   if (status === "PREPARING" || status === "SHIPPED") {
-    try { await ensureShipmentForOrder(id); } catch (e) { console.error("[guías] no se pudo crear la guía automática", e); }
+    const { ecKeySet, getEcSettings, generateEcGuide } = await import("@/lib/envioclick");
+    const ec = ecKeySet() ? await getEcSettings() : null;
+    if (ec?.enabled) {
+      if (ec.autoGuide && status === "PREPARING") {
+        try { await generateEcGuide(id); } catch (e) { console.error("[envioclick] guía automática:", (e as Error).message); }
+      }
+    } else {
+      try { await ensureShipmentForOrder(id); } catch (e) { console.error("[guías] no se pudo crear la guía automática", e); }
+    }
   }
 }
 

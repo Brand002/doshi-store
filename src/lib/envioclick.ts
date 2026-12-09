@@ -1,0 +1,316 @@
+import "server-only";
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { db, orders, settings, type ShipQuote } from "@/db";
+import { daneCode, daneCode8 } from "./dane";
+import { getSender, contentByCategory } from "./shipments";
+import { shippingFor } from "./utils";
+
+/* Envíoclick (https://apidoc.envioclickpro.com.co): cotiza con varias transportadoras,
+   genera la guía real (con recolección) y da el rastreo. Todas las llamadas salen del servidor. */
+
+const BASE = process.env.ENVIOCLICK_BASE_URL || "https://api.envioclickpro.com.co/api/v2"; // la variable solo se usa en pruebas locales
+
+export type EnvioclickSettings = {
+  enabled: boolean; // cotizar en el checkout con Envíoclick (si no, tarifa fija)
+  sandbox: boolean; // guías de prueba: no se cobran ni se recogen
+  weight: number; length: number; width: number; height: number; // paquete típico (kg / cm)
+  margin: number; // pesos que se suman al costo real (empaque, imprevistos)
+  roundTo: number; // redondeo hacia arriba del precio al cliente
+  choose: "cheapest" | "fastest";
+  carriers: string[]; // transportadoras permitidas (vacío = todas)
+  requestPickup: boolean; // pedir que pasen a recoger
+  autoGuide: boolean; // generar la guía sola al pasar el pedido a "Alistando"
+};
+export const EC_DEFAULTS: EnvioclickSettings = {
+  enabled: true, sandbox: true, weight: 1, length: 20, width: 15, height: 10,
+  margin: 0, roundTo: 100, choose: "cheapest", carriers: [], requestPickup: true, autoGuide: false,
+};
+
+export const EC_CARRIERS = ["Coordinadora", "Envía", "Interrapidísimo", "Servientrega", "TCC", "99 Minutos", "Mensajeros Urbanos", "Pibox"];
+
+export const ecKeySet = () => Boolean(process.env.ENVIOCLICK_API_KEY?.trim());
+
+export async function getEcSettings(): Promise<EnvioclickSettings> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, "envioclick")).catch(() => []);
+  return { ...EC_DEFAULTS, ...((row?.value ?? {}) as Partial<EnvioclickSettings>) };
+}
+
+export async function saveEcSettings(s: EnvioclickSettings) {
+  await db.insert(settings).values({ key: "envioclick", value: s })
+    .onConflictDoUpdate({ target: settings.key, set: { value: s, updatedAt: new Date() } });
+}
+
+/* ───────── Llamadas a la API ───────── */
+
+type EcResponse<T> = { status: string; status_codes?: number[]; status_messages?: unknown; data: T };
+
+function errorText(m: unknown): string {
+  if (!m) return "";
+  if (typeof m === "string") return m;
+  if (Array.isArray(m)) return m.map(errorText).filter(Boolean).join(" · ");
+  if (typeof m === "object") return Object.entries(m as Record<string, unknown>).map(([k, v]) => {
+    const t = errorText(v);
+    return k === "error" || k === "request" ? t : t ? `${k}: ${t}` : k;
+  }).filter(Boolean).join(" · ");
+  return String(m);
+}
+
+async function ec<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
+  const key = process.env.ENVIOCLICK_API_KEY?.trim();
+  if (!key) throw new Error("Falta ENVIOCLICK_API_KEY en el servidor");
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      Authorization: key,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "User-Agent": process.env.ENVIOCLICK_USER_AGENT?.trim() || "DoshiStore/1.0",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(25000),
+    cache: "no-store",
+  });
+  const text = await res.text();
+  let json: EcResponse<T> | null = null;
+  try { json = JSON.parse(text); } catch { /* respuesta no JSON */ }
+  if (!json) throw new Error(`Envíoclick respondió ${res.status}: ${text.slice(0, 160) || "sin contenido"}`);
+  if (json.status !== "OK") {
+    const msg = errorText(json.status_messages) || errorText((json as { message?: unknown }).message) || `error ${res.status}`;
+    throw new Error(`Envíoclick: ${msg}`.slice(0, 400));
+  }
+  return json.data;
+}
+
+export type Rate = {
+  idRate: number; idProduct: number; product: string; idCarrier: number; carrier: string;
+  flete: number; minimumInsurance: number; extraInsurance: number; deliveryDays: number; cod: boolean;
+};
+type Pkg = { weight: number; length: number; width: number; height: number };
+
+const rateCache = new Map<string, { at: number; rates: Rate[] }>();
+
+/** Tarifas de todas las transportadoras de origen → destino para un paquete */
+export async function quoteRates(opts: { origin5: string; originAddress: string; dest5: string; destAddress: string; contentValue: number; pkg: Pkg; fresh?: boolean }) {
+  const value = Math.max(10000, Math.round(opts.contentValue));
+  const key = [opts.origin5, opts.dest5, opts.pkg.weight, opts.pkg.length, opts.pkg.width, opts.pkg.height, Math.ceil(value / 20000)].join("|");
+  const hit = rateCache.get(key);
+  if (!opts.fresh && hit && Date.now() - hit.at < 15 * 60_000) return hit.rates;
+  const data = await ec<{ rates: Rate[] }>("/quotation", {
+    packages: [{ weight: opts.pkg.weight, height: opts.pkg.height, width: opts.pkg.width, length: opts.pkg.length }],
+    description: "Accesorios y artículos de regalo",
+    contentValue: value,
+    origin: { daneCode: daneCode8(opts.origin5), address: opts.originAddress || "Centro" },
+    destination: { daneCode: daneCode8(opts.dest5), address: opts.destAddress || "Centro" },
+  });
+  const rates = (data?.rates ?? []).filter((r) => !r.cod && r.flete > 0);
+  rateCache.set(key, { at: Date.now(), rates });
+  if (rateCache.size > 500) rateCache.delete(rateCache.keys().next().value!);
+  return rates;
+}
+
+export const rateCost = (r: Rate) => Math.round(r.flete + (r.minimumInsurance || 0));
+
+export function pickRate(rates: Rate[], s: EnvioclickSettings, prefer?: Pick<ShipQuote, "idCarrier" | "idProduct"> | null) {
+  const k = (c: string) => c.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const allowed = s.carriers.length ? rates.filter((r) => s.carriers.some((c) => k(c) === k(r.carrier))) : rates;
+  const pool = allowed.length ? allowed : rates;
+  if (prefer) {
+    const same = pool.find((r) => r.idCarrier === prefer.idCarrier && r.idProduct === prefer.idProduct) ?? pool.find((r) => r.idCarrier === prefer.idCarrier);
+    if (same) return same;
+  }
+  const sorted = [...pool].sort((a, b) => s.choose === "fastest"
+    ? a.deliveryDays - b.deliveryDays || rateCost(a) - rateCost(b)
+    : rateCost(a) - rateCost(b) || a.deliveryDays - b.deliveryDays);
+  return sorted[0] ?? null;
+}
+
+const pretty = (c: string) => c.toLowerCase().replace(/(^|\s|-)\S/g, (m) => m.toUpperCase()).replace("Interrapidisimo", "Interrapidísimo").replace("Envia", "Envía");
+
+export function priceFor(r: Rate, s: EnvioclickSettings) {
+  const step = Math.max(1, s.roundTo || 1);
+  return Math.ceil((rateCost(r) + Math.max(0, s.margin || 0)) / step) * step;
+}
+
+async function origin() {
+  const sender = await getSender();
+  const code = daneCode(sender.ciudad || "Girardot", sender.depto || "Cundinamarca") ?? "25307";
+  return { sender, code };
+}
+
+export type ShippingQuoteResult =
+  | { ok: true; cost: number; free: boolean; quote: ShipQuote; dane: string | null }
+  | { ok: false; error: string };
+
+/**
+ * Precio del envío para el checkout. Con Envíoclick activo cotiza a la ciudad del cliente;
+ * si la API falla usa la tarifa fija para no frenar la venta.
+ */
+export async function shippingQuoteFor(input: { city: string; department: string; country?: string; address?: string; subtotal: number }): Promise<ShippingQuoteResult> {
+  const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
+  const isFree = input.subtotal > 0 && free > 0 && input.subtotal >= free;
+  const fixed = (dane: string | null): ShippingQuoteResult => {
+    const cost = shippingFor(input.subtotal);
+    return { ok: true, cost, free: cost === 0, dane, quote: { carrier: "", product: "", idCarrier: 0, idProduct: 0, flete: 0, insurance: 0, days: 0, price: cost, source: "fijo" } };
+  };
+  const colombia = !input.country || /colombia/i.test(input.country);
+  const dane = colombia ? daneCode(input.city, input.department) : null;
+  const s = await getEcSettings();
+  if (!ecKeySet() || !s.enabled || !colombia) return fixed(dane);
+  if (!dane) return { ok: false, error: "No encontramos esa ciudad. Elígela de la lista para calcular el envío." };
+  try {
+    const o = await origin();
+    const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: dane, destAddress: input.address ?? "", contentValue: input.subtotal, pkg: s });
+    const r = pickRate(rates, s);
+    if (!r) return { ok: false, error: "Ninguna transportadora llega a esa ciudad por ahora. Escríbenos por el chat y te ayudamos." };
+    const price = priceFor(r, s);
+    return {
+      ok: true, cost: isFree ? 0 : price, free: isFree, dane,
+      quote: { carrier: pretty(r.carrier), product: r.product, idCarrier: r.idCarrier, idProduct: r.idProduct, flete: r.flete, insurance: r.minimumInsurance || 0, days: r.deliveryDays, price, source: "envioclick" },
+    };
+  } catch (e) {
+    console.error("[envioclick] cotización falló, se usa la tarifa fija:", (e as Error).message);
+    return fixed(dane);
+  }
+}
+
+/* ───────── Guías ───────── */
+
+/** Próximo día hábil (lunes a sábado) en hora de Colombia, aaaa-mm-dd */
+export function nextPickupDate(from = new Date()) {
+  const bog = new Date(from.toLocaleString("en-US", { timeZone: "America/Bogota" }));
+  bog.setDate(bog.getDate() + 1);
+  if (bog.getDay() === 0) bog.setDate(bog.getDate() + 1);
+  return `${bog.getFullYear()}-${String(bog.getMonth() + 1).padStart(2, "0")}-${String(bog.getDate()).padStart(2, "0")}`;
+}
+
+const splitName = (n: string) => {
+  const p = n.trim().split(/\s+/);
+  if (p.length === 1) return { firstName: p[0], lastName: "." };
+  const cut = p.length >= 4 ? 2 : 1;
+  return { firstName: p.slice(0, cut).join(" "), lastName: p.slice(cut).join(" ") };
+};
+const phone10 = (t: string) => t.replace(/\D/g, "").slice(-10);
+
+export type GuideInput = Pkg & { requestPickup: boolean; pickupDate: string };
+
+export async function generateEcGuide(orderId: string, input?: Partial<GuideInput>) {
+  const o = await db.query.orders.findFirst({ where: eq(orders.id, orderId), with: { items: true } });
+  if (!o) throw new Error("Pedido no encontrado");
+  if (o.ecOrderId) throw new Error("Este pedido ya tiene una guía de Envíoclick");
+  if (!["PAID", "PREPARING", "SHIPPED"].includes(o.status)) throw new Error("Solo se generan guías de pedidos pagados");
+  const s = await getEcSettings();
+  const pkg: Pkg = { weight: input?.weight || s.weight, length: input?.length || s.length, width: input?.width || s.width, height: input?.height || s.height };
+  const dest = o.shipDane ?? daneCode(o.shipCity, o.shipDepartment);
+  if (!dest) throw new Error(`No se reconoce la ciudad “${o.shipCity}, ${o.shipDepartment}”. Corrígela en los datos del pedido.`);
+  const { sender, code: orig } = await origin();
+  const missing = [!sender.nombre && "nombre", !sender.tel && "teléfono", !sender.email && "correo", !sender.dir && "dirección"].filter(Boolean);
+  if (missing.length) throw new Error(`Completa el remitente en Panel → Envíos (${missing.join(", ")}).`);
+
+  const rates = await quoteRates({ origin5: orig, originAddress: sender.dir, dest5: dest, destAddress: o.shipAddress, contentValue: o.subtotal, pkg, fresh: true });
+  const r = pickRate(rates, s, o.shipQuote?.source === "envioclick" ? o.shipQuote : null);
+  if (!r) throw new Error("Envíoclick no devolvió tarifas para este destino");
+
+  const sandbox = s.sandbox;
+  const requestPickup = input?.requestPickup ?? s.requestPickup;
+  const from = splitName(sender.nombre);
+  const to = splitName(o.shipName);
+  const description = (await contentByCategory(o.items)).slice(0, 90) || "Accesorios";
+  const data = await ec<{ idOrder: number; tracker: string; url: string }>(sandbox ? "/shipment_sandbox" : "/shipment", {
+    idRate: r.idRate,
+    myShipmentReference: o.reference,
+    external_order_id: o.reference,
+    requestPickup,
+    pickupDate: input?.pickupDate || nextPickupDate(),
+    insurance: true,
+    description,
+    contentValue: Math.max(10000, o.subtotal),
+    packages: [{ weight: pkg.weight, height: pkg.height, width: pkg.width, length: pkg.length }],
+    origin: {
+      company: "Doshi Store", ...from, email: sender.email, phone: phone10(sender.tel),
+      address: sender.dir, suburb: sender.barrio || "Centro", crossStreet: "N/A", reference: "N/A", daneCode: daneCode8(orig),
+    },
+    destination: {
+      company: "N/A", ...to, email: o.shipEmail, phone: phone10(o.shipPhone),
+      address: o.shipAddress, suburb: "N/A", crossStreet: "N/A", reference: (o.notes || "N/A").slice(0, 80), daneCode: daneCode8(dest),
+    },
+  });
+  if (!data?.idOrder) throw new Error("Envíoclick no devolvió el número de la guía");
+  const cost = Math.round(r.flete + (r.minimumInsurance || 0) + (r.extraInsurance || 0));
+  await db.update(orders).set({
+    ecOrderId: data.idOrder, ecTracker: data.tracker || null, ecLabelUrl: data.url || null, ecCost: cost,
+    ecStatus: requestPickup ? "Pendiente de recolección" : "Guía generada", ecSandbox: sandbox, ecCheckedAt: new Date(),
+    shipDane: dest, carrier: pretty(r.carrier), trackingNumber: data.tracker || String(data.idOrder),
+    ...(o.status === "PAID" ? { status: "PREPARING" as const } : {}),
+  }).where(eq(orders.id, o.id));
+  return { tracker: data.tracker, carrier: pretty(r.carrier), cost, sandbox };
+}
+
+/** Cancela la guía (Envíoclick devuelve el saldo si aún no fue recogida) */
+export async function cancelEcGuide(orderId: string) {
+  const [o] = await db.select().from(orders).where(eq(orders.id, orderId));
+  if (!o?.ecOrderId) throw new Error("El pedido no tiene guía de Envíoclick");
+  if (!o.ecSandbox) {
+    const d = await ec<{ not_valid_orders: number[] }>("/cancellation/batch/order", { idOrders: [o.ecOrderId] });
+    if (d?.not_valid_orders?.includes(o.ecOrderId)) throw new Error("Envíoclick no permite cancelar esta guía (puede que ya la hayan recogido)");
+  }
+  await db.update(orders).set({ ecOrderId: null, ecTracker: null, ecLabelUrl: null, ecCost: null, ecStatus: "Cancelada", ecSandbox: null, trackingNumber: null })
+    .where(eq(orders.id, orderId));
+}
+
+/* ───────── Rastreo ───────── */
+
+type Track = { status: string; statusDetail?: string; arrivalDate?: string | null; realDeliveryDate?: string | null };
+
+async function applyTrack(id: string, current: string, t: Track) {
+  const st = `${t.status ?? ""}`.trim();
+  const low = st.toLowerCase();
+  const next =
+    /entregad/.test(low) && !/no entregad/.test(low) ? "DELIVERED" :
+    /(recolectad|transito|tránsito|reparto|ruta|bodega|centro de|despachad|en camino|recibido)/.test(low) && current === "PREPARING" ? "SHIPPED" : null;
+  await db.update(orders).set({
+    ecStatus: [st, t.statusDetail && t.statusDetail !== st ? t.statusDetail : ""].filter(Boolean).join(" · ").slice(0, 160) || null,
+    ecCheckedAt: new Date(),
+    ...(next && next !== current && ["PREPARING", "SHIPPED"].includes(current) ? { status: next } : {}),
+  }).where(eq(orders.id, id));
+}
+
+/** Rastreo de un pedido (botón "Actualizar") */
+export async function trackEcOrder(orderId: string) {
+  const [o] = await db.select().from(orders).where(eq(orders.id, orderId));
+  if (!o?.ecOrderId) throw new Error("El pedido no tiene guía de Envíoclick");
+  if (o.ecSandbox) { await db.update(orders).set({ ecCheckedAt: new Date() }).where(eq(orders.id, orderId)); return "Guía de prueba (sandbox): no tiene rastreo real"; }
+  const t = await ec<Track | string>(`/track-by-orders/${o.ecOrderId}`);
+  if (typeof t === "string") throw new Error(t);
+  await applyTrack(o.id, o.status, t);
+  return t.status;
+}
+
+const g = globalThis as unknown as { __ecTrackAt?: number };
+
+/** Actualiza en lote los envíos en curso (máx. cada 20 min; se llama al abrir el panel). */
+export async function refreshStaleTracking() {
+  if (!ecKeySet() || (g.__ecTrackAt && Date.now() - g.__ecTrackAt < 20 * 60_000)) return;
+  g.__ecTrackAt = Date.now();
+  try {
+    const rows = await db.select({ id: orders.id, ec: orders.ecOrderId, status: orders.status }).from(orders).where(and(
+      isNotNull(orders.ecOrderId), eq(orders.ecSandbox, false), inArray(orders.status, ["PREPARING", "SHIPPED"]),
+      or(isNull(orders.ecCheckedAt), lt(orders.ecCheckedAt, sql`now() - interval '2 hours'`)),
+    )).limit(40);
+    if (!rows.length) return;
+    const data = await ec<Record<string, Track | string>>("/track-by-orders", { orders: rows.map((r) => r.ec) });
+    for (const r of rows) {
+      const t = data?.[String(r.ec)];
+      if (t && typeof t === "object") await applyTrack(r.id, r.status, t);
+    }
+  } catch (e) {
+    console.error("[envioclick] rastreo en lote:", (e as Error).message);
+  }
+}
+
+/** Prueba de conexión para el panel: cotiza Girardot → Bogotá */
+export async function testConnection() {
+  const s = await getEcSettings();
+  const o = await origin();
+  const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: "11001", destAddress: "Calle 100 # 15-20", contentValue: 50000, pkg: s, fresh: true });
+  return rates.map((r) => ({ carrier: pretty(r.carrier), product: r.product, cost: rateCost(r), days: r.deliveryDays })).sort((a, b) => a.cost - b.cost);
+}

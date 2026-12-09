@@ -109,11 +109,13 @@ export async function paidOrders(start: Date, end: Date, s: FinanceSettings) {
     }
     const fee = o.paymentMethod === "TRANSFER" ? 0 : wompiFee(o.total, s); // la transferencia no paga comisión
     const net = o.total - fee;
-    const profit = net - productCost - s.shippingRealCost - s.packagingCost;
+    // Costo real del envío: el de la guía de Envíoclick si existe (no las de prueba); si no, el estimado de los ajustes
+    const shipReal = o.ecCost != null && !o.ecSandbox ? o.ecCost : s.shippingRealCost;
+    const profit = net - productCost - shipReal - s.packagingCost;
     return {
       id: o.id, reference: o.reference, paidAt: o.paidAt!, customer: o.shipName, test: Boolean(o.wompiTransactionId?.startsWith("DEMO-")),
       total: o.total, shippingCharged: o.shippingCost, discount: o.discount, fee, net,
-      productCost, missingCost, shippingReal: s.shippingRealCost, packaging: s.packagingCost, profit,
+      productCost, missingCost, shippingReal: shipReal, packaging: s.packagingCost, profit,
     };
   });
   return { orders: rows, items: items as ItemRow[] };

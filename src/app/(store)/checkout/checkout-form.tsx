@@ -2,11 +2,11 @@
 import { Spinner } from "@/components/forms/submit-button";
 import { ConsentFields } from "@/components/forms/consent-fields";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { openPaymentTab, sendToPayment } from "@/lib/payment-tab";
 import { useCart } from "@/components/cart-context";
-import { ProfileFields } from "@/components/forms/profile-fields";
+import { ProfileFields, type Dest } from "@/components/forms/profile-fields";
 import { formatCOP } from "@/lib/utils";
 
 type U = { name: string; email: string; phone: string | null; documentType: string | null; documentNumber: string | null; address: string | null; city: string | null; department: string | null; country: string | null; postalCode: string | null };
@@ -20,7 +20,26 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
   const [coupon, setCoupon] = useState<{ code: string; discount: number; message: string } | null>(null);
   const [couponMsg, setCouponMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [checking, setChecking] = useState(false);
-  const shipping = subtotal === 0 ? 0 : freeFrom > 0 && subtotal >= freeFrom ? 0 : shippingCost;
+  const flat = subtotal === 0 ? 0 : freeFrom > 0 && subtotal >= freeFrom ? 0 : shippingCost;
+  // Envío cotizado en vivo con la ciudad del cliente (Envíoclick); el servidor lo vuelve a calcular al crear el pedido
+  const [dest, setDest] = useState<Dest | null>(null);
+  const onDest = useCallback((d: Dest) => setDest((p) => (p && p.city === d.city && p.department === d.department && p.country === d.country && p.valid === d.valid ? p : d)), []);
+  const [quote, setQuote] = useState<{ state: "idle" | "loading" | "ok" | "error"; cost?: number; carrier?: string; days?: number; error?: string }>({ state: "idle" });
+  useEffect(() => {
+    if (!dest?.valid || subtotal === 0) { setQuote({ state: "idle" }); return; }
+    setQuote((q) => ({ ...q, state: "loading" }));
+    let alive = true;
+    const t = setTimeout(() => {
+      fetch("/api/shipping/quote", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city: dest.city, department: dest.department, country: dest.country, subtotal }) })
+        .then((r) => r.json())
+        .then((d) => { if (alive) setQuote(d.ok ? { state: "ok", cost: d.cost, carrier: d.carrier, days: d.days } : { state: "error", error: d.error }); })
+        .catch(() => { if (alive) setQuote({ state: "error", error: "No se pudo calcular el envío. Intenta de nuevo." }); });
+    }, 450);
+    return () => { alive = false; clearTimeout(t); };
+  }, [dest, subtotal]);
+  const shipping = quote.state === "ok" ? quote.cost! : flat;
+  const shippingReady = quote.state === "ok";
 
   async function applyCoupon() {
     if (!couponInput.trim()) return;
@@ -87,7 +106,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
           <h1 className="text-2xl font-black text-doshi-950">Datos de envío</h1>
           <p className="text-sm text-gray-500">Comprando como <b>{user.email}</b></p>
         </div>
-        <ProfileFields u={user} />
+        <ProfileFields u={user} onDestChange={onDest} />
         <div><label className="label">Notas para el pedido (opcional)</label><textarea name="notes" rows={2} className="input" placeholder="Ej: dejar en portería" /></div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="saveProfile" defaultChecked className="h-4 w-4 accent-doshi-600" /> Guardar estos datos en mi cuenta</label>
         {needsConsent && <ConsentFields marketing={false} context="hacer tu compra" />}
@@ -101,7 +120,13 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
           ))}
         </ul>
         <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-bold">{formatCOP(subtotal)}</span></div>
-        <div className="flex justify-between text-sm"><span>Envío</span><span className="font-bold">{shipping === 0 ? "Gratis" : formatCOP(shipping)}</span></div>
+        <div className="text-sm">
+          <div className="flex justify-between"><span>Envío</span>
+            <span className="font-bold">{quote.state === "loading" ? <span className="text-gray-400">Calculando…</span> : !shippingReady ? <span className="text-gray-400">—</span> : shipping === 0 ? "Gratis" : formatCOP(shipping)}</span></div>
+          {quote.state === "ok" && quote.carrier && <p className="text-xs text-gray-500">🚚 {quote.carrier}{quote.days ? ` · llega en ${quote.days} día${quote.days === 1 ? "" : "s"} hábil${quote.days === 1 ? "" : "es"} aprox.` : ""}</p>}
+          {quote.state === "idle" && <p className="text-xs text-gray-500">Elige tu departamento y ciudad para calcular el envío.</p>}
+          {quote.state === "error" && <p className="text-xs font-semibold text-red-600">{quote.error}</p>}
+        </div>
         {discount > 0 && <div className="flex justify-between text-sm text-emerald-700"><span>Descuento ({coupon!.code})</span><span className="font-bold">−{formatCOP(discount)}</span></div>}
         <div className="space-y-1">
           <div className="flex gap-2">
@@ -113,11 +138,11 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
           </div>
           {couponMsg && <p className={`text-xs font-semibold ${couponMsg.bad ? "text-red-600" : "text-emerald-700"}`}>{couponMsg.text}</p>}
         </div>
-        <div className="flex justify-between border-t border-doshi-100 pt-3 text-lg"><span className="font-bold">Total</span><span className="font-black text-doshi-800">{formatCOP(subtotal + shipping - discount)}</span></div>
+        <div className="flex justify-between border-t border-doshi-100 pt-3 text-lg"><span className="font-bold">Total</span><span className="font-black text-doshi-800">{shippingReady ? formatCOP(subtotal + shipping - discount) : "—"}</span></div>
         {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
         {transfer ? (
           <>
-            <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Creando tu pedido…</> : "Continuar al pago 🔒"}</button>
+            <button type="submit" disabled={loading || !shippingReady} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Creando tu pedido…</> : "Continuar al pago 🔒"}</button>
             <div className="flex flex-wrap justify-center gap-1.5 pt-1">
               <span className="badge bg-doshi-100 text-doshi-800">Bre-B</span>
               <span className="badge bg-pink-100 text-pink-800">Nequi</span>
@@ -130,7 +155,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
           <>
             {demo ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">🧪 <b>Modo de prueba:</b> no hay llaves de Wompi, se abrirá una pasarela simulada (no se cobra nada).</p>
               : !wompiConfigured && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">⚠️ Configura las llaves de Wompi en el archivo .env para habilitar los pagos.</p>}
-            <button type="submit" disabled={loading} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Abriendo Wompi…</> : "Pagar con Wompi 🔒"}</button>
+            <button type="submit" disabled={loading || !shippingReady} className="btn-primary w-full py-3 text-base">{loading ? <><Spinner />Abriendo Wompi…</> : "Pagar con Wompi 🔒"}</button>
             <div className="flex flex-wrap justify-center gap-1.5 pt-1">
               <span className="badge bg-doshi-100 text-doshi-800">PSE</span>
               <span className="badge bg-blue-100 text-blue-800">VISA</span>

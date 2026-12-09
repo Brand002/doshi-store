@@ -28,7 +28,7 @@ export default async function MyOrderPage({ params }: { params: { id: string } }
         <OrderTimeline status={o.status} />
         {o.status === "PAYMENT_REVIEW" && <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">🧾 Recibimos tu comprobante y lo estamos verificando. Te avisamos por el chat apenas el pago quede aprobado. <Link href={`/transferencia/${o.id}`} className="font-bold underline">Ver detalle</Link></p>}
         {o.status === "PENDING_PAYMENT" && o.paymentStatus === "REJECTED" && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">No pudimos confirmar tu pago. Revisa el chat para ver el motivo y vuelve a enviar el comprobante.</p>}
-        {o.trackingNumber && <p className="rounded-xl bg-doshi-50 p-3 text-sm">🚚 Enviado con <b>{o.carrier || "transportadora"}</b> · Guía <b>{o.trackingNumber}</b></p>}
+        {o.trackingNumber && !o.ecSandbox && <p className="rounded-xl bg-doshi-50 p-3 text-sm">🚚 {o.status === "PREPARING" ? "Se enviará" : "Enviado"} con <b>{o.carrier || "transportadora"}</b> · Guía <b>{o.trackingNumber}</b>{o.ecStatus && <span className="block text-xs text-doshi-800">Estado del envío: <b>{o.ecStatus}</b></span>}</p>}
         <table className="w-full text-sm">
           <tbody className="divide-y divide-doshi-100">
             {o.items.map((i) => <tr key={i.id}><td className="py-2">{i.quantity} × {i.name}</td><td className="py-2 text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>)}

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { eq, inArray } from "drizzle-orm";
 import { db, categories, orders, orderItems, products, users } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { shippingFor } from "@/lib/utils";
+import { shippingQuoteFor } from "@/lib/envioclick";
+import { daneName } from "@/lib/dane";
 import { evaluateCoupon } from "@/lib/coupons";
 import { buildCheckoutUrl } from "@/lib/wompi";
 import { newReference } from "@/lib/orders";
@@ -66,7 +67,13 @@ export async function POST(req: Request) {
   }
 
   const subtotal = lines.reduce((a, l) => a + l.price * l.quantity, 0);
-  const shippingCost = shippingFor(subtotal);
+  // Envío: se cotiza aquí otra vez (Envíoclick o tarifa fija); nunca se confía en el precio del navegador
+  const sq = await shippingQuoteFor({ city: shipping.city, department: shipping.department, country: shipping.country, address: shipping.address, subtotal });
+  if (!sq.ok) return NextResponse.json({ error: sq.error }, { status: 400 });
+  const shippingCost = sq.cost;
+  // Ciudad y departamento con el nombre oficial (el cliente pudo escribir "girardot" o "BOGOTA")
+  const official = sq.dane ? daneName(sq.dane) : null;
+  if (official) { shipping.city = official.city; shipping.department = official.department; }
   // Cupón (se valida otra vez en el servidor; el descuento no puede venir del navegador)
   let discount = 0;
   let couponCode: string | null = null;
@@ -93,6 +100,8 @@ export async function POST(req: Request) {
       shipDepartment: shipping.department,
       shipCountry: shipping.country,
       shipPostalCode: shipping.postalCode || null,
+      shipDane: sq.dane,
+      shipQuote: sq.quote,
       notes: notes || null,
     }).returning();
     await trx.insert(orderItems).values(lines.map((l) => ({ ...l, orderId: o.id })));

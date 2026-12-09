@@ -1,0 +1,71 @@
+"use client";
+import { useState, useTransition } from "react";
+import { useFormState } from "react-dom";
+import { cancelEcGuideAction, generateEcGuideAction, trackEcAction, type EcState } from "@/app/actions/envioclick";
+import { SubmitButton, FormMessage, Spinner } from "@/components/forms/submit-button";
+import { formatCOP } from "@/lib/utils";
+
+type O = {
+  id: string; status: string; shippingCost: number;
+  shipQuote: { carrier: string; days: number; price: number; source: string } | null;
+  ecOrderId: number | null; ecTracker: string | null; ecLabelUrl: string | null; ecCost: number | null; ecStatus: string | null; ecSandbox: boolean | null; carrier: string | null;
+};
+type Defaults = { weight: number; length: number; width: number; height: number; requestPickup: boolean; pickupDate: string; sandbox: boolean; keySet: boolean };
+
+export function EcPanel({ o, d }: { o: O; d: Defaults }) {
+  const [state, action] = useFormState(generateEcGuideAction, undefined);
+  const [msg, setMsg] = useState<EcState>();
+  const [pending, start] = useTransition();
+  const paid = ["PAID", "PREPARING", "SHIPPED"].includes(o.status);
+  const run = (fn: () => Promise<EcState>) => start(async () => setMsg(await fn()));
+
+  return (
+    <section className="card space-y-3 p-5">
+      <h2 className="flex items-center gap-2 text-lg font-black">🚚 Envíoclick {o.ecSandbox && <span className="badge bg-sky-100 text-sky-800">prueba</span>}</h2>
+      {o.shipQuote?.source === "envioclick" && (
+        <p className="text-xs text-gray-500">En el checkout: {o.shipQuote.carrier} · {o.shipQuote.days} días · el cliente pagó {o.shippingCost === 0 ? "envío gratis" : formatCOP(o.shippingCost)}</p>
+      )}
+      {!d.keySet ? (
+        <p className="text-sm text-gray-500">Configura la API key en <a href="/admin/envios" className="font-bold text-doshi-700">Envíos</a> para generar guías.</p>
+      ) : o.ecOrderId ? (
+        <>
+          <dl className="space-y-1 text-sm">
+            <div><dt className="inline text-gray-500">Transportadora: </dt><dd className="inline font-bold">{o.carrier}</dd></div>
+            <div><dt className="inline text-gray-500">N.º de guía: </dt><dd className="inline font-mono font-bold">{o.ecTracker ?? "—"}</dd></div>
+            <div><dt className="inline text-gray-500">Orden Envíoclick: </dt><dd className="inline font-mono">{o.ecOrderId}</dd></div>
+            <div><dt className="inline text-gray-500">Estado: </dt><dd className="inline font-semibold">{o.ecStatus ?? "—"}</dd></div>
+            {o.ecCost != null && <div><dt className="inline text-gray-500">Costo real: </dt><dd className="inline font-bold">{formatCOP(o.ecCost)}</dd>
+              {o.shippingCost > 0 && <span className={`ml-1 text-xs font-semibold ${o.shippingCost - o.ecCost >= 0 ? "text-emerald-700" : "text-red-600"}`}>({o.shippingCost - o.ecCost >= 0 ? "+" : ""}{formatCOP(o.shippingCost - o.ecCost)} vs. lo cobrado)</span>}</div>}
+          </dl>
+          <div className="grid gap-2">
+            {o.ecLabelUrl && <a href={o.ecLabelUrl} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">🖨️ Descargar etiqueta (PDF)</a>}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn-secondary" disabled={pending} onClick={() => run(() => trackEcAction(o.id))}>{pending ? <Spinner /> : "🔄"} Rastreo</button>
+              <button type="button" className="btn-ghost text-red-600" disabled={pending}
+                onClick={() => { if (confirm("¿Cancelar esta guía? Si aún no la recogen, Envíoclick devuelve el saldo.")) run(() => cancelEcGuideAction(o.id)); }}>Cancelar guía</button>
+            </div>
+          </div>
+          <FormMessage state={msg} />
+        </>
+      ) : !paid ? (
+        <p className="text-sm text-gray-500">La guía se genera cuando el pedido esté pagado.</p>
+      ) : (
+        <form action={action} className="space-y-3">
+          <input type="hidden" name="orderId" value={o.id} />
+          <p className="text-xs text-gray-500">Revisa el paquete real antes de generar (el costo depende del peso y las medidas).</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div><label className="text-xs text-gray-500">Peso (kg)</label><input name="weight" type="number" step="0.1" min="0.1" defaultValue={d.weight} className="input py-1.5" /></div>
+            <div><label className="text-xs text-gray-500">Largo (cm)</label><input name="length" type="number" min="1" defaultValue={d.length} className="input py-1.5" /></div>
+            <div><label className="text-xs text-gray-500">Ancho (cm)</label><input name="width" type="number" min="1" defaultValue={d.width} className="input py-1.5" /></div>
+            <div><label className="text-xs text-gray-500">Alto (cm)</label><input name="height" type="number" min="1" defaultValue={d.height} className="input py-1.5" /></div>
+          </div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requestPickup" defaultChecked={d.requestPickup} className="h-4 w-4 accent-doshi-600" /> Pedir recolección</label>
+          <div><label className="text-xs text-gray-500">Fecha de recolección</label><input name="pickupDate" type="date" defaultValue={d.pickupDate} className="input py-1.5" /></div>
+          {d.sandbox && <p className="rounded-lg bg-sky-50 p-2 text-xs text-sky-800">🧪 Modo pruebas: la guía no se cobra ni la recogen.</p>}
+          <FormMessage state={state} />
+          <SubmitButton pendingText="Generando guía…">Generar guía Envíoclick</SubmitButton>
+        </form>
+      )}
+    </section>
+  );
+}

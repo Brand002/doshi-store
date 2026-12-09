@@ -261,6 +261,16 @@ const STATEMENTS = [
 )`,
   `CREATE INDEX IF NOT EXISTS "payment_proofs_order_idx" ON "payment_proofs" ("order_id")`,
   `ALTER TABLE "payment_proofs" ENABLE ROW LEVEL SECURITY`,
+  // Envíoclick: ciudad con código DANE, cotización del checkout y guía real de la transportadora
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ship_dane" text`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ship_quote" jsonb`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_order_id" integer`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_tracker" text`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_label_url" text`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_cost" integer`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_status" text`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_sandbox" boolean`,
+  `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_checked_at" timestamp with time zone`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

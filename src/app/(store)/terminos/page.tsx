@@ -37,7 +37,7 @@ export default function TermsPage() {
         { id: "cupones", t: "Cupones de descuento", c: <p>Cada cupón tiene sus propias condiciones (vigencia, compra mínima, número de usos). Se aplica uno por pedido, no se cambia por dinero y puede desactivarse si se usa de forma fraudulenta.</p> },
         { id: "envios", t: "Envíos", c: <>
           <ul>
-            <li>Enviamos a todo Colombia con transportadoras aliadas. El envío cuesta {formatCOP(shipping)}{free > 0 && <> y es gratis en compras desde {formatCOP(free)}</>}; el valor exacto siempre se muestra antes de pagar.</li>
+            <li>Enviamos a todo Colombia con transportadoras aliadas. {process.env.ENVIOCLICK_API_KEY ? <>El valor del envío depende de la ciudad de destino</> : <>El envío cuesta {formatCOP(shipping)}</>}{free > 0 && <> y es gratis en compras desde {formatCOP(free)}</>}; el valor exacto siempre se muestra antes de pagar.</li>
             <li>Alistamos tu pedido cuando el pago es aprobado. El tiempo de entrega depende de tu ciudad y de la transportadora; en Mi cuenta verás el estado y el número de guía.</li>
             <li>Si la dirección está mal o nadie recibe y el paquete vuelve, el nuevo envío puede tener costo.</li>
             <li>Revisa el paquete al recibirlo. Si llega abierto o dañado, déjalo anotado con la transportadora y escríbenos con fotos.</li>

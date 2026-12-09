@@ -48,7 +48,8 @@ export function AdminNav({ toPrepare, toReview = 0, categories, waitingChats = 0
         <ChatIcon /> Chats con clientes
         {waiting > 0 && <span className="ml-auto animate-pulse rounded-full bg-emerald-500 px-2 text-xs font-black text-white">{waiting}</span>}
       </Link>
-      <Link href="/admin/guias" className={link("/admin/guias")}><TruckIcon /> Guías de envío</Link>
+      <Link href="/admin/envios" className={link("/admin/envios")}><TruckIcon /> Envíos (Envíoclick)</Link>
+      <Link href="/admin/guias" className={link("/admin/guias")}><ClipboardIcon /> Guías manuales</Link>
       <Link href="/admin/agente" className={link("/admin/agente")}><MegaphoneIcon /> Agente publicitario</Link>
       <Link href="/admin/finanzas" className={link("/admin/finanzas")}><ChartIcon /> Finanzas</Link>
       <Link href="/admin/pagos" className={link("/admin/pagos")}><CardIcon /> Pagos</Link>

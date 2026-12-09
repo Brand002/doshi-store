@@ -41,7 +41,7 @@ export async function buildSystemPrompt(user: { id: string; name: string } | nul
       ? `Pedidos del cliente ${user.name} (solo de esta persona):\n` +
         mine
           .map((o) => `- ${o.reference} | ${formatDate(o.createdAt)} | estado: ${STATUS_LABEL[o.status] ?? o.status} | total ${formatCOP(o.total)} | envío a ${o.shipCity}, ${o.shipDepartment}` +
-            `${o.carrier ? ` | transportadora: ${o.carrier}` : ""}${o.trackingNumber ? ` | guía: ${o.trackingNumber}` : ""}` +
+            `${o.carrier ? ` | transportadora: ${o.carrier}` : ""}${o.trackingNumber ? ` | guía: ${o.trackingNumber}` : ""}${o.ecStatus && !o.ecSandbox ? ` | rastreo: ${o.ecStatus}` : ""}` +
             ` | productos: ${o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}` +
             (isPaidOrder(o) ? ` | comprobante PDF: [[pdf:Comprobante ${o.reference}|${invoicePath(o.id)}]]` : "") +
             (transfer && (o.status === "PENDING_PAYMENT" || o.status === "CANCELLED") ? ` | página para pagar con QR/llave: /transferencia/${o.id}` : "") +
@@ -68,7 +68,7 @@ REGLAS
 INFORMACIÓN DE LA TIENDA
 - Para comprar hay que crear cuenta (/registro) o iniciar sesión (/login).
 - Precios en pesos colombianos (COP).
-- Envío: ${formatCOP(shipping)}${free > 0 ? `, gratis en compras desde ${formatCOP(free)}` : ""}. Enviamos a todo ${SITE.country}. El tiempo de entrega depende de la ciudad.
+- Envío: ${process.env.ENVIOCLICK_API_KEY ? "depende de la ciudad; el valor exacto y la transportadora aparecen en el checkout al elegir departamento y ciudad" : formatCOP(shipping)}${free > 0 ? `, gratis en compras desde ${formatCOP(free)}` : ""}. Enviamos a todo ${SITE.country}. El tiempo de entrega depende de la ciudad.
 - Estados de pedido: Pendiente de pago → Pagado · por alistar → Alistando → Enviado (con transportadora y número de guía) → Entregado.
 - El cliente ve sus pedidos, estado y guía en /cuenta. Si un pago fue rechazado no hubo cobro y puede reintentar con "Pagar ahora" en /cuenta. PSE puede tardar unos minutos en confirmarse.
 - PAGOS: ${payInfo}

@@ -24,6 +24,8 @@ export const viewport: Viewport = { themeColor: "#240a4d" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
+  // Rastreo de Envíoclick en segundo plano (como mucho cada 20 min; no frena la página)
+  void import("@/lib/envioclick").then((m) => m.refreshStaleTracking()).catch(() => {});
   const [[{ toPrepare }], [{ toReview }], cats, [{ waitingChats }]] = await Promise.all([
     db.select({ toPrepare: count() }).from(orders).where(eq(orders.status, "PAID")),
     db.select({ toReview: count() }).from(orders).where(eq(orders.status, "PAYMENT_REVIEW")),
