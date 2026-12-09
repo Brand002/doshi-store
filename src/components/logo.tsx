@@ -36,13 +36,13 @@ export function BrandImage({ place, className = "", compact = false, brand, forc
   const { images, appearance } = brand ?? ctx;
   const cfg = appearance.places[place];
   const unit = PLACES.find((p) => p.id === place)?.unit;
-  const r = resolveImage(cfg.use, images);
+  const r = resolveImage(place, cfg.use, images);
   if (r === "none") return null;
 
   const pct = unit === "%";
   const h = typeof compact === "number" ? `min(${cfg.size}px, ${compact}vw)` : compact ? `clamp(24px, 11vw, ${cfg.size}px)` : `${cfg.size}px`;
   const boxStyle: CSSProperties = pct ? { width: `${cfg.size}%`, height: `${cfg.size}%` } : { height: h, width: h };
-  const imgStyle: CSSProperties = pct ? { width: `${cfg.size}%`, height: `${cfg.size}%` } : { height: h, width: "auto", maxWidth: `calc(${h} * 4.5)` };
+  const imgStyle: CSSProperties = pct ? { width: `${cfg.size}%`, height: `${cfg.size}%` } : { height: h, width: "auto", maxWidth: `min(100%, calc(${h} * 4.5))` };
 
   if (r === "default") return <DoshiMark className={`shrink-0 ${className}`} style={boxStyle} />;
   const img = (src: string) => <img src={src} alt="" aria-hidden className={`shrink-0 object-contain ${className}`} style={imgStyle} />;
@@ -68,13 +68,28 @@ export function Wordmark({ size = 20, brand, dark }: { size?: number; brand?: Br
   );
 }
 
-/** Logo del encabezado o del pie: imagen + nombre (si está activado) */
-export function Logo({ place = "header", compact = false, brand, forceTheme }: { place?: "header" | "footer"; compact?: boolean; brand?: BrandInfo; forceTheme?: "light" | "dark" }) {
+/** Logo del chat dentro de su marco (círculo, redondeado o sin marco) del color elegido.
+ *  `box` = tamaño del espacio en px; el % de "Tamaño" es cuánto ocupa la imagen (el resto es el grosor del marco). */
+export function ChatMark({ box, brand, forceTheme }: { box: number; brand?: BrandInfo; forceTheme?: "light" | "dark" }) {
+  const ctx = useBrand();
+  const cfg = (brand ?? ctx).appearance.places.chat;
+  const frame = cfg.frame ?? "circle";
+  const style: CSSProperties = { width: box, height: box, ...(frame === "none" ? {} : { background: cfg.frameColor || "#ffffff" }) };
+  const shape = frame === "circle" ? "rounded-full" : frame === "rounded" ? "rounded-xl" : "";
+  return (
+    <span className={`grid shrink-0 place-items-center overflow-hidden ${shape}`} style={style}>
+      <BrandImage place="chat" brand={brand} forceTheme={forceTheme} />
+    </span>
+  );
+}
+
+/** Logo del encabezado, del panel o del pie: imagen + nombre (si está activado) */
+export function Logo({ place = "header", compact = false, brand, forceTheme }: { place?: "header" | "footer" | "admin"; compact?: boolean; brand?: BrandInfo; forceTheme?: "light" | "dark" }) {
   const ctx = useBrand();
   const b = brand ?? ctx;
   const cfg = b.appearance.places[place];
   const showName = cfg.showName !== false || cfg.use === "none";
-  const text = Math.max(place === "footer" ? 15 : 17, Math.min(30, Math.round(cfg.size * 0.55)));
+  const text = Math.max(place === "header" ? 17 : 15, Math.min(place === "admin" ? 22 : 30, Math.round(cfg.size * 0.55)));
   return (
     <span className="flex min-w-0 items-center gap-2">
       <BrandImage place={place} compact={compact} brand={brand} forceTheme={forceTheme} />

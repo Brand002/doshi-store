@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getCategoriesWithCount } from "@/lib/queries";
 import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
+import { getBrandState } from "@/lib/brand";
 import { Drawer } from "@/components/drawer";
 import { AdminNav } from "./admin-nav";
 import { ThemeSelector } from "@/components/theme-selector";
@@ -32,6 +33,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     getCategoriesWithCount(false),
     db.select({ waitingChats: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting")).catch(() => [{ waitingChats: 0 }]),
   ]);
+  // Logo del panel: con recuadro blanco, o directo sobre el fondo morado (ahí se usa la versión para fondo oscuro)
+  const adminBox = (await getBrandState()).appearance.places.admin.box !== false;
+  const adminLogo = (pad: string) => adminBox
+    ? <span className={`block overflow-hidden rounded-xl bg-white ${pad}`}><Logo place="admin" /></span>
+    : <span className="block overflow-hidden py-1"><Logo place="admin" forceTheme="dark" /></span>;
   const navCats = cats.map((c) => ({ id: c.id, name: c.name, emoji: c.emoji, count: c.count }));
 
   const footer = (
@@ -54,12 +60,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* Barra superior en celular: menú de 3 rayas + logo + cerrar sesión */}
       <header className="sticky top-0 z-30 flex items-center gap-2 bg-doshi-950 px-3 py-2 md:hidden print:hidden">
         <Suspense>
-          <Drawer dark title={<span className="block rounded-xl bg-white px-3 py-1.5"><Logo /></span>}>
+          <Drawer dark title={adminLogo("px-3 py-1.5")}>
             <AdminNav toPrepare={toPrepare} toReview={toReview} categories={navCats} waitingChats={waitingChats} />
             {footer}
           </Drawer>
         </Suspense>
-        <Link href="/admin" className="rounded-xl bg-white px-2 py-1"><Logo /></Link>
+        <Link href="/admin" className="min-w-0">{adminLogo("px-2 py-1")}</Link>
         {waitingChats > 0 && <Link href="/admin/chats" className="ml-auto rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-black text-white">💬 {waitingChats}</Link>}
         {toReview > 0 && <Link href="/admin/pedidos?estado=PAYMENT_REVIEW" className="ml-auto rounded-full bg-sky-500 px-2.5 py-0.5 text-xs font-black text-white">🧾 {toReview}</Link>}
         {toPrepare > 0 && <Link href="/admin/pedidos?estado=PAID" className="ml-auto rounded-full bg-pink-500 px-2.5 py-0.5 text-xs font-black text-white">{toPrepare} por alistar</Link>}
@@ -68,7 +74,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* Menú lateral fijo en computador */}
       <aside className="hidden bg-doshi-950 text-doshi-100 md:fixed md:inset-y-0 md:block md:w-64 md:overflow-y-auto print:!hidden">
         <div className="p-4">
-          <Link href="/admin" className="block rounded-xl bg-white px-3 py-2"><Logo /></Link>
+          <Link href="/admin" className="block">{adminLogo("px-3 py-2")}</Link>
         </div>
         <div className="px-3 pb-4">
           <Suspense><AdminNav toPrepare={toPrepare} toReview={toReview} categories={navCats} waitingChats={waitingChats} /></Suspense>

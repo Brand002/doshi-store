@@ -13,7 +13,7 @@ import { BrandProvider } from "@/components/brand-context";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrandState();
-  const fav = resolveImage(brand.appearance.places.favicon.use, brand.images);
+  const fav = resolveImage("favicon", brand.appearance.places.favicon.use, brand.images);
   const t = brand.appearance.texts;
   const name = `${t.nameA}${t.nameB ? " " + t.nameB : ""}`.trim() || "Doshi Store";
   return {

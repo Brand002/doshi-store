@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormState } from "react-dom";
 import { saveAppearanceAction } from "@/app/actions/brand";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
-import { BrandImage, DoshiMark, Logo } from "@/components/logo";
+import { BrandImage, ChatMark, DoshiMark, Logo } from "@/components/logo";
 import type { BrandInfo } from "@/components/brand-context";
-import { PLACES, USE_LABEL, resolveImage, type Appearance, type BrandImages, type Place, type PlaceCfg, type Slot, type Texts, type Use } from "@/lib/appearance";
+import { PLACES, USE_LABEL, placeKey, resolveImage, type Appearance, type BrandImages, type Frame, type ImgKey, type Place, type PlaceCfg, type Texts, type Use } from "@/lib/appearance";
 
 type Theme = "light" | "dark";
-type Key = `${Slot}_${Theme}`;
-const SLOTS: { id: Slot; title: string; help: string }[] = [
+type Key = `${ImgKey}_${Theme}`;
+const ALL_KEYS: ImgKey[] = ["main", "icon", ...PLACES.map((p) => placeKey(p.id))];
+const SLOTS: { id: ImgKey; title: string; help: string }[] = [
   { id: "main", title: "Logo principal", help: "Tu logo completo (puede traer el nombre). Ideal para el encabezado y el comprobante." },
   { id: "icon", title: "Ícono / mascota", help: "Imagen cuadrada: símbolo o mascota. Ideal para el chat, la pestaña y los productos sin foto." },
 ];
@@ -34,9 +35,12 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
   useEffect(() => { setApp(initial.appearance); }, [initial.appearance]);
 
   const images: BrandImages = useMemo(() => {
-    const pick = (s: Slot, t: Theme) => files[`${s}_${t}`] ?? (removed.has(`${s}_${t}`) ? null : initial.images[s][t]);
-    return { main: { light: pick("main", "light"), dark: pick("main", "dark") }, icon: { light: pick("icon", "light"), dark: pick("icon", "dark") } };
+    const pick = (k: ImgKey, t: Theme) => files[`${k}_${t}`] ?? (removed.has(`${k}_${t}`) ? null : initial.images[k]?.[t] ?? null);
+    const out: BrandImages = {};
+    for (const k of ALL_KEYS) { const light = pick(k, "light"), dark = pick(k, "dark"); if (light || dark) out[k] = { light, dark }; }
+    return out;
   }, [files, removed, initial.images]);
+  const slotProps = { images, inputs, pickFile: (k: Key, f?: File) => pickFile(k, f), removeImg: (k: Key) => removeImg(k) };
   const brand: BrandInfo = { images, appearance: app };
 
   const setPlace = (p: Place, v: Partial<PlaceCfg>) => setApp((a) => ({ ...a, places: { ...a.places, [p]: { ...a.places[p], ...v } } }));
@@ -58,30 +62,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
           <div><h2 className="text-lg font-black text-doshi-950">1. Imágenes</h2>
             <p className="text-sm text-gray-500">Cada una puede tener versión para modo claro y para modo oscuro (opcional: si falta, se usa la otra). PNG con fondo transparente, máx. 2 MB.</p></div>
           <div className="grid gap-4 lg:grid-cols-2">
-            {SLOTS.map((s) => (
-              <div key={s.id} className="space-y-3 rounded-xl border border-gray-200 p-4">
-                <div><p className="font-black">{s.title}</p><p className="text-xs text-gray-500">{s.help}</p></div>
-                <div className="grid grid-cols-2 gap-3">
-                  {(["light", "dark"] as const).map((t) => {
-                    const k = `${s.id}_${t}` as Key;
-                    const src = images[s.id][t];
-                    return (
-                      <div key={t} className="space-y-1.5">
-                        <p className="text-xs font-bold">{t === "light" ? "☀️ Modo claro" : "🌙 Modo oscuro"}</p>
-                        <div className="grid h-24 place-items-center rounded-lg border p-2" style={{ background: BG[t].card, borderColor: BG[t].border }}>
-                          {src ? <img src={src} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-center text-[11px]" style={{ color: BG[t].muted }}>{t === "dark" && images[s.id].light ? "Usa la del modo claro" : "Sin imagen"}</span>}
-                        </div>
-                        <label className="btn-secondary w-full cursor-pointer !py-1.5 text-xs">
-                          {src ? "Cambiar" : "Subir"}
-                          <input ref={(el) => { inputs.current[k] = el; }} type="file" name={k} accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => pickFile(k, e.target.files?.[0])} />
-                        </label>
-                        {src && <button type="button" onClick={() => removeImg(k)} className="w-full text-xs font-semibold text-red-600 hover:underline">Quitar</button>}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+            {SLOTS.map((sl) => <ImageSlots key={sl.id} k={sl.id} title={sl.title} help={sl.help} {...slotProps} />)}
           </div>
         </section>
 
@@ -92,7 +73,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
           <div className="divide-y">
             {PLACES.map((p) => {
               const c = app.places[p.id];
-              const uses: Use[] = ["main", "icon", "default", ...(p.none ? (["none"] as Use[]) : [])];
+              const uses: Use[] = ["main", "icon", "custom", "default", ...(p.none ? (["none"] as Use[]) : [])];
               return (
                 <div key={p.id} className="grid gap-3 py-4 md:grid-cols-[220px_minmax(0,1fr)]">
                   <div><p className="font-bold">{p.title}</p><p className="text-xs text-gray-500">{p.where}</p></div>
@@ -103,14 +84,30 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
                           className={`rounded-full border px-3 py-1 text-xs font-semibold ${c.use === u ? "border-doshi-600 bg-doshi-600 text-white" : "border-gray-200 text-gray-700 hover:border-doshi-300"}`}>{USE_LABEL[u]}</button>
                       ))}
                     </div>
+                    {c.use === "custom" && <ImageSlots k={placeKey(p.id)} title={`Imagen propia · ${p.title}`} help="Solo se usa aquí. Si no la subes, se usa el ícono o el logo principal." compact {...slotProps} />}
+                    {p.frame && c.use !== "none" && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="w-14 text-xs text-gray-500">Marco</span>
+                        {([["circle", "Círculo"], ["rounded", "Redondeado"], ["none", "Sin marco"]] as [Frame, string][]).map(([f, l]) => (
+                          <button key={f} type="button" onClick={() => setPlace(p.id, { frame: f })} className={`rounded-full border px-3 py-1 text-xs font-semibold ${(c.frame ?? "circle") === f ? "border-doshi-600 bg-doshi-50 text-doshi-800" : "border-gray-200 text-gray-600"}`}>{l}</button>
+                        ))}
+                        {c.frame !== "none" && (
+                          <label className="flex items-center gap-1.5 text-xs text-gray-600">Color
+                            <input type="color" value={c.frameColor ?? "#ffffff"} onChange={(e) => setPlace(p.id, { frameColor: e.target.value })} className="h-7 w-9 cursor-pointer rounded border border-gray-200 bg-transparent p-0.5" />
+                          </label>
+                        )}
+                      </div>
+                    )}
                     {p.unit && c.use !== "none" && (
                       <div className="flex items-center gap-3">
-                        <span className="w-14 text-xs text-gray-500">Tamaño</span>
+                        <span className="w-14 text-xs text-gray-500">{p.frame ? "Logo" : "Tamaño"}</span>
                         <input type="range" min={p.min} max={p.max} value={c.size} onChange={(e) => setPlace(p.id, { size: +e.target.value })} className="flex-1 accent-doshi-600" />
                         <span className="w-16 text-right font-mono text-xs font-bold">{c.size} {p.unit}</span>
                       </div>
                     )}
+                    {p.frame && c.frame !== "none" && c.use !== "none" && <p className="text-[11px] text-gray-500">Más pequeño el logo = marco más grueso ({100 - c.size}% de grosor). Al 100% no se ve el marco.</p>}
                     <div className="flex flex-wrap gap-4">
+                      {p.box && c.use !== "none" && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={c.box !== false} onChange={(e) => setPlace(p.id, { box: e.target.checked })} className="accent-doshi-600" /> Recuadro blanco detrás (si lo quitas, se usa la versión para modo oscuro)</label>}
                       {p.name && c.use !== "none" && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={c.showName !== false} onChange={(e) => setPlace(p.id, { showName: e.target.checked })} className="accent-doshi-600" /> Mostrar el nombre de la tienda al lado</label>}
                       {p.mobile && c.use !== "none" && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={Boolean(c.mobile)} onChange={(e) => setPlace(p.id, { mobile: e.target.checked })} className="accent-doshi-600" /> Mostrar también en celular</label>}
                     </div>
@@ -165,7 +162,8 @@ function Label({ children, c }: { children: React.ReactNode; c: string }) {
 function Preview({ brand, theme }: { brand: BrandInfo; theme: Theme }) {
   const c = BG[theme];
   const t = brand.appearance.texts;
-  const fav = resolveImage(brand.appearance.places.favicon.use, brand.images);
+  const fav = resolveImage("favicon", brand.appearance.places.favicon.use, brand.images);
+  const adminBox = brand.appearance.places.admin.box !== false;
   const favSrc = typeof fav === "object" ? (theme === "dark" ? fav.dark : fav.light) : null;
   return (
     <div className="space-y-3 rounded-2xl p-3 text-sm" style={{ background: c.page, color: c.text }}>
@@ -181,6 +179,15 @@ function Preview({ brand, theme }: { brand: BrandInfo; theme: Theme }) {
         <div className="flex min-h-14 items-center gap-3 overflow-hidden rounded-xl border px-3 py-2" style={{ background: c.card, borderColor: c.border }}>
           <Logo brand={brand} forceTheme={theme} />
           <span className="ml-auto h-7 flex-1 rounded-full border" style={{ borderColor: c.border, maxWidth: 120 }} />
+        </div>
+      </div>
+      <div>
+        <Label c={c.muted}>Panel del administrador</Label>
+        <div className="w-56 rounded-xl p-3" style={{ background: "#240a4d" }}>
+          {adminBox
+            ? <div className="overflow-hidden rounded-xl px-3 py-2" style={{ background: c.card }}><Logo place="admin" brand={brand} forceTheme={theme} /></div>
+            : <div className="overflow-hidden py-1"><Logo place="admin" brand={brand} forceTheme="dark" /></div>}
+          <p className="mt-2 text-xs text-doshi-200">▸ Resumen · Pedidos…</p>
         </div>
       </div>
       <div>
@@ -214,10 +221,10 @@ function Preview({ brand, theme }: { brand: BrandInfo; theme: Theme }) {
         <Label c={c.muted}>Chat</Label>
         <div className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-2 rounded-full bg-doshi-600 py-1.5 pl-1.5 pr-3 text-xs font-bold text-white">
-            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-white"><BrandImage place="chat" brand={brand} forceTheme={theme} /></span>¿Te ayudo?
+            <ChatMark box={36} brand={brand} forceTheme={theme} />¿Te ayudo?
           </span>
           <span className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-doshi-700 to-doshi-500 px-2 py-1.5 text-white">
-            <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-white"><BrandImage place="chat" brand={brand} forceTheme={theme} /></span>
+            <ChatMark box={40} brand={brand} forceTheme={theme} />
             <span className="text-xs font-black">{t.chatName || "Doshi"} · Asistente</span>
           </span>
         </div>
@@ -228,6 +235,38 @@ function Preview({ brand, theme }: { brand: BrandInfo; theme: Theme }) {
           <Logo place="footer" brand={brand} forceTheme={theme} />
           {t.footerText && <p className="text-xs" style={{ color: c.muted }}>{t.footerText}</p>}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Subir / cambiar / quitar una imagen en sus dos versiones (modo claro y oscuro) */
+function ImageSlots({ k, title, help, compact = false, images, inputs, pickFile, removeImg }: {
+  k: ImgKey; title: string; help: string; compact?: boolean; images: BrandImages;
+  inputs: React.MutableRefObject<Partial<Record<Key, HTMLInputElement | null>>>;
+  pickFile: (k: Key, f?: File) => void; removeImg: (k: Key) => void;
+}) {
+  return (
+    <div className={`space-y-3 rounded-xl border border-gray-200 ${compact ? "bg-gray-50 p-3" : "p-4"}`}>
+      <div><p className={compact ? "text-xs font-black" : "font-black"}>{title}</p><p className="text-xs text-gray-500">{help}</p></div>
+      <div className="grid grid-cols-2 gap-3">
+        {(["light", "dark"] as const).map((t) => {
+          const key = `${k}_${t}` as Key;
+          const src = images[k]?.[t] ?? null;
+          return (
+            <div key={t} className="space-y-1.5">
+              <p className="text-xs font-bold">{t === "light" ? "☀️ Modo claro" : "🌙 Modo oscuro"}</p>
+              <div className={`grid ${compact ? "h-16" : "h-24"} place-items-center rounded-lg border p-2`} style={{ background: BG[t].card, borderColor: BG[t].border }}>
+                {src ? <img src={src} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-center text-[11px]" style={{ color: BG[t].muted }}>{t === "dark" && images[k]?.light ? "Usa la del modo claro" : "Sin imagen"}</span>}
+              </div>
+              <label className="btn-secondary w-full cursor-pointer !py-1.5 text-xs">
+                {src ? "Cambiar" : "Subir"}
+                <input ref={(el) => { inputs.current[key] = el; }} type="file" name={key} accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => pickFile(key, e.target.files?.[0])} />
+              </label>
+              {src && <button type="button" onClick={() => removeImg(key)} className="w-full text-xs font-semibold text-red-600 hover:underline">Quitar</button>}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

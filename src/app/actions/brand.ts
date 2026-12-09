@@ -1,13 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { resetBrand, saveBrand, type ImageChanges, type Theme } from "@/lib/brand";
-import { normalizeAppearance, type Appearance, type Slot } from "@/lib/appearance";
+import { IMG_KEYS, resetBrand, saveBrand, type ImageChanges, type Theme } from "@/lib/brand";
+import { PLACES, normalizeAppearance, type Appearance, type ImgKey } from "@/lib/appearance";
 import { sniffImage } from "@/lib/security";
 
 export type BrandState = { error?: string; ok?: string; at?: number } | undefined;
 
-const LABEL: Record<Slot, string> = { main: "logo principal", icon: "ícono" };
+const label = (k: ImgKey) => k === "main" ? "El logo principal" : k === "icon" ? "El ícono" : `La imagen de “${PLACES.find((p) => `p:${p.id}` === k)?.title ?? k}”`;
 const T: Record<Theme, string> = { light: "modo claro", dark: "modo oscuro" };
 const clip = (s: unknown, max: number) => String(s ?? "").replace(/\r/g, "").slice(0, max);
 
@@ -30,14 +30,14 @@ export async function saveAppearanceAction(_: BrandState, fd: FormData): Promise
 
   const changes: ImageChanges = {};
   const removed = new Set(fd.getAll("remove").map(String));
-  for (const s of ["main", "icon"] as const) for (const th of ["light", "dark"] as const) {
+  for (const s of IMG_KEYS) for (const th of ["light", "dark"] as const) {
     const key = `${s}_${th}`;
     const f = fd.get(key);
     if (f instanceof File && f.size > 0) {
-      if (f.size > 2 * 1024 * 1024) return { error: `El ${LABEL[s]} (${T[th]}) pesa más de 2 MB.` };
+      if (f.size > 2 * 1024 * 1024) return { error: `${label(s)} (${T[th]}) pesa más de 2 MB.` };
       const data = Buffer.from(await f.arrayBuffer());
       const mime = sniffImage(data);
-      if (!mime || mime === "image/gif") return { error: `El ${LABEL[s]} (${T[th]}) debe ser PNG, JPG o WEBP.` };
+      if (!mime || mime === "image/gif") return { error: `${label(s)} (${T[th]}) debe ser PNG, JPG o WEBP.` };
       (changes[s] ??= {})[th] = { mime, data };
     } else if (removed.has(key)) (changes[s] ??= {})[th] = null;
   }

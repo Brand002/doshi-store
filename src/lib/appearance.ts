@@ -1,10 +1,19 @@
 // Apariencia de la tienda (compartido entre el servidor y el navegador): qué imagen sale en cada lugar,
 // de qué tamaño, y los textos principales. Lo edita el admin en Panel → Apariencia de la tienda.
 
-export type Slot = "main" | "icon"; // logo principal · ícono / mascota
-export type Use = Slot | "default" | "none"; // default = mascota Doshi original · none = no mostrar
-export type Place = "header" | "hero" | "footer" | "chat" | "pages" | "placeholder" | "pdf" | "favicon";
-export type PlaceCfg = { use: Use; size: number; showName?: boolean; mobile?: boolean };
+export type Slot = "main" | "icon"; // logo principal · ícono / mascota (compartidos)
+// custom = imagen propia de ese lugar · default = mascota Doshi original · none = no mostrar
+export type Use = Slot | "custom" | "default" | "none";
+export type Place = "header" | "admin" | "hero" | "footer" | "chat" | "pages" | "placeholder" | "pdf" | "favicon";
+export type Frame = "circle" | "rounded" | "none";
+export type PlaceCfg = {
+  use: Use; size: number; showName?: boolean; mobile?: boolean;
+  frame?: Frame; frameColor?: string; // chat: forma y color del fondo detrás del logo
+  box?: boolean; // panel: recuadro blanco detrás del logo
+};
+/** Clave de imagen: "main", "icon" o la imagen propia de un lugar ("p:chat") */
+export type ImgKey = Slot | `p:${Place}`;
+export const placeKey = (p: Place): ImgKey => `p:${p}`;
 
 export type Texts = {
   nameA: string; nameB: string; // "Doshi" + "Store" (la segunda parte va en color)
@@ -16,11 +25,12 @@ export type Texts = {
 export type Appearance = { places: Record<Place, PlaceCfg>; texts: Texts };
 
 /** Lugares, en el orden del panel, con su rango de tamaño */
-export const PLACES: { id: Place; title: string; where: string; unit: "px" | "%" | "mm" | null; min: number; max: number; name?: boolean; none?: boolean; mobile?: boolean }[] = [
-  { id: "header", title: "Encabezado", where: "Arriba en todas las páginas de la tienda y en el panel", unit: "px", min: 24, max: 72, name: true },
+export const PLACES: { id: Place; title: string; where: string; unit: "px" | "%" | "mm" | null; min: number; max: number; name?: boolean; none?: boolean; mobile?: boolean; frame?: boolean; box?: boolean }[] = [
+  { id: "header", title: "Encabezado de la tienda", where: "Arriba en todas las páginas de la tienda", unit: "px", min: 24, max: 72, name: true },
+  { id: "admin", title: "Panel del administrador", where: "Arriba del menú del panel (y en la app Doshi Admin)", unit: "px", min: 20, max: 64, name: true, box: true },
   { id: "hero", title: "Portada", where: "El banner morado del inicio", unit: "px", min: 64, max: 280, none: true, mobile: true },
   { id: "footer", title: "Pie de página", where: "Abajo en todas las páginas", unit: "px", min: 20, max: 96, name: true, none: true },
-  { id: "chat", title: "Chat", where: "Botón “¿Te ayudo?” y encabezado del chat", unit: "%", min: 50, max: 100 },
+  { id: "chat", title: "Chat", where: "Botón “¿Te ayudo?” y encabezado del chat", unit: "%", min: 40, max: 100, frame: true },
   { id: "pages", title: "Páginas", where: "Ingresar, recuperar contraseña, carrito vacío, ayuda, página no encontrada", unit: "px", min: 32, max: 160, none: true },
   { id: "placeholder", title: "Productos sin foto", where: "Imagen de relleno cuando un producto no tiene foto", unit: "%", min: 20, max: 90, none: true },
   { id: "pdf", title: "Comprobante PDF", where: "Arriba del comprobante de compra (solo PNG o JPG)", unit: "mm", min: 12, max: 40 },
@@ -30,9 +40,10 @@ export const PLACES: { id: Place; title: string; where: string; unit: "px" | "%"
 export const DEFAULT_APPEARANCE: Appearance = {
   places: {
     header: { use: "icon", size: 36, showName: true },
+    admin: { use: "icon", size: 34, showName: true, box: true },
     hero: { use: "icon", size: 144, mobile: false },
     footer: { use: "icon", size: 32, showName: true },
-    chat: { use: "icon", size: 80 },
+    chat: { use: "icon", size: 80, frame: "circle", frameColor: "#ffffff" },
     pages: { use: "icon", size: 64 },
     placeholder: { use: "icon", size: 50 },
     pdf: { use: "icon", size: 21 },
@@ -47,7 +58,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   },
 };
 
-export const USE_LABEL: Record<Use, string> = { main: "Logo principal", icon: "Ícono / mascota", default: "Mascota Doshi original", none: "No mostrar" };
+export const USE_LABEL: Record<Use, string> = { main: "Logo principal", icon: "Ícono / mascota", custom: "Imagen propia", default: "Mascota Doshi original", none: "No mostrar" };
 
 /** Une lo guardado con los valores por defecto y limita los tamaños */
 export function normalizeAppearance(v: Partial<Appearance> | null | undefined): Appearance {
@@ -55,26 +66,33 @@ export function normalizeAppearance(v: Partial<Appearance> | null | undefined): 
   for (const p of PLACES) {
     const got = (v?.places as Partial<Record<Place, Partial<PlaceCfg>>> | undefined)?.[p.id] ?? {};
     const d = DEFAULT_APPEARANCE.places[p.id];
-    const okUse: Use[] = ["main", "icon", "default", ...(p.none ? (["none"] as Use[]) : [])];
+    const okUse: Use[] = ["main", "icon", "custom", "default", ...(p.none ? (["none"] as Use[]) : [])];
     const use = okUse.includes(got.use as Use) ? (got.use as Use) : d.use;
     const size = p.unit ? Math.min(p.max, Math.max(p.min, Math.round(Number(got.size) || d.size))) : 0;
-    places[p.id] = { use, size, ...(p.name ? { showName: got.showName ?? d.showName ?? true } : {}), ...(p.mobile ? { mobile: got.mobile ?? false } : {}) };
+    places[p.id] = {
+      use, size,
+      ...(p.name ? { showName: got.showName ?? d.showName ?? true } : {}),
+      ...(p.mobile ? { mobile: got.mobile ?? false } : {}),
+      ...(p.frame ? { frame: (["circle", "rounded", "none"] as Frame[]).includes(got.frame as Frame) ? got.frame : d.frame, frameColor: /^#[0-9a-f]{6}$/i.test(got.frameColor ?? "") ? got.frameColor : d.frameColor } : {}),
+      ...(p.box ? { box: got.box ?? d.box ?? true } : {}),
+    };
   }
   const t = { ...DEFAULT_APPEARANCE.texts, ...(v?.texts ?? {}) };
   return { places, texts: t };
 }
 
-/** Imágenes disponibles (URL de cada versión) */
-export type BrandImages = Record<Slot, { light: string | null; dark: string | null }>;
+/** Imágenes disponibles (URL de cada versión), por clave */
+export type BrandImages = Partial<Record<ImgKey, { light: string | null; dark: string | null }>>;
 
-/** Qué imagen usar en un lugar: si la elegida no se ha subido, se usa la otra; si no hay ninguna, la mascota original */
-export function resolveImage(use: Use, imgs: BrandImages): { light: string | null; dark: string | null } | "default" | "none" {
+/** Qué imagen usar en un lugar. Si la elegida no se ha subido se usa el ícono o el logo principal;
+ *  si no hay ninguna, la mascota original. */
+export function resolveImage(place: Place, use: Use, imgs: BrandImages): { light: string | null; dark: string | null } | "default" | "none" {
   if (use === "none") return "none";
   if (use === "default") return "default";
-  const order: Slot[] = use === "main" ? ["main", "icon"] : ["icon", "main"];
-  for (const s of order) {
-    const i = imgs[s];
-    if (i.light || i.dark) return { light: i.light ?? i.dark, dark: i.dark ?? i.light };
+  const order: ImgKey[] = use === "custom" ? [placeKey(place), "icon", "main"] : use === "main" ? ["main", "icon"] : ["icon", "main"];
+  for (const k of order) {
+    const i = imgs[k];
+    if (i && (i.light || i.dark)) return { light: i.light ?? i.dark, dark: i.dark ?? i.light };
   }
   return "default";
 }
