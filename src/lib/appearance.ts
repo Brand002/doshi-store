@@ -53,7 +53,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   texts: {
     nameA: "Doshi", nameB: "Store",
     heroKicker: "Tienda oficial", heroTitle: "El mundo de Doshi 💜",
-    heroText: "Mugs, camisetas, pines, stickers y más. Paga con PSE, Visa o Mastercard y recíbelo en tu casa.",
+    heroText: "Mugs, camisetas, pines, stickers y más. Paga por transferencia Bre-B y recíbelo en tu casa.",
     footerText: "Mugs, camisetas, pines, stickers y más del mundo Doshi.",
     chatName: "Doshi",
   },
@@ -85,6 +85,8 @@ export function normalizeAppearance(v: Partial<Appearance> | null | undefined): 
     };
   }
   const t = { ...DEFAULT_APPEARANCE.texts, ...(v?.texts ?? {}) };
+  // Texto original de la portada (mencionaba PSE y tarjetas): se cambia por el nuevo si nunca se editó
+  if (t.heroText === "Mugs, camisetas, pines, stickers y más. Paga con PSE, Visa o Mastercard y recíbelo en tu casa.") t.heroText = DEFAULT_APPEARANCE.texts.heroText;
   return { places, texts: t };
 }
 

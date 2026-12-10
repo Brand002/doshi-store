@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { LegalDoc } from "@/components/legal-doc";
+import { wompiOffered } from "@/lib/transfer";
 import { SITE } from "@/lib/site";
 
 export const metadata = { title: "Política de tratamiento de datos personales" };
 
-export default function PrivacyPage() {
+export const dynamic = "force-dynamic";
+
+export default async function PrivacyPage() {
+  const wompi = await wompiOffered();
   const mail = <a href={`mailto:${SITE.supportEmail}`} className="font-bold text-doshi-700">{SITE.supportEmail}</a>;
   return (
     <LegalDoc
@@ -24,7 +28,7 @@ export default function PrivacyPage() {
             <li><b>De atención:</b> los mensajes que escribes en el chat de ayuda o al asesor.</li>
             <li><b>Técnicos:</b> una cookie de sesión para mantenerte conectado y el carrito guardado en tu navegador.</li>
           </ul>
-          <p><b>No guardamos los datos de tus tarjetas ni de tu cuenta bancaria:</b> el pago lo procesa directamente Wompi. Tampoco pedimos datos sensibles (salud, origen racial, creencias, etc.).</p>
+          <p><b>No guardamos los datos de tus tarjetas ni de tu cuenta bancaria:</b> {wompi ? "el pago lo procesa directamente Wompi." : "pagas por transferencia desde la app de tu banco y solo guardamos el comprobante que nos envías para verificar el pago."} Tampoco pedimos datos sensibles (salud, origen racial, creencias, etc.).</p>
         </> },
         { id: "finalidades", t: "Para qué usamos tus datos", c: <>
           <p>Usamos tus datos únicamente para:</p>
@@ -42,9 +46,9 @@ export default function PrivacyPage() {
         { id: "terceros", t: "Con quién los compartimos", c: <>
           <p>Para prestar el servicio, algunos proveedores tratan datos por cuenta nuestra (encargados), solo para la finalidad indicada:</p>
           <ul>
-            <li><b>Wompi (Bancolombia):</b> procesamiento de los pagos.</li>
+            {wompi && <li><b>Wompi (Bancolombia):</b> procesamiento de los pagos.</li>}
             <li><b>Transportadoras</b> (por ejemplo Servientrega, Interrapidísimo u otras): entrega de tus pedidos.</li>
-            <li><b>Proveedores de tecnología:</b> alojamiento de la tienda y de la base de datos (Vercel y Supabase) y el asistente automático del chat (Google Gemini).</li>
+            <li><b>Proveedores de tecnología:</b> alojamiento de la tienda y de la base de datos (Render) y el asistente automático del chat (Google Gemini).</li>
           </ul>
           <p>Algunos de estos proveedores tienen servidores fuera de Colombia. Al aceptar esta política autorizas esa <b>transmisión internacional</b> de datos, que se hace con proveedores que ofrecen medidas de seguridad adecuadas. También entregaremos datos a autoridades cuando una ley o una orden judicial lo exija.</p>
         </> },

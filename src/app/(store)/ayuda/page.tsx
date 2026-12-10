@@ -1,21 +1,29 @@
 import Link from "next/link";
 import { SITE, advisorMailto } from "@/lib/site";
 import { formatCOP } from "@/lib/utils";
+import { wompiOffered } from "@/lib/transfer";
 import { BrandImage } from "@/components/logo";
 
 export const metadata = { title: "Ayuda y preguntas frecuentes" };
 
-export default function HelpPage() {
+export const dynamic = "force-dynamic";
+
+export default async function HelpPage() {
+  const wompi = await wompiOffered();
   const shipping = Number(process.env.SHIPPING_COST ?? 12000);
   const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
 
   const faqs: { q: string; a: React.ReactNode }[] = [
     { q: "¿Necesito una cuenta para comprar?", a: <>Sí. Para agregar productos al carrito y pagar debes <Link href="/registro" className="font-bold text-doshi-700">crear tu cuenta</Link> o <Link href="/login" className="font-bold text-doshi-700">iniciar sesión</Link>. Así guardamos tus datos de envío y puedes seguir tus pedidos.</> },
-    { q: "¿Qué medios de pago aceptan?", a: "Pagas de forma segura con Wompi (Bancolombia): PSE (débito desde tu cuenta bancaria), tarjetas débito y crédito Visa y Mastercard nacionales e internacionales, y Nequi. Los pagos se hacen en pesos colombianos." },
+    { q: "¿Qué medios de pago aceptan?", a: wompi
+      ? "Pagas de forma segura con Wompi (Bancolombia): PSE (débito desde tu cuenta bancaria), tarjetas débito y crédito Visa y Mastercard nacionales e internacionales, y Nequi. Los pagos se hacen en pesos colombianos."
+      : "Pagas por transferencia Bre-B desde la app de cualquier banco o billetera (Nequi, Bancolombia, Daviplata…): al finalizar la compra te mostramos el total y el QR o la llave de la tienda. Luego nos envías la foto del comprobante (en la página de pago o por el chat) y, cuando lo verificamos, empezamos a alistar tu pedido. Los pagos se hacen en pesos colombianos." },
     { q: "¿Cuánto cuesta el envío?", a: <>{process.env.ENVIOCLICK_API_KEY ? <>El envío se calcula según tu ciudad y lo ves antes de pagar, en el checkout</> : <>El envío cuesta {formatCOP(shipping)}</>}{free > 0 && <> y es <b>gratis en compras desde {formatCOP(free)}</b></>}. Hacemos envíos a todo {SITE.country}.</> },
     { q: "¿Cuánto tarda en llegar mi pedido?", a: "Cuando tu pago es aprobado, alistamos tu pedido y lo enviamos con la transportadora. El tiempo de entrega depende de tu ciudad; verás el estado y el número de guía en tu cuenta." },
     { q: "¿Cómo veo el estado de mi pedido?", a: <>Entra a <Link href="/cuenta" className="font-bold text-doshi-700">Mi cuenta</Link>. Ahí ves cada pedido con su estado (pagado, alistando, enviado o entregado), la transportadora y el número de guía.</> },
-    { q: "Mi pago fue rechazado o quedó pendiente, ¿qué hago?", a: "Si fue rechazado no se hizo ningún cobro: puedes intentarlo de nuevo con el botón “Pagar ahora” en Mi cuenta. Los pagos por PSE pueden tardar unos minutos en confirmarse." },
+    wompi
+      ? { q: "Mi pago fue rechazado o quedó pendiente, ¿qué hago?", a: "Si fue rechazado no se hizo ningún cobro: puedes intentarlo de nuevo con el botón “Pagar ahora” en Mi cuenta. Los pagos por PSE pueden tardar unos minutos en confirmarse." }
+      : { q: "Ya pagué, ¿cuándo se confirma mi pedido?", a: "Tu pedido queda en “Pago en revisión” mientras verificamos el comprobante; te avisamos por el chat apenas lo aprobemos. Si no pudimos confirmar la transferencia, te escribimos el motivo y puedes enviar el comprobante de nuevo desde Mi cuenta." },
     { q: "¿Puedo cancelar mi pedido?", a: `Escríbenos a ${SITE.supportEmail} con tu número de pedido lo antes posible. Si aún no ha sido enviado, lo cancelamos y te ayudamos con el reembolso.` },
     { q: "¿Hacen cambios o devoluciones?", a: `Si tu producto llegó con algún defecto o no es el que pediste, escríbenos a ${SITE.supportEmail} con fotos y tu número de pedido y te ayudamos.` },
   ];

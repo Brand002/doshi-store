@@ -45,6 +45,13 @@ export async function saveTransferQr(qr: { mime: string; data: Buffer } | null) 
 }
 
 /** ¿Los pedidos nuevos se pagan por transferencia? (si falta la llave y el QR, se usa Wompi) */
+/** ¿Los clientes pueden pagar con Wompi? (no, si la tienda está en "Solo transferencia" con QR o llave configurados).
+ *  Las páginas usan esto para no mencionar Wompi, PSE ni tarjetas cuando solo se cobra por transferencia. */
+export async function wompiOffered() {
+  const s = await getTransferSettings();
+  return s.mode !== "transfer" || !s.ready;
+}
+
 export async function transferActive() {
   const s = await getTransferSettings();
   return s.mode !== "wompi" && s.ready;

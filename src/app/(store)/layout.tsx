@@ -8,6 +8,8 @@ import { getActivePromoBar } from "@/lib/promo";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const promo = await getActivePromoBar();
+  const { wompiOffered } = await import("@/lib/transfer");
+  const wompi = await wompiOffered();
   const promoCls = promo?.style === "pink" ? "bg-pink-500 text-white" : promo?.style === "dark" ? "bg-doshi-950 text-doshi-100" : "bg-doshi-600 text-white";
   return (
     <div className="flex min-h-screen flex-col">
@@ -16,7 +18,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           🧪 Tienda en modo de prueba: los pagos son simulados y no se cobra dinero real.
         </div>
       )}
-      {isWompiSandbox() && (
+      {wompi && isWompiSandbox() && (
         <div className="bg-amber-400 px-4 py-1.5 text-center text-xs font-bold text-amber-950">
           🧪 Pagos de prueba con Wompi (sandbox): no se cobra dinero real. Usa los datos de prueba de Wompi.
         </div>

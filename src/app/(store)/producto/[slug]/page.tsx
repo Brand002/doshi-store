@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getProductBySlug, getProductGallery } from "@/lib/queries";
 import { ProductGallery } from "@/components/product-gallery";
 import { formatCOP } from "@/lib/utils";
+import { wompiOffered } from "@/lib/transfer";
 import { AddToCartButton } from "@/components/add-to-cart";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function ProductPage({ params }: { params: { slug: string } }) {
+  const wompi = await wompiOffered();
   const p = await getProductBySlug(params.slug);
   if (!p) notFound();
   const gallery = await getProductGallery(p);
@@ -36,7 +38,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
             <p className="mt-2 whitespace-pre-line leading-relaxed text-gray-700">{p.description || "Este producto aún no tiene descripción."}</p>
           </section>
           <ul className="mt-8 space-y-2 text-sm text-gray-600">
-            <li>🔒 Pago seguro con Wompi: PSE, Visa, Mastercard y Nequi</li>
+            <li>{wompi ? "🔒 Pago seguro con Wompi: PSE, Visa, Mastercard y Nequi" : "🔒 Pago por transferencia Bre-B (QR o llave) desde cualquier banco o Nequi"}</li>
             <li>🚚 Envíos a toda Colombia</li>
           </ul>
         </div>

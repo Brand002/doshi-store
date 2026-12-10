@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { LegalDoc } from "@/components/legal-doc";
 import { SITE } from "@/lib/site";
+import { wompiOffered } from "@/lib/transfer";
 import { formatCOP } from "@/lib/utils";
 
 export const metadata = { title: "Términos y condiciones" };
 
-export default function TermsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TermsPage() {
+  const wompi = await wompiOffered();
   const shipping = Number(process.env.SHIPPING_COST ?? 12000);
   const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
   const mail = <a href={`mailto:${SITE.supportEmail}`} className="font-bold text-doshi-700">{SITE.supportEmail}</a>;
@@ -33,7 +37,9 @@ export default function TermsPage() {
             <li>Las unidades disponibles se confirman al momento de pagar. Si por un error un producto se agota después de tu pago, te avisaremos y te devolveremos el dinero completo o te ofreceremos un cambio, como prefieras.</li>
           </ul>
         </> },
-        { id: "pagos", t: "Pagos", c: <p>Los pagos se hacen a través de <b>Wompi</b> (Bancolombia) con PSE, tarjetas débito o crédito y Nequi. {SITE.name} no recibe ni guarda los datos de tus tarjetas o cuentas. Tu pedido se confirma cuando Wompi aprueba el pago; si es rechazado, no se hace ningún cobro y puedes intentarlo de nuevo desde Mi cuenta.</p> },
+        { id: "pagos", t: "Pagos", c: wompi
+          ? <p>Los pagos se hacen a través de <b>Wompi</b> (Bancolombia) con PSE, tarjetas débito o crédito y Nequi. {SITE.name} no recibe ni guarda los datos de tus tarjetas o cuentas. Tu pedido se confirma cuando Wompi aprueba el pago; si es rechazado, no se hace ningún cobro y puedes intentarlo de nuevo desde Mi cuenta.</p>
+          : <p>Los pagos se hacen por <b>transferencia Bre-B</b> (QR o llave de la tienda) desde la app de tu banco o billetera. Después de pagar debes enviarnos el comprobante; tu pedido se confirma cuando verificamos que el dinero llegó. Si no podemos confirmarlo, te avisamos el motivo y puedes enviar el comprobante de nuevo. {SITE.name} nunca te pedirá claves ni datos de tus cuentas.</p> },
         { id: "cupones", t: "Cupones de descuento", c: <p>Cada cupón tiene sus propias condiciones (vigencia, compra mínima, número de usos). Se aplica uno por pedido, no se cambia por dinero y puede desactivarse si se usa de forma fraudulenta.</p> },
         { id: "envios", t: "Envíos", c: <>
           <ul>
@@ -57,7 +63,7 @@ export default function TermsPage() {
           <p>Todos nuestros productos tienen la <b>garantía legal</b> de calidad e idoneidad. Si un producto llega con un defecto de fabricación, o no es el que pediste (diseño o talla diferente), escríbenos con fotos y tu número de pedido: lo reparamos, lo cambiamos o te devolvemos el dinero, según corresponda, y nosotros asumimos el envío.</p>
           <p>No cubre daños por mal uso, accidentes, lavado o cuidado inadecuado, ni el desgaste normal.</p>
         </> },
-        { id: "reversion", t: "Reversión del pago", c: <p>Si pagaste con tarjeta, PSE u otro medio electrónico, puedes solicitar la <b>reversión del pago</b> (artículo 51 de la Ley 1480 de 2011) cuando hayas sido víctima de fraude, la operación no haya sido solicitada por ti, el producto no se haya recibido, o no corresponda a lo pedido o esté defectuoso. Debes pedirla dentro de los 5 días hábiles siguientes a conocer el hecho, escribiéndonos a nosotros y a la entidad emisora de tu medio de pago, y devolver el producto cuando aplique.</p> },
+        { id: "reversion", t: "Reversión del pago", c: <p>Si pagaste por un medio electrónico, puedes solicitar la <b>reversión del pago</b> (artículo 51 de la Ley 1480 de 2011) cuando hayas sido víctima de fraude, la operación no haya sido solicitada por ti, el producto no se haya recibido, o no corresponda a lo pedido o esté defectuoso. Debes pedirla dentro de los 5 días hábiles siguientes a conocer el hecho, escribiéndonos a nosotros y a la entidad emisora de tu medio de pago, y devolver el producto cuando aplique.</p> },
         { id: "propiedad", t: "Propiedad intelectual", c: <p>La marca Doshi, sus personajes, diseños, fotos y textos de la tienda pertenecen a {SITE.legalName}. No puedes copiarlos, reproducirlos ni usarlos con fines comerciales sin nuestra autorización escrita.</p> },
         { id: "cambios", t: "Cambios a estos términos", c: <p>Podemos actualizar estos términos. Los cambios rigen desde su publicación y no afectan las compras que ya hiciste. Si el cambio es importante, te pediremos aceptarlo de nuevo.</p> },
         { id: "ley", t: "Ley aplicable y reclamos", c: <p>Estos términos se rigen por las leyes de Colombia. Si tienes un problema, escríbenos primero a {mail} y lo resolvemos contigo. También puedes acudir a la <b>Superintendencia de Industria y Comercio (SIC)</b>, autoridad de protección al consumidor.</p> },

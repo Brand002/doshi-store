@@ -70,7 +70,7 @@ INFORMACIÓN DE LA TIENDA
 - Precios en pesos colombianos (COP).
 - Envío: ${process.env.ENVIOCLICK_API_KEY ? "depende de la ciudad; el valor exacto y la transportadora aparecen en el checkout al elegir departamento y ciudad" : formatCOP(shipping)}${free > 0 ? `, gratis en compras desde ${formatCOP(free)}` : ""}. Enviamos a todo ${SITE.country}. El tiempo de entrega depende de la ciudad.
 - Estados de pedido: Pendiente de pago → Pagado · por alistar → Alistando → Enviado (con transportadora y número de guía) → Entregado.
-- El cliente ve sus pedidos, estado y guía en /cuenta. Si un pago fue rechazado no hubo cobro y puede reintentar con "Pagar ahora" en /cuenta. PSE puede tardar unos minutos en confirmarse.
+- El cliente ve sus pedidos, estado y guía en /cuenta. ${transferOn && tset.mode === "transfer" ? "NO aceptamos tarjetas, PSE ni Wompi por ahora: solo transferencia (QR o llave). No menciones esos medios." : `Si un pago fue rechazado no hubo cobro y puede reintentar con "Pagar ahora" en /cuenta. PSE puede tardar unos minutos en confirmarse.`}
 - PAGOS: ${payInfo}
 - COMPROBANTE / FACTURA: cada pedido pagado tiene un comprobante de compra en PDF (también está en /cuenta → el pedido). Si el cliente lo pide, envíalo copiando EXACTAMENTE la etiqueta [[pdf:…|…]] de ese pedido en una línea sola (la tienda la muestra como archivo para ver o descargar). Nunca inventes etiquetas ni rutas. Aclara, si pregunta, que es un comprobante de compra y no una factura electrónica de la DIAN. Los pedidos sin pagar no tienen comprobante.
 - Cancelaciones, cambios y devoluciones (producto defectuoso o equivocado): las atiende un asesor (ofrece conectarlo con [ASESOR]) o el correo ${SITE.supportEmail} con el número de pedido.
