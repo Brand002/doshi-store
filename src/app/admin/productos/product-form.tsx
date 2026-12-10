@@ -8,7 +8,7 @@ import { CategorySelect } from "@/components/forms/category-select";
 import { GalleryManager, type GalleryItem } from "./gallery-manager";
 import type { Category } from "@/db";
 
-type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
+type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; fragile?: boolean; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
 
 export function ProductForm({ product, categories }: { product?: P; categories: Category[] }) {
   const [state, action] = useFormState(saveProductAction, undefined);
@@ -58,6 +58,8 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
           <p className="mt-1 text-xs text-gray-500">Sepáralas con comas. El cliente deberá escoger una. En <b>Camisetas</b>, si lo dejas vacío se usan S, M, L, XL y XXL.</p>
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} className="h-4 w-4 accent-doshi-600" /> Visible en la tienda</label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="fragile" defaultChecked={product?.fragile ?? false} className="mt-0.5 h-4 w-4 accent-doshi-600" />
+          <span><b>Producto frágil</b> <span className="text-gray-500">(mugs, pósters, vidrio…): la guía de envío sale marcada “FRÁGIL” y el pedido te avisa al alistar.</span></span></label>
       </section>
 
       <aside className="card h-fit space-y-4 p-6">

@@ -58,6 +58,7 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     price: d.price,
     cost,
     weight,
+    fragile: fd.get("fragile") === "on",
     stock: d.stock,
     active: fd.get("active") === "on",
     categoryId: d.categoryId || null,

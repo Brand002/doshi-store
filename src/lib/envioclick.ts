@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db, orders, products, settings, type ShipQuote } from "@/db";
 import { daneCode, daneCode8 } from "./dane";
 import { getSender, contentByCategory } from "./shipments";
@@ -230,6 +230,14 @@ export async function orderWeightKg(items: { productId: string | null; quantity:
   return { kg: Math.max(0.1, Math.round(grams / 100) / 10), missing };
 }
 
+/** ¿El pedido lleva algún producto marcado como frágil? */
+export async function hasFragile(items: { productId: string | null }[]) {
+  const ids = [...new Set(items.map((i) => i.productId).filter(Boolean))] as string[];
+  if (!ids.length) return false;
+  const rows = await db.select({ id: products.id }).from(products).where(and(inArray(products.id, ids), eq(products.fragile, true)));
+  return rows.length > 0;
+}
+
 /* ───────── Guías ───────── */
 
 /** Próximo día hábil (lunes a sábado) en hora de Colombia, aaaa-mm-dd */
@@ -271,7 +279,10 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
   const requestPickup = input?.requestPickup ?? s.requestPickup;
   const from = splitName(sender.nombre);
   const to = splitName(o.shipName);
-  const description = fit(await contentByCategory(o.items), 25, "Accesorios de regalo");
+  // Si el pedido lleva algo frágil, la guía lo dice en el contenido (es lo que imprime la transportadora)
+  const fragile = await hasFragile(o.items);
+  const content = await contentByCategory(o.items);
+  const description = fit(fragile ? `FRÁGIL ${content}` : content, 25, fragile ? "FRÁGIL" : "Accesorios de regalo");
   const data = await ec<{ idOrder: number; tracker: string; url: string }>(sandbox ? "/shipment_sandbox" : "/shipment", {
     idRate: r.idRate,
     myShipmentReference: o.reference,
@@ -300,7 +311,30 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
     shipDane: dest, carrier: pretty(r.carrier), trackingNumber: data.tracker || String(data.idOrder),
     ...(o.status === "PAID" ? { status: "PREPARING" as const } : {}),
   }).where(eq(orders.id, o.id));
+  // El bot le manda al cliente la guía y su número para rastrear (si falla, la guía igual queda creada)
+  await sendGuideMessage(o.id).catch((e) => console.error("[envioclick] mensaje de la guía:", (e as Error).message));
   return { tracker: data.tracker, carrier: pretty(r.carrier), cost, sandbox };
+}
+
+/** Mensaje del bot al cliente con la guía (PDF) y el número para rastrear el envío */
+export async function sendGuideMessage(orderId: string) {
+  const o = await db.query.orders.findFirst({ where: eq(orders.id, orderId), with: { user: { columns: { id: true, name: true, email: true } } } });
+  if (!o?.user || !o.ecOrderId) return;
+  const { chatConversations } = await import("@/db");
+  const { addMessage, createConversation } = await import("./live-chat");
+  const [last] = await db.select().from(chatConversations).where(eq(chatConversations.userId, o.user.id))
+    .orderBy(desc(chatConversations.lastMessageAt)).limit(1);
+  const conv = last ?? (await createConversation(o.user));
+  const first = o.user.name.split(" ")[0];
+  const n = o.ecTracker || String(o.ecOrderId);
+  const carrier = o.carrier || "la transportadora";
+  await addMessage(conv.id, "bot",
+    (o.ecSandbox ? "🧪 **Guía de prueba: no es un envío real.**\n" : "") +
+    `¡Tu pedido **${o.reference}** ya tiene guía de envío, ${first}! 📦\n` +
+    `Transportadora: **${carrier}** · N.º de guía: **${n}**\n` +
+    `[[pdf:Guía de envío ${n}|/api/orders/${o.id}/guia]]\n` +
+    `Con ese número puedes rastrear tu pedido en la página de ${carrier} (sección “Rastrea tu envío”) o aquí en [Mis pedidos](/cuenta/pedidos/${o.id}), donde el estado se actualiza solo.`,
+    "Doshi");
 }
 
 /** Cancela la guía (Envíoclick devuelve el saldo si aún no fue recogida) */

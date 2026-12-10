@@ -48,7 +48,7 @@ function UserText({ text }: { text: string }) {
   return <><p className="whitespace-pre-wrap">{text.replace(PROOF_TAG, "").trim()}</p><ProofThumb id={m[1]} kind={m[2]} /></>;
 }
 
-const PDF_TAG = /^\s*\[\[pdf:([^|\]]{1,80})\|(\/api\/orders\/[\w-]{1,64}\/comprobante)\]\]\s*$/;
+const PDF_TAG = /^\s*\[\[pdf:([^|\]]{1,80})\|(\/api\/orders\/[\w-]{1,64}\/(?:comprobante|guia))\]\]\s*$/;
 const hasPdf = (m: { content: string }) => m.content.includes("[[pdf:");
 
 /** Archivo PDF adjunto en un mensaje (ej.: comprobante de compra): ver o descargar. */

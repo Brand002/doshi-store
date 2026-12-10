@@ -11,7 +11,7 @@ type O = {
   ecDetail: { flete: number; insurance: number; weight: number; length: number; width: number; height: number } | null;
   ecOrderId: number | null; ecTracker: string | null; ecLabelUrl: string | null; ecCost: number | null; ecStatus: string | null; ecSandbox: boolean | null; carrier: string | null;
 };
-type Defaults = { weight: number; length: number; width: number; height: number; requestPickup: boolean; pickupDate: string; sandbox: boolean; keySet: boolean };
+type Defaults = { weight: number; length: number; width: number; height: number; requestPickup: boolean; pickupDate: string; sandbox: boolean; keySet: boolean; fragile?: boolean };
 
 export function EcPanel({ o, d }: { o: O; d: Defaults }) {
   const [state, action] = useFormState(generateEcGuideAction, undefined);
@@ -27,6 +27,7 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
   return (
     <section className="card space-y-3 p-5">
       <h2 className="flex items-center gap-2 text-lg font-black">🚚 Envíoclick {o.ecSandbox && <span className="badge bg-sky-100 text-sky-800">prueba</span>}</h2>
+      {d.fragile && <p className="rounded-lg bg-orange-50 p-2 text-xs font-semibold text-orange-800">⚠️ Este pedido lleva productos <b>frágiles</b>: empácalos con plástico burbuja o relleno. La guía sale marcada “FRÁGIL”.</p>}
       {o.shipQuote?.source === "envioclick" && (
         <p className="text-xs text-gray-500">En el checkout: {o.shipQuote.carrier} · {o.shipQuote.days} días · el cliente pagó {o.shippingCost === 0 ? "envío gratis" : formatCOP(o.shippingCost)}</p>
       )}

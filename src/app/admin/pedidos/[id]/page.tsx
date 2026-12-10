@@ -12,12 +12,12 @@ import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { approveTransferAction, rejectTransferAction } from "@/app/actions/transfer";
 import { ConfirmButton } from "@/app/admin/confirm-button";
 import { EcPanel } from "./ec-panel";
-import { ecKeySet, getEcSettings, nextPickupDate } from "@/lib/envioclick";
+import { ecKeySet, getEcSettings, hasFragile, nextPickupDate } from "@/lib/envioclick";
 
 export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
   const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, invoice: { columns: { number: true } }, proofs: { columns: { id: true, mime: true, status: true, source: true, createdAt: true, reviewNote: true, reviewedBy: true }, orderBy: (p, { desc }) => [desc(p.createdAt)] }, user: { columns: { email: true, name: true } } } });
   if (!o) notFound();
-  const ec = await getEcSettings();
+  const [ec, fragile] = await Promise.all([getEcSettings(), hasFragile(o.items)]);
   const units = o.items.reduce((a, i) => a + i.quantity, 0);
 
   return (
@@ -129,7 +129,7 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
             {["Alistado por", "Revisado por", "Fecha de despacho"].map((t) => <div key={t} className="border-t border-gray-800 pt-1">{t}</div>)}
           </section>
         <aside className="space-y-6 print:hidden">
-          <EcPanel o={o} d={{ weight: ec.weight, length: ec.length, width: ec.width, height: ec.height, requestPickup: ec.requestPickup, pickupDate: nextPickupDate(), sandbox: ec.sandbox, keySet: ecKeySet() }} />
+          <EcPanel o={o} d={{ weight: ec.weight, length: ec.length, width: ec.width, height: ec.height, requestPickup: ec.requestPickup, pickupDate: nextPickupDate(), sandbox: ec.sandbox, keySet: ecKeySet(), fragile }} />
           <section className="card space-y-3 p-5">
             <h2 className="text-lg font-black">📝 Guía manual</h2>
             {o.shipments[0] ? (
