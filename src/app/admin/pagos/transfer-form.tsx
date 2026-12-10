@@ -1,4 +1,5 @@
 "use client";
+import { encodeFormFiles } from "@/lib/upload-client";
 import { useState } from "react";
 import { useFormState } from "react-dom";
 import { saveTransferSettingsAction } from "@/app/actions/transfer";
@@ -16,7 +17,7 @@ export function TransferForm({ s, qrVersion }: { s: TransferSettings & { hasQr: 
   const [mode, setMode] = useState<PaymentMode>(s.mode);
   const [preview, setPreview] = useState<string | null>(null);
   return (
-    <form action={action} className="card space-y-5 p-5">
+    <form action={async (fd) => action(await encodeFormFiles(fd))} className="card space-y-5 p-5">
       <div>
         <h2 className="text-lg font-black text-doshi-950">🏦 Cómo pagan los clientes</h2>
         <p className="text-sm text-gray-500">Con transferencia el dinero llega directo a tu cuenta, sin comisión de pasarela.</p>

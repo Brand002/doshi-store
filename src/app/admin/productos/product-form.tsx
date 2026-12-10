@@ -6,6 +6,7 @@ import { saveProductAction } from "@/app/actions/admin";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { CategorySelect } from "@/components/forms/category-select";
 import { GalleryManager, type GalleryItem } from "./gallery-manager";
+import { fileToField } from "@/lib/upload-client";
 import type { Category } from "@/db";
 
 type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; fragile?: boolean; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
@@ -19,19 +20,19 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
   const [sendErr, setSendErr] = useState<string | null>(null);
 
   // Antes de enviar: orden de la galería + fotos nuevas (ya recortadas en el navegador)
-  function submit(fd: FormData) {
-    // Vercel no recibe envíos de más de ~4.5 MB: si hay muchos GIF nuevos, se guardan por partes
+  async function submit(fd: FormData) {
+    // Las fotos van como texto (base64, ~33% más grande) y el máximo por guardado es 5 MB: si hay muchos GIF nuevos, se guardan por partes
     const bytes = items.reduce((a, it) => a + (it.kind === "new" ? it.blob!.size : 0), 0);
-    if (bytes > 4.2 * 1024 * 1024) { setSendErr(`Las fotos nuevas suman ${(bytes / 1048576).toFixed(1)} MB y el máximo por guardado es 4 MB. Quita algunas, guarda, y luego agrégalas en otro guardado.`); return; }
+    if (bytes > 3.5 * 1024 * 1024) { setSendErr(`Las fotos nuevas suman ${(bytes / 1048576).toFixed(1)} MB y el máximo por guardado es 3,5 MB. Quita algunas, guarda, y luego agrégalas en otro guardado.`); return; }
     setSendErr(null);
-    const gallery = items.map((it, i) => {
-      if (it.kind === "existing") return { kind: "existing", id: it.id };
-      if (it.kind === "legacy") return { kind: "legacy" };
+    const gallery = [];
+    for (const [i, it] of items.entries()) {
+      if (it.kind === "existing") { gallery.push({ kind: "existing", id: it.id }); continue; }
+      if (it.kind === "legacy") { gallery.push({ kind: "legacy" }); continue; }
       const field = `foto_${i}`;
-      const type = it.blob!.type || "image/jpeg";
-      fd.append(field, new File([it.blob!], `${field}.${type === "image/gif" ? "gif" : "jpg"}`, { type }));
-      return { kind: "new", field };
-    });
+      fd.append(field, await fileToField(it.blob!, it.blob!.type || "image/jpeg")); // como texto: evita el bloqueo 403 de Cloudflare
+      gallery.push({ kind: "new", field });
+    }
     fd.set("gallery", JSON.stringify(gallery));
     return action(fd);
   }

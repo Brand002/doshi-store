@@ -1,3 +1,4 @@
+import { readUpload } from "@/lib/upload-server";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, orders } from "@/db";
@@ -16,9 +17,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!o || o.userId !== user.id) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
   const fd = await req.formData().catch(() => null);
   const f = fd?.get("file");
-  if (!(f instanceof File) || f.size === 0) return NextResponse.json({ error: "Adjunta la foto o el PDF del comprobante" }, { status: 400 });
-  if (f.size > MAX_PROOF_BYTES) return NextResponse.json({ error: "El archivo es muy pesado (máximo 6 MB)" }, { status: 400 });
-  const data = Buffer.from(await f.arrayBuffer());
+  const up = await readUpload(f ?? null); // llega como texto base64 (ver lib/upload-client.ts) o como archivo
+  if (!up) return NextResponse.json({ error: "Adjunta la foto o el PDF del comprobante" }, { status: 400 });
+  if (up.size > MAX_PROOF_BYTES) return NextResponse.json({ error: "El archivo es muy pesado (máximo 6 MB)" }, { status: 400 });
+  const data = up.data;
   const mime = sniffProof(data);
   if (!mime) return NextResponse.json({ error: "Solo se aceptan fotos (JPG, PNG, WEBP) o PDF" }, { status: 400 });
   try {

@@ -1,4 +1,5 @@
 "use server";
+import { readUpload } from "@/lib/upload-server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { approveTransfer, MAX_PROOF_BYTES, rejectTransfer, saveTransferQr, saveTransferSettings, getTransferSettings, type PaymentMode } from "@/lib/transfer";
@@ -28,11 +29,11 @@ export async function saveTransferSettingsAction(_: TState, fd: FormData): Promi
   const t = (k: string, max: number) => String(fd.get(k) ?? "").trim().slice(0, max);
   const next = { mode, keyLabel: t("keyLabel", 40) || "Llave Bre-B", key: t("key", 80), holder: t("holder", 80), bank: t("bank", 60), instructions: t("instructions", 500) };
 
-  const f = fd.get("qr");
+  const f = await readUpload(fd.get("qr"));
   if (fd.get("removeQr") === "on") await saveTransferQr(null);
-  else if (f instanceof File && f.size > 0) {
+  else if (f) {
     if (f.size > 4 * 1024 * 1024) return { error: "La imagen del QR es muy pesada (máximo 4 MB)." };
-    const data = Buffer.from(await f.arrayBuffer());
+    const data = f.data;
     const mime = sniffImage(data);
     if (!mime) return { error: "El QR debe ser una imagen JPG, PNG o WEBP." };
     await saveTransferQr({ mime, data });

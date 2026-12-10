@@ -1,4 +1,5 @@
 "use client";
+import { encodeFormFiles } from "@/lib/upload-client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormState } from "react-dom";
@@ -52,7 +53,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
   const removeImg = (k: Key) => { pickFile(k, undefined); if (inputs.current[k]) inputs.current[k]!.value = ""; setRemoved((r) => new Set(r).add(k)); };
 
   return (
-    <form action={action} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+    <form action={async (fd) => action(await encodeFormFiles(fd))} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
       <input type="hidden" name="appearance" value={JSON.stringify(app)} />
       {[...removed].map((k) => <input key={k} type="hidden" name="remove" value={k} />)}
 

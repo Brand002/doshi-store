@@ -1,4 +1,5 @@
 "use client";
+import { fileToField } from "@/lib/upload-client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/forms/submit-button";
@@ -11,7 +12,7 @@ export function ProofUpload({ orderId }: { orderId: string }) {
   async function send(file: File) {
     if (file.size > 6 * 1024 * 1024) { setMsg({ text: "El archivo es muy pesado (máximo 6 MB).", bad: true }); return; }
     setBusy(true); setMsg(null);
-    const fd = new FormData(); fd.append("file", file);
+    const fd = new FormData(); fd.append("file", await fileToField(file)); // como texto: evita el bloqueo 403 de Cloudflare
     const res = await fetch(`/api/orders/${orderId}/proof`, { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
     setBusy(false);

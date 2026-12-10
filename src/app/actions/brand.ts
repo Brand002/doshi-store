@@ -1,4 +1,5 @@
 "use server";
+import { readUpload } from "@/lib/upload-server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { IMG_KEYS, resetBrand, saveBrand, type ImageChanges, type Theme } from "@/lib/brand";
@@ -32,10 +33,10 @@ export async function saveAppearanceAction(_: BrandState, fd: FormData): Promise
   const removed = new Set(fd.getAll("remove").map(String));
   for (const s of IMG_KEYS) for (const th of ["light", "dark"] as const) {
     const key = `${s}_${th}`;
-    const f = fd.get(key);
-    if (f instanceof File && f.size > 0) {
+    const f = await readUpload(fd.get(key));
+    if (f) {
       if (f.size > 2 * 1024 * 1024) return { error: `${label(s)} (${T[th]}) pesa más de 2 MB.` };
-      const data = Buffer.from(await f.arrayBuffer());
+      const data = f.data;
       const mime = sniffImage(data);
       if (!mime || mime === "image/gif") return { error: `${label(s)} (${T[th]}) debe ser PNG, JPG o WEBP.` };
       (changes[s] ??= {})[th] = { mime, data };

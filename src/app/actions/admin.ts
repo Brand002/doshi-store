@@ -1,4 +1,5 @@
 "use server";
+import { readUpload } from "@/lib/upload-server";
 import { parseSizes } from "@/lib/sizes";
 import { z } from "zod";
 import { and, eq, ne } from "drizzle-orm";
@@ -80,10 +81,10 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   const newFiles = new Map<string, { data: Buffer; mime: string }>();
   for (const it of gallery) {
     if (it.kind !== "new") continue;
-    const f = fd.get(it.field) as File | null;
-    if (!f || f.size === 0) return { error: "Una de las fotos no llegó, intenta de nuevo" };
+    const f = await readUpload(fd.get(it.field));
+    if (!f) return { error: "Una de las fotos no llegó, intenta de nuevo" };
     if (f.size > 4 * 1024 * 1024) return { error: "Cada foto o GIF puede pesar máximo 4 MB" };
-    const data = Buffer.from(await f.arrayBuffer());
+    const data = f.data;
     // Seguridad: se revisa el contenido real del archivo (no solo su nombre o tipo). Solo JPG, PNG, WEBP o GIF; nunca SVG ni HTML.
     const mime = sniffImage(data);
     if (!mime) return { error: "Formato no permitido: sube fotos JPG, PNG, WEBP o GIF" };

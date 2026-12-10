@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ChatMark } from "@/components/logo";
 import { useBrand } from "@/components/brand-context";
+import { fileToField } from "@/lib/upload-client";
 
 type Role = "user" | "bot" | "admin" | "system";
 type Msg = { id: string; role: Role; content: string; authorName: string | null; createdAt: string };
@@ -230,7 +231,7 @@ export function ChatWidget() {
     try {
       const fd = new FormData();
       if (conv) { fd.append("id", conv.id); fd.append("token", conv.token); }
-      fd.append("file", file);
+      fd.append("file", await fileToField(file)); // como texto: evita el bloqueo 403 de Cloudflare
       const res = await fetch("/api/chat/proof", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No se pudo enviar el comprobante.");

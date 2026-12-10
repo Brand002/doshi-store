@@ -40,7 +40,7 @@ const nextConfig = {
   images: { unoptimized: true },
   experimental: {
     instrumentationHook: true,
-    serverActions: { bodySizeLimit: "5mb" },
+    serverActions: { bodySizeLimit: "12mb" }, // las fotos van en base64 (~33% más pesadas)
     serverComponentsExternalPackages: ["@electric-sql/pglite", "pg"],
   },
   // La tienda se mudó a Render: la copia vieja de Vercel manda todo (páginas, app de escritorio, API) a la nueva dirección
