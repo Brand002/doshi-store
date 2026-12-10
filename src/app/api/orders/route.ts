@@ -3,7 +3,7 @@ import { z } from "zod";
 import { eq, inArray } from "drizzle-orm";
 import { db, categories, orders, orderItems, products, users } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { shippingQuoteFor } from "@/lib/envioclick";
+import { orderWeightKg, shippingQuoteFor } from "@/lib/envioclick";
 import { daneName } from "@/lib/dane";
 import { evaluateCoupon } from "@/lib/coupons";
 import { buildCheckoutUrl } from "@/lib/wompi";
@@ -68,7 +68,8 @@ export async function POST(req: Request) {
 
   const subtotal = lines.reduce((a, l) => a + l.price * l.quantity, 0);
   // Envío: se cotiza aquí otra vez (Envíoclick o tarifa fija); nunca se confía en el precio del navegador
-  const sq = await shippingQuoteFor({ city: shipping.city, department: shipping.department, country: shipping.country, address: shipping.address, subtotal });
+  const weight = await orderWeightKg(lines);
+  const sq = await shippingQuoteFor({ city: shipping.city, department: shipping.department, country: shipping.country, address: shipping.address, subtotal, weightKg: weight.kg });
   if (!sq.ok) return NextResponse.json({ error: sq.error }, { status: 400 });
   const shippingCost = sq.cost;
   // Ciudad y departamento con el nombre oficial (el cliente pudo escribir "girardot" o "BOGOTA")

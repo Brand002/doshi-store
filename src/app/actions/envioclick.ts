@@ -44,6 +44,7 @@ export async function saveEcSettingsAction(_: EcState, fd: FormData): Promise<Ec
   const p = z.object({
     weight: num(0.1, 150), length: num(1, 300), width: num(1, 300), height: num(1, 300),
     packagingCost: num(0, 200000), roundTo: num(1, 10000), choose: z.enum(["cheapest", "fastest"]),
+    unitWeight: num(1, 50000), packWeight: num(0, 20000),
   }).safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
   const { packagingCost, ...rest } = p.data;

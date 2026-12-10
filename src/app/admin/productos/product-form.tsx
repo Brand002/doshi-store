@@ -8,7 +8,7 @@ import { CategorySelect } from "@/components/forms/category-select";
 import { GalleryManager, type GalleryItem } from "./gallery-manager";
 import type { Category } from "@/db";
 
-type P = { id: string; name: string; description: string; price: number; cost?: number | null; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
+type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
 
 export function ProductForm({ product, categories }: { product?: P; categories: Category[] }) {
   const [state, action] = useFormState(saveProductAction, undefined);
@@ -42,9 +42,10 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
       <section className="card space-y-4 p-6">
         <div><label className="label">Nombre</label><input name="name" required defaultValue={product?.name} className="input" /></div>
         <div><label className="label">Descripción</label><textarea name="description" rows={5} defaultValue={product?.description} className="input" /></div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <div><label className="label">Precio (COP)</label><input name="price" type="number" min={0} step={1} required defaultValue={product?.price} className="input" placeholder="35000" /></div>
           <div><label className="label" title="Lo que te cuesta 1 unidad. Solo lo ves tú; se usa en Finanzas para calcular la ganancia.">Costo de compra (COP) 🔒</label><input name="cost" type="number" min={0} step={1} defaultValue={product?.cost ?? ""} className="input" placeholder="Solo lo ves tú" /></div>
+          <div><label className="label" title="Peso de 1 unidad ya empacada, en gramos. Se suma con los demás productos del pedido para calcular el envío.">Peso (gramos) 📦</label><input name="weight" type="number" min={1} max={50000} step={1} defaultValue={product?.weight ?? ""} className="input" placeholder="Ej. 350" /></div>
           <div><label className="label">Stock</label><input name="stock" type="number" min={0} step={1} required defaultValue={product?.stock ?? 0} className="input" /></div>
           <div><label className="label">Categoría</label>
             <CategorySelect name="categoryId" label="Categoría" defaultValue={product?.categoryId ?? ""}

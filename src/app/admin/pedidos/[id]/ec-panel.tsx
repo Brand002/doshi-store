@@ -7,7 +7,7 @@ import { formatCOP } from "@/lib/utils";
 
 type O = {
   id: string; status: string; shippingCost: number;
-  shipQuote: { carrier: string; days: number; price: number; pack?: number; source: string } | null;
+  shipQuote: { carrier: string; days: number; price: number; pack?: number; weightKg?: number; source: string } | null;
   ecDetail: { flete: number; insurance: number; weight: number; length: number; width: number; height: number } | null;
   ecOrderId: number | null; ecTracker: string | null; ecLabelUrl: string | null; ecCost: number | null; ecStatus: string | null; ecSandbox: boolean | null; carrier: string | null;
 };
@@ -65,9 +65,9 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
       ) : (
         <form action={action} className="space-y-3">
           <input type="hidden" name="orderId" value={o.id} />
-          <p className="text-xs text-gray-500">Revisa el paquete real antes de generar (el costo depende del peso y las medidas).</p>
+          <p className="text-xs text-gray-500">Revisa el paquete real antes de generar (el costo depende del peso y las medidas).{o.shipQuote?.weightKg ? <> El peso viene de los productos del pedido ({o.shipQuote.weightKg} kg).</> : null}</p>
           <div className="grid grid-cols-2 gap-2">
-            <div><label className="text-xs text-gray-500">Peso (kg)</label><input name="weight" type="number" step="0.1" min="0.1" defaultValue={d.weight} className="input py-1.5" /></div>
+            <div><label className="text-xs text-gray-500">Peso (kg)</label><input name="weight" type="number" step="0.1" min="0.1" defaultValue={o.shipQuote?.weightKg ?? d.weight} className="input py-1.5" /></div>
             <div><label className="text-xs text-gray-500">Largo (cm)</label><input name="length" type="number" min="1" defaultValue={d.length} className="input py-1.5" /></div>
             <div><label className="text-xs text-gray-500">Ancho (cm)</label><input name="width" type="number" min="1" defaultValue={d.width} className="input py-1.5" /></div>
             <div><label className="text-xs text-gray-500">Alto (cm)</label><input name="height" type="number" min="1" defaultValue={d.height} className="input py-1.5" /></div>

@@ -48,12 +48,16 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   const costRaw = String(fd.get("cost") ?? "").trim();
   const cost = costRaw === "" ? null : Math.round(Number(costRaw));
   if (cost !== null && (!Number.isFinite(cost) || cost < 0)) return { error: "Costo de compra inválido" };
+  const weightRaw = String(fd.get("weight") ?? "").trim().replace(",", ".");
+  const weight = weightRaw === "" ? null : Math.round(Number(weightRaw));
+  if (weight !== null && (!Number.isFinite(weight) || weight < 1 || weight > 50000)) return { error: "Peso inválido: escríbelo en gramos (ej. 350)" };
 
   const values: Partial<typeof products.$inferInsert> = {
     name: d.name,
     description: d.description,
     price: d.price,
     cost,
+    weight,
     stock: d.stock,
     active: fd.get("active") === "on",
     categoryId: d.categoryId || null,

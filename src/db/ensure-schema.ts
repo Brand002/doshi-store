@@ -272,6 +272,8 @@ const STATEMENTS = [
   `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_sandbox" boolean`,
   `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_checked_at" timestamp with time zone`,
   `ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "ec_detail" jsonb`,
+  // Peso de cada producto (gramos) para cotizar el envío según el pedido
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "weight" integer`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

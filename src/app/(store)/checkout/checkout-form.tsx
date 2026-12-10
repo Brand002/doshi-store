@@ -24,20 +24,23 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
   // Envío cotizado en vivo con la ciudad del cliente (Envíoclick); el servidor lo vuelve a calcular al crear el pedido
   const [dest, setDest] = useState<Dest | null>(null);
   const onDest = useCallback((d: Dest) => setDest((p) => (p && p.city === d.city && p.department === d.department && p.country === d.country && p.valid === d.valid ? p : d)), []);
-  const [quote, setQuote] = useState<{ state: "idle" | "loading" | "ok" | "error"; cost?: number; carrier?: string; days?: number; error?: string }>({ state: "idle" });
+  const [quote, setQuote] = useState<{ state: "idle" | "loading" | "ok" | "error"; cost?: number; carrier?: string; days?: number; weightKg?: number | null; error?: string }>({ state: "idle" });
+  const itemsKey = items.map((i) => `${i.productId}:${i.quantity}`).join(",");
   useEffect(() => {
     if (!dest?.valid || subtotal === 0) { setQuote({ state: "idle" }); return; }
     setQuote((q) => ({ ...q, state: "loading" }));
     let alive = true;
     const t = setTimeout(() => {
       fetch("/api/shipping/quote", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ city: dest.city, department: dest.department, country: dest.country, subtotal }) })
+        body: JSON.stringify({ city: dest.city, department: dest.department, country: dest.country, subtotal,
+          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) }) })
         .then((r) => r.json())
-        .then((d) => { if (alive) setQuote(d.ok ? { state: "ok", cost: d.cost, carrier: d.carrier, days: d.days } : { state: "error", error: d.error }); })
+        .then((d) => { if (alive) setQuote(d.ok ? { state: "ok", cost: d.cost, carrier: d.carrier, days: d.days, weightKg: d.weightKg } : { state: "error", error: d.error }); })
         .catch(() => { if (alive) setQuote({ state: "error", error: "No se pudo calcular el envío. Intenta de nuevo." }); });
     }, 450);
     return () => { alive = false; clearTimeout(t); };
-  }, [dest, subtotal]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dest, subtotal, itemsKey]);
   const shipping = quote.state === "ok" ? quote.cost! : flat;
   const shippingReady = quote.state === "ok";
 
@@ -125,6 +128,11 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
             <span className="font-bold">{quote.state === "loading" ? <span className="text-gray-400">Calculando…</span> : !shippingReady ? <span className="text-gray-400">—</span> : shipping === 0 ? "Gratis" : formatCOP(shipping)}</span></div>
           {quote.state === "ok" && quote.carrier && <p className="text-xs text-gray-500">🚚 {quote.carrier}{quote.days ? ` · llega en ${quote.days} día${quote.days === 1 ? "" : "s"} hábil${quote.days === 1 ? "" : "es"} aprox.` : ""}</p>}
           {quote.state === "idle" && <p className="text-xs text-gray-500">Elige tu departamento y ciudad para calcular el envío.</p>}
+          {quote.state === "ok" && quote.weightKg != null && quote.weightKg > 1 && shipping > 0 && (
+            <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
+              ⚖️ Tu pedido pesa aprox. <b>{quote.weightKg.toLocaleString("es-CO")} kg</b>. Las transportadoras cobran por peso: al pasar de 1 kg el envío cuesta más. El valor de arriba ya incluye ese peso.
+            </p>
+          )}
           {quote.state === "error" && <p className="text-xs font-semibold text-red-600">{quote.error}</p>}
         </div>
         {discount > 0 && <div className="flex justify-between text-sm text-emerald-700"><span>Descuento ({coupon!.code})</span><span className="font-bold">−{formatCOP(discount)}</span></div>}

@@ -71,6 +71,7 @@ export const products = pgTable(
     description: text("description").notNull().default(""),
     price: integer("price").notNull(), // COP sin decimales
     cost: integer("cost"), // costo de compra por unidad (solo lo ve el admin; vacío = sin registrar)
+    weight: integer("weight"), // peso de 1 unidad en gramos (para cotizar el envío); vacío = peso por defecto
     stock: integer("stock").notNull().default(0),
     active: boolean("active").notNull().default(true),
     imageUrl: text("image_url"),
@@ -101,7 +102,7 @@ export const productImages = pgTable(
   (t) => [index("product_images_product_idx").on(t.productId, t.position)],
 );
 
-export type ShipQuote = { carrier: string; product: string; idCarrier: number; idProduct: number; flete: number; insurance: number; days: number; price: number; pack?: number; source: "envioclick" | "fijo" };
+export type ShipQuote = { carrier: string; product: string; idCarrier: number; idProduct: number; flete: number; insurance: number; days: number; price: number; pack?: number; weightKg?: number; source: "envioclick" | "fijo" };
 export type EcDetail = { flete: number; insurance: number; weight: number; length: number; width: number; height: number };
 
 export const orders = pgTable(

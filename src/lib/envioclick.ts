@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { db, orders, settings, type ShipQuote } from "@/db";
+import { db, orders, products, settings, type ShipQuote } from "@/db";
 import { daneCode, daneCode8 } from "./dane";
 import { getSender, contentByCategory } from "./shipments";
 import { shippingFor } from "./utils";
@@ -21,10 +21,13 @@ export type EnvioclickSettings = {
   carriers: string[]; // transportadoras permitidas (vacío = todas)
   requestPickup: boolean; // pedir que pasen a recoger
   autoGuide: boolean; // generar la guía sola al pasar el pedido a "Alistando"
+  unitWeight: number; // gramos por unidad para productos sin peso registrado
+  packWeight: number; // gramos del empaque (caja, sobre, vinipel) que se suman al pedido
 };
 export const EC_DEFAULTS: EnvioclickSettings = {
   enabled: true, sandbox: true, weight: 1, length: 20, width: 15, height: 10,
   margin: 0, chargePackaging: false, roundTo: 100, choose: "cheapest", carriers: [], requestPickup: true, autoGuide: false,
+  unitWeight: 250, packWeight: 100,
 };
 
 export const EC_CARRIERS = ["Coordinadora", "Envía", "Interrapidísimo", "Servientrega", "TCC", "99 Minutos", "Mensajeros Urbanos", "Pibox"];
@@ -174,7 +177,7 @@ export type ShippingQuoteResult =
  * Precio del envío para el checkout. Con Envíoclick activo cotiza a la ciudad del cliente;
  * si la API falla usa la tarifa fija para no frenar la venta.
  */
-export async function shippingQuoteFor(input: { city: string; department: string; country?: string; address?: string; subtotal: number }): Promise<ShippingQuoteResult> {
+export async function shippingQuoteFor(input: { city: string; department: string; country?: string; address?: string; subtotal: number; weightKg?: number }): Promise<ShippingQuoteResult> {
   const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
   const isFree = input.subtotal > 0 && free > 0 && input.subtotal >= free;
   const s = await getEcSettings();
@@ -190,18 +193,37 @@ export async function shippingQuoteFor(input: { city: string; department: string
   if (!dane) return { ok: false, error: "No encontramos esa ciudad. Elígela de la lista para calcular el envío." };
   try {
     const o = await origin();
-    const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: dane, destAddress: input.address ?? "", contentValue: input.subtotal, pkg: s });
+    const pkg = { ...s, weight: input.weightKg ?? s.weight }; // peso real del pedido; medidas del paquete típico
+    const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: dane, destAddress: input.address ?? "", contentValue: input.subtotal, pkg });
     const r = pickRate(rates, s);
     if (!r) return { ok: false, error: "Ninguna transportadora llega a esa ciudad por ahora. Escríbenos por el chat y te ayudamos." };
     const price = priceFor(r, s, pack);
     return {
       ok: true, cost: isFree ? 0 : price, free: isFree, dane,
-      quote: { carrier: pretty(r.carrier), product: r.product, idCarrier: r.idCarrier, idProduct: r.idProduct, flete: r.flete, insurance: (r.minimumInsurance || 0) + (r.extraInsurance || 0), days: r.deliveryDays, price, pack: s.chargePackaging ? pack : 0, source: "envioclick" },
+      quote: { carrier: pretty(r.carrier), product: r.product, idCarrier: r.idCarrier, idProduct: r.idProduct, flete: r.flete, insurance: (r.minimumInsurance || 0) + (r.extraInsurance || 0), days: r.deliveryDays, price, pack: s.chargePackaging ? pack : 0, weightKg: pkg.weight, source: "envioclick" },
     };
   } catch (e) {
     console.error("[envioclick] cotización falló, se usa la tarifa fija:", (e as Error).message);
     return fixed(dane);
   }
+}
+
+/* ───────── Peso del pedido ───────── */
+
+/** Peso total del pedido en kg: suma de los productos (los que no tienen peso usan el de los ajustes) + empaque */
+export async function orderWeightKg(items: { productId: string | null; quantity: number }[], s?: EnvioclickSettings) {
+  const st = s ?? (await getEcSettings());
+  const ids = [...new Set(items.map((i) => i.productId).filter(Boolean))] as string[];
+  const rows = ids.length ? await db.select({ id: products.id, weight: products.weight }).from(products).where(inArray(products.id, ids)) : [];
+  const w = new Map(rows.map((r) => [r.id, r.weight]));
+  let grams = 0, missing = 0;
+  for (const it of items) {
+    const g = (it.productId && w.get(it.productId)) || null;
+    if (!g) missing += it.quantity;
+    grams += (g ?? st.unitWeight) * it.quantity;
+  }
+  if (items.length) grams += st.packWeight;
+  return { kg: Math.max(0.1, Math.round(grams / 100) / 10), missing };
 }
 
 /* ───────── Guías ───────── */
