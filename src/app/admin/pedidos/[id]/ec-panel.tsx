@@ -74,6 +74,7 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
           </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requestPickup" defaultChecked={d.requestPickup} className="h-4 w-4 accent-doshi-600" /> Pedir recolección</label>
           <div><label className="text-xs text-gray-500">Fecha de recolección</label><input name="pickupDate" type="date" defaultValue={d.pickupDate} className="input py-1.5" /></div>
+          <p className="text-[11px] text-gray-500">El peso se envía en kilos enteros hacia arriba (ej. 1,1 kg → 2 kg), que es como cobran las transportadoras.</p>
           {d.sandbox && <p className="rounded-lg bg-sky-50 p-2 text-xs text-sky-800">🧪 Modo pruebas: la guía no se cobra ni la recogen.</p>}
           <FormMessage state={state} />
           <SubmitButton pendingText="Generando guía…">Generar guía Envíoclick</SubmitButton>

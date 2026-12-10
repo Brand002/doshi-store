@@ -111,16 +111,20 @@ export function fit(s: string | null | undefined, max: number, fallback = "N/A")
   return v.length > max ? v.slice(0, max).trim() : v;
 }
 
+/** Peso que se manda a Envíoclick: kilos enteros hacia arriba (las transportadoras cobran por kilo y la API
+ *  rechaza la guía si el peso con decimales no coincide con el de la tarifa, ej. "1.1" vs "1.10"). */
+export const billableKg = (kg: number) => Math.max(1, Math.ceil(Math.round((kg || 0) * 100) / 100));
+
 const rateCache = new Map<string, { at: number; rates: Rate[] }>();
 
 /** Tarifas de todas las transportadoras de origen → destino para un paquete */
 export async function quoteRates(opts: { origin5: string; originAddress: string; dest5: string; destAddress: string; contentValue: number; pkg: Pkg; fresh?: boolean }) {
   const value = Math.max(10000, Math.round(opts.contentValue));
-  const key = [opts.origin5, opts.dest5, opts.pkg.weight, opts.pkg.length, opts.pkg.width, opts.pkg.height, Math.ceil(value / 20000)].join("|");
+  const key = [opts.origin5, opts.dest5, billableKg(opts.pkg.weight), opts.pkg.length, opts.pkg.width, opts.pkg.height, Math.ceil(value / 20000)].join("|");
   const hit = rateCache.get(key);
   if (!opts.fresh && hit && Date.now() - hit.at < 15 * 60_000) return hit.rates;
   const data = await ec<{ rates: Rate[] }>("/quotation", {
-    packages: [{ weight: opts.pkg.weight, height: opts.pkg.height, width: opts.pkg.width, length: opts.pkg.length }],
+    packages: [{ weight: billableKg(opts.pkg.weight), height: opts.pkg.height, width: opts.pkg.width, length: opts.pkg.length }],
     description: "Accesorios de regalo", // Envíoclick: 2 a 25 caracteres
     contentValue: value,
     origin: { daneCode: daneCode8(opts.origin5), address: fit(opts.originAddress || "Centro", 50) },
@@ -277,7 +281,7 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
     insurance: true,
     description,
     contentValue: Math.max(10000, o.subtotal),
-    packages: [{ weight: pkg.weight, height: pkg.height, width: pkg.width, length: pkg.length }],
+    packages: [{ weight: billableKg(pkg.weight), height: pkg.height, width: pkg.width, length: pkg.length }],
     origin: {
       company: "Doshi Store", ...from, email: sender.email, phone: phone10(sender.tel),
       address: fit(sender.dir, 50), suburb: fit(sender.barrio, 40, "Centro"), crossStreet: "N/A", reference: "N/A", daneCode: daneCode8(orig),
@@ -292,7 +296,7 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
   await db.update(orders).set({
     ecOrderId: data.idOrder, ecTracker: data.tracker || null, ecLabelUrl: data.url || null, ecCost: cost,
     ecStatus: requestPickup ? "Pendiente de recolección" : "Guía generada", ecSandbox: sandbox, ecCheckedAt: new Date(),
-    ecDetail: { flete: Math.round(r.flete), insurance: Math.round((r.minimumInsurance || 0) + (r.extraInsurance || 0)), ...pkg },
+    ecDetail: { flete: Math.round(r.flete), insurance: Math.round((r.minimumInsurance || 0) + (r.extraInsurance || 0)), ...pkg, weight: billableKg(pkg.weight) },
     shipDane: dest, carrier: pretty(r.carrier), trackingNumber: data.tracker || String(data.idOrder),
     ...(o.status === "PAID" ? { status: "PREPARING" as const } : {}),
   }).where(eq(orders.id, o.id));
