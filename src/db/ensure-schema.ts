@@ -275,6 +275,10 @@ const STATEMENTS = [
   // Peso de cada producto (gramos) para cotizar el envío según el pedido
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "weight" integer`,
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "fragile" boolean DEFAULT false NOT NULL`,
+  // Pedidos que se pasaron a pagado/enviado a mano sin fecha de pago (antes no se guardaba): Finanzas no los veía.
+  // Se les pone como fecha de pago su última actualización y quedan como "pago confirmado por la tienda" (sin comisión).
+  `UPDATE "orders" SET "paid_at" = COALESCE("updated_at", "created_at"), "payment_status" = 'APPROVED', "payment_method" = COALESCE("payment_method", 'MANUAL')
+    WHERE "paid_at" IS NULL AND "status" IN ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED')`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

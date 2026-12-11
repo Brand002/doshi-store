@@ -112,8 +112,8 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
             <div>
               <h2 className="mb-2 font-black">💳 Pago</h2>
               <dl className="space-y-1 text-sm">
-                <div><dt className="inline text-gray-500">{o.paymentMethod === "TRANSFER" ? "Estado del pago: " : "Estado Wompi: "}</dt><dd className="inline font-bold">{({ IN_REVIEW: "En revisión", APPROVED: "Aprobado", REJECTED: "Rechazado", DECLINED: "Rechazado", PENDING: "Pendiente" } as Record<string, string>)[o.paymentStatus ?? ""] ?? o.paymentStatus ?? "—"}</dd></div>
-                <div><dt className="inline text-gray-500">Medio: </dt><dd className="inline font-bold">{o.paymentMethod === "TRANSFER" ? "Transferencia (QR / llave)" : o.paymentMethod ?? "—"}</dd></div>
+                <div><dt className="inline text-gray-500">{o.paymentMethod === "TRANSFER" || o.paymentMethod === "MANUAL" ? "Estado del pago: " : "Estado Wompi: "}</dt><dd className="inline font-bold">{({ IN_REVIEW: "En revisión", APPROVED: "Aprobado", REJECTED: "Rechazado", DECLINED: "Rechazado", PENDING: "Pendiente" } as Record<string, string>)[o.paymentStatus ?? ""] ?? o.paymentStatus ?? "—"}</dd></div>
+                <div><dt className="inline text-gray-500">Medio: </dt><dd className="inline font-bold">{o.paymentMethod === "TRANSFER" ? "Transferencia (QR / llave)" : o.paymentMethod === "MANUAL" ? "Confirmado a mano por la tienda" : o.paymentMethod ?? "—"}</dd></div>
                 <div><dt className="inline text-gray-500">Transacción: </dt><dd className="inline break-all font-mono text-xs">{o.wompiTransactionId ?? "—"}</dd></div>
                 <div><dt className="inline text-gray-500">Pagado: </dt><dd className="inline">{o.paidAt ? formatDate(o.paidAt) : "—"}</dd></div>
                 <div><dt className="inline text-gray-500">Creado: </dt><dd className="inline">{formatDate(o.createdAt)}</dd></div>

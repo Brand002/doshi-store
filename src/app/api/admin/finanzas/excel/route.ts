@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 const PURPLE = "FF5B21B6", PURPLE_DARK = "FF3B0F80", LAVENDER = "FFF3EEFF", LAVENDER_2 = "FFE9DFFF";
 const GREEN = "FF047857", RED = "FFB91C1C", GRAY = "FF6B7280";
 const COP = '"$"#,##0;[Red]-"$"#,##0;"$"0';
-const METHOD: Record<string, string> = { TRANSFER: "Transferencia", CARD: "Tarjeta", PSE: "PSE", NEQUI: "Nequi", BANCOLOMBIA_QR: "QR Bancolombia", BANCOLOMBIA_TRANSFER: "Botón Bancolombia" };
+const METHOD: Record<string, string> = { MANUAL: "Confirmado a mano", TRANSFER: "Transferencia", CARD: "Tarjeta", PSE: "PSE", NEQUI: "Nequi", BANCOLOMBIA_QR: "QR Bancolombia", BANCOLOMBIA_TRANSFER: "Botón Bancolombia" };
 
 const bogota = (d: Date) => new Date(d.getTime() - 5 * 3600_000); // Excel no maneja zonas horarias: se guarda la hora de Colombia
 const monthName = (ym: string) => {

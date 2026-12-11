@@ -15,7 +15,7 @@ const METHOD: Record<string, string> = {
   BANCOLOMBIA_COLLECT: "Corresponsal Bancolombia", DAVIPLATA: "Daviplata", SU_PLUS: "SU+ Pay", PCOL: "Puntos Colombia", DEMO: "Pago de prueba",
 };
 export const paymentLabel = (m: string | null) =>
-  m === "TRANSFER" ? "Transferencia (QR / llave Bre-B)" : m ? `Wompi · ${METHOD[m] ?? m.replace(/_/g, " ").toLowerCase()}` : "Wompi";
+  m === "TRANSFER" ? "Transferencia (QR / llave Bre-B)" : m === "MANUAL" ? "Pago confirmado por la tienda" : m ? `Wompi · ${METHOD[m] ?? m.replace(/_/g, " ").toLowerCase()}` : "Wompi";
 
 /**
  * Devuelve el comprobante del pedido; si el pedido está pagado y aún no lo tiene, lo crea

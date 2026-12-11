@@ -195,19 +195,33 @@ async function adjustStock(trx: Trx, orderId: string, sign: 1 | -1) {
  *  - Si un pedido cancelado y pagado se reactiva, se vuelve a descontar.
  */
 async function changeStatus(id: string, status: OrderStatus, extra: Partial<typeof orders.$inferInsert> = {}) {
+  let confirmedByHand = false;
   await db.transaction(async (trx) => {
     const [o] = await trx.select().from(orders).where(eq(orders.id, id));
     if (!o) return;
+    // Pasar a mano un pedido a Pagado/Alistando/Enviado/Entregado = el admin confirma el pago.
+    // Se guarda la fecha de pago (Finanzas cuenta los pedidos por esa fecha) y queda como pago confirmado por la tienda.
+    const paidStatus = ["PAID", "PREPARING", "SHIPPED", "DELIVERED"].includes(status);
+    const manualPay: Partial<typeof orders.$inferInsert> = paidStatus && !o.paidAt
+      ? { paidAt: new Date(), paymentStatus: "APPROVED", paymentMethod: o.paymentMethod ?? "MANUAL" }
+      : {};
+    confirmedByHand = Boolean(manualPay.paidAt);
+    const approved = o.paymentStatus === "APPROVED" || confirmedByHand;
     let stockDiscounted = o.stockDiscounted;
     if (status === "CANCELLED" && o.stockDiscounted) {
       await adjustStock(trx, id, 1);
       stockDiscounted = false;
-    } else if (status !== "CANCELLED" && status !== "PENDING_PAYMENT" && status !== "PAYMENT_REVIEW" && !o.stockDiscounted && o.paymentStatus === "APPROVED") {
+    } else if (status !== "CANCELLED" && status !== "PENDING_PAYMENT" && status !== "PAYMENT_REVIEW" && !o.stockDiscounted && approved) {
       await adjustStock(trx, id, -1);
       stockDiscounted = true;
     }
-    await trx.update(orders).set({ ...extra, status, stockDiscounted }).where(eq(orders.id, id));
+    await trx.update(orders).set({ ...extra, ...manualPay, status, stockDiscounted }).where(eq(orders.id, id));
   });
+  // Pago confirmado a mano: el cliente recibe su comprobante por el chat, igual que con un pago aprobado
+  if (confirmedByHand) {
+    const { issueAndSendInvoice } = await import("@/lib/invoices");
+    await issueAndSendInvoice(id).catch((e) => console.error("[comprobante] pago confirmado a mano:", e));
+  }
   // Al alistar o enviar un pedido se genera su guía automáticamente (si aún no tiene):
   // con Envíoclick activo, la guía real (solo si está marcada la opción); si no, la guía manual.
   if (status === "PREPARING" || status === "SHIPPED") {

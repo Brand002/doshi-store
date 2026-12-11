@@ -108,7 +108,8 @@ export async function paidOrders(start: Date, end: Date, s: FinanceSettings) {
       const c = i.unitCost ?? i.currentCost;
       if (c == null) missingCost = true; else productCost += c * i.quantity;
     }
-    const fee = o.paymentMethod === "TRANSFER" ? 0 : wompiFee(o.total, s); // la transferencia no paga comisión
+    // Solo los pagos por Wompi tienen comisión; transferencias y pagos confirmados a mano no
+    const fee = o.paymentMethod === "TRANSFER" || o.paymentMethod === "MANUAL" ? 0 : wompiFee(o.total, s);
     const net = o.total - fee;
     // Costo real del envío: el de la guía de Envíoclick si existe (no las de prueba); si no, el estimado de los ajustes
     const shipReal = o.ecCost != null && !o.ecSandbox ? o.ecCost : s.shippingRealCost;
