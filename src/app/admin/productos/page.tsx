@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { and, asc, desc, eq, ilike, isNull, lte, or, type SQL } from "drizzle-orm";
 import { db, categories, products } from "@/db";
-import { formatCOP, productImage } from "@/lib/utils";
+import { formatCOP, productImage, LOW_STOCK } from "@/lib/utils";
 import { ProductImage } from "@/components/product-image";
 import { CategoryIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { CategorySelect } from "@/components/forms/category-select";
@@ -17,7 +17,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
   if (searchParams.q) where.push(or(ilike(products.name, `%${searchParams.q}%`), ilike(products.description, `%${searchParams.q}%`)));
   if (searchParams.categoria === "sin") where.push(isNull(products.categoryId));
   else if (searchParams.categoria) where.push(eq(products.categoryId, searchParams.categoria));
-  if (searchParams.stock === "bajo") where.push(lte(products.stock, 5));
+  if (searchParams.stock === "bajo") where.push(lte(products.stock, LOW_STOCK));
 
   const [rows, cats, slideMs] = await Promise.all([
     db.select({
@@ -50,7 +50,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
         <CategorySelect name="categoria" label="Categoría" defaultValue={searchParams.categoria ?? ""} className="w-full sm:w-56"
           options={[{ value: "", label: "Todas las categorías", kind: "all" }, ...cats.map((c) => ({ value: c.id, label: c.name })), { value: "sin", label: "Sin categoría", kind: "none" }]} />
         <select name="stock" defaultValue={searchParams.stock ?? ""} className="input w-auto">
-          <option value="">Todo el stock</option><option value="bajo">Stock bajo (≤5)</option>
+          <option value="">Todo el stock</option><option value="bajo">Stock bajo (≤{LOW_STOCK})</option>
         </select>
         <button className="btn-secondary">Filtrar</button>
       </form>
@@ -69,7 +69,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
                 </td>
                 <td className="td text-gray-600">{p.category ? <span className="inline-flex items-center gap-1.5"><CategoryIcon name={p.category} className="h-4 w-4 text-doshi-600" />{p.category}</span> : <span className="text-gray-400">Sin categoría</span>}</td>
                 <td className="td text-right font-bold">{formatCOP(p.price)}</td>
-                <td className={`td text-right font-bold ${p.stock <= 5 ? "text-amber-600" : ""}`}>{p.stock}</td>
+                <td className={`td text-right font-bold ${p.stock <= 0 ? "text-red-600" : p.stock <= LOW_STOCK ? "text-amber-600" : ""}`}>{p.stock}{p.stock > 0 && p.stock <= LOW_STOCK && <span className="ml-1 text-[10px] font-semibold" title="La tienda muestra ¡Últimas unidades!">🔥</span>}</td>
                 <td className="td">
                   <form action={toggleProductAction}><input type="hidden" name="id" value={p.id} />
                     <button className={`badge ${p.active ? "bg-emerald-100 text-emerald-800" : "bg-gray-200 text-gray-600"}`} title="Clic para cambiar">{p.active ? "Visible" : "Oculto"}</button>

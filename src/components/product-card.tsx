@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatCOP } from "@/lib/utils";
+import { formatCOP, isLowStock } from "@/lib/utils";
 import { CardImages, type CardPic } from "./card-images";
 import { AddToCartButton } from "./add-to-cart";
 
@@ -8,7 +8,10 @@ export type CardProduct = { id: string; slug: string; name: string; price: numbe
 export function ProductCard({ p, slideMs = 2000 }: { p: CardProduct; slideMs?: number }) {
   return (
     <div className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={`/producto/${p.slug}`} className="block">
+      <Link href={`/producto/${p.slug}`} className="relative block">
+        {isLowStock(p.stock) && (
+          <span className="absolute left-2 top-2 z-10 rounded-full bg-orange-500 px-2.5 py-1 text-[11px] font-black text-white shadow-md">🔥 ¡Últimas unidades!</span>
+        )}
         <CardImages images={p.images ?? (p.image ? [{ src: p.image }] : [])} alt={p.name} category={p.category} soldOut={p.stock <= 0} intervalMs={slideMs} className="transition duration-300 group-hover:scale-105" />
       </Link>
       <div className="flex flex-1 flex-col gap-1 p-4">

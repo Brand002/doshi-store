@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getProductGallery } from "@/lib/queries";
 import { ProductGallery } from "@/components/product-gallery";
-import { formatCOP } from "@/lib/utils";
+import { formatCOP, isLowStock } from "@/lib/utils";
 import { wompiOffered } from "@/lib/transfer";
 import { AddToCartButton } from "@/components/add-to-cart";
 
@@ -32,6 +32,11 @@ export default async function ProductPage({ params }: { params: { slug: string }
           {p.category && <span className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-doshi-500"><CategoryIcon name={p.category} className="h-4 w-4" />{p.category}</span>}
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>
           <p className="mt-4 text-3xl font-black text-doshi-700">{formatCOP(p.price)}</p>
+          {isLowStock(p.stock) && (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-orange-100 px-3 py-1.5 text-sm font-black text-orange-700">
+              🔥 ¡Últimas unidades! {p.stock === 1 ? "Queda solo 1" : `Quedan ${p.stock}`}
+            </p>
+          )}
           <div className="mt-6 max-w-sm"><AddToCartButton product={p} /></div>
           <section className="mt-8 border-t border-doshi-100 pt-6">
             <h2 className="text-lg font-black text-doshi-900">Descripción</h2>

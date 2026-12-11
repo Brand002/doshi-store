@@ -39,3 +39,7 @@ export function shippingFor(subtotal: number) {
   if (subtotal === 0) return 0;
   return free > 0 && subtotal >= free ? 0 : cost;
 }
+
+/** Con estas unidades o menos (y más de 0) el producto muestra "¡Últimas unidades!" */
+export const LOW_STOCK = 7;
+export const isLowStock = (stock: number) => stock > 0 && stock <= LOW_STOCK;

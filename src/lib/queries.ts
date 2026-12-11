@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, categories, products, productImages } from "@/db";
-import { productImage } from "./utils";
+import { productImage , LOW_STOCK } from "./utils";
 
 export async function getCategoriesWithCount(onlyActive = true) {
   return db
@@ -20,7 +20,9 @@ export async function getCategoriesWithCount(onlyActive = true) {
  * El cliente nunca recibe la cantidad real de inventario: solo "hay" (99 = tope por producto) o "no hay" (0).
  * El stock real se valida en el servidor al crear el pedido.
  */
-const publicStock = (n: number) => (n > 0 ? 99 : 0);
+// El cliente no ve el inventario real: solo "hay" (99) o "agotado" (0)… salvo cuando quedan pocas unidades,
+// para mostrar "¡Últimas unidades!" (también limita cuántas puede agregar al carrito).
+const publicStock = (n: number) => (n <= 0 ? 0 : n <= LOW_STOCK ? n : 99);
 
 const productColumns = {
   id: products.id, slug: products.slug, name: products.name, price: products.price, stock: products.stock,
