@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { db, categories, expenses, orderItems, orders, products, settings } from "@/db";
 
 /* Finanzas del panel: ventas pagadas, comisión de Wompi, costo de productos, gastos y ganancia. */
@@ -176,6 +176,25 @@ export async function monthReport(ym: string) {
 }
 
 /** Últimos meses (para la tabla de evolución). */
+/** Primer mes con movimiento (pedido pagado o gasto registrado), en hora de Colombia; null si aún no hay nada */
+export async function firstActivityMonth() {
+  const [o] = await db.select({ d: sql<Date | null>`min(${orders.paidAt})` }).from(orders).where(inArray(orders.status, [...PAID]));
+  const [e] = await db.select({ d: sql<Date | null>`min(${expenses.date})` }).from(expenses);
+  const ds = [o?.d, e?.d].filter(Boolean).map((d) => new Date(d as Date));
+  if (!ds.length) return null;
+  const d = new Date(Math.min(...ds.map((x) => x.getTime())) - 5 * 3600_000);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Todos los meses desde el primero con movimiento hasta el actual (máx. 5 años), con sus números */
+export async function allMonths() {
+  const cur = currentMonth();
+  const first = (await firstActivityMonth()) ?? cur;
+  const [fy, fm] = first.split("-").map(Number), [cy, cm] = cur.split("-").map(Number);
+  const n = Math.min(60, Math.max(1, (cy - fy) * 12 + (cm - fm) + 1));
+  return (await lastMonths(cur, n)).reverse(); // el más reciente primero
+}
+
 export async function lastMonths(ym: string, n = 6) {
   const s = await getFinanceSettings();
   const out = [];

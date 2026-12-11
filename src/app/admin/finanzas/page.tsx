@@ -2,7 +2,7 @@ import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { db, categories, products } from "@/db";
 import { requireAdmin } from "@/lib/auth";
-import { EXPENSE_CATEGORIES, currentMonth, lastMonths, monthLabel, monthReport, shiftMonth, wompiFee } from "@/lib/finance";
+import { EXPENSE_CATEGORIES, allMonths, currentMonth, lastMonths, monthLabel, monthReport, shiftMonth, wompiFee } from "@/lib/finance";
 import { deleteExpenseAction, updateProductCostAction } from "@/app/actions/finance";
 import { ConfirmButton } from "@/app/admin/confirm-button";
 import { formatCOP, formatDate } from "@/lib/utils";
@@ -15,6 +15,7 @@ const TABS = [
   { id: "resumen", label: "📊 Resumen" },
   { id: "productos", label: "🏷️ Costos y ganancia por producto" },
   { id: "gastos", label: "🧾 Gastos" },
+  { id: "informes", label: "📥 Informes en Excel" },
   { id: "ajustes", label: "⚙️ Ajustes" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -35,7 +36,7 @@ export default async function FinanzasPage({ searchParams }: { searchParams: { m
           <h1 className="text-3xl font-black text-doshi-950">Finanzas</h1>
           <p className="text-sm text-gray-500">Ventas pagadas, comisión de Wompi, costos, gastos y lo que realmente te queda.</p>
         </div>
-        {tab !== "productos" && tab !== "ajustes" && (
+        {tab !== "productos" && tab !== "ajustes" && tab !== "informes" && (
           <div className="flex items-center gap-1 rounded-xl border border-doshi-200 bg-white p-1">
             <Link href={href({ mes: shiftMonth(ym, -1) })} className="btn-ghost px-3 py-1.5" aria-label="Mes anterior">‹</Link>
             <span className="min-w-36 text-center text-sm font-black text-doshi-900">{monthLabel(ym)}</span>
@@ -53,6 +54,7 @@ export default async function FinanzasPage({ searchParams }: { searchParams: { m
       {tab === "productos" && <Productos />}
       {tab === "gastos" && <Gastos ym={ym} />}
       {tab === "ajustes" && <Ajustes />}
+      {tab === "informes" && <Informes />}
     </div>
   );
 }
@@ -282,4 +284,48 @@ async function Gastos({ ym }: { ym: string }) {
 async function Ajustes() {
   const { getFinanceSettings } = await import("@/lib/finance");
   return <SettingsForm s={await getFinanceSettings()} />;
+}
+
+/* ───────── Informes: el Excel de cada mes ───────── */
+async function Informes() {
+  const months = await allMonths();
+  const years = [...new Set(months.map((m) => m.month.slice(0, 4)))];
+  const cur = currentMonth();
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-gray-500">Descarga el informe de cualquier mes: resumen, pedidos, ventas por categoría y gastos, listo para abrir en Excel. Aparecen todos los meses desde el primero con ventas o gastos.</p>
+      {years.map((y) => {
+        const ms = months.filter((m) => m.month.startsWith(y));
+        const tot = ms.reduce((a, m) => ({ orders: a.orders + m.orders, sales: a.sales + m.sales, result: a.result + m.result }), { orders: 0, sales: 0, result: 0 });
+        return (
+          <section key={y} className="card overflow-hidden">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 p-5 pb-2">
+              <h2 className="text-lg font-black">{y}</h2>
+              <p className="text-sm text-gray-500">{tot.orders} pedidos · ventas {formatCOP(tot.sales)} · resultado <b>{signed(tot.result)}</b></p>
+            </div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-sm">
+              <thead className="bg-gray-50"><tr><th className="th">Mes</th><th className="th text-right">Pedidos</th><th className="th text-right">Ventas</th><th className="th text-right">Resultado</th><th className="th text-right">Informe</th></tr></thead>
+              <tbody className="divide-y divide-gray-100">
+                {ms.map((m) => (
+                  <tr key={m.month}>
+                    <td className="td font-bold">
+                      <Link href={`/admin/finanzas?mes=${m.month}&tab=resumen`} className="hover:underline">{monthLabel(m.month)}</Link>
+                      {m.month === cur && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">en curso</span>}
+                    </td>
+                    <td className="td text-right">{m.orders}</td>
+                    <td className="td text-right">{formatCOP(m.sales)}</td>
+                    <td className="td text-right font-bold">{signed(m.result)}</td>
+                    <td className="td text-right">
+                      <a href={`/api/admin/finanzas/excel?mes=${m.month}`} className="btn-secondary !px-3 !py-1.5 text-xs" download>⬇ Excel</a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          </section>
+        );
+      })}
+      <p className="text-xs text-gray-500">El mes en curso se actualiza cada vez que lo descargas. Los meses cerrados no cambian, salvo que edites pedidos o gastos de ese mes.</p>
+    </div>
+  );
 }
