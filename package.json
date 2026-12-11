@@ -17,6 +17,7 @@
     "ai": "^5.0.290",
     "bcryptjs": "2.4.3",
     "drizzle-orm": "0.45.4",
+    "exceljs": "^4.4.0",
     "jose": "5.9.6",
     "jsbarcode": "^3.11.6",
     "jspdf": "4.2.1",

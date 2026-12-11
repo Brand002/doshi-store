@@ -169,7 +169,7 @@ async function Resumen({ ym }: { ym: string }) {
           </tbody>
         </table></div>
       </section>
-      <p className="text-xs text-gray-500">La comisión de Wompi es un cálculo con la tarifa de Ajustes; el valor exacto de cada pago lo ves en el panel de Wompi. <a href={`/api/admin/finanzas/csv?mes=${ym}`} className="font-bold text-doshi-700">⬇ Descargar el mes en CSV (Excel)</a></p>
+      <p className="text-xs text-gray-500">La comisión de Wompi es un cálculo con la tarifa de Ajustes; el valor exacto de cada pago lo ves en el panel de Wompi. <a href={`/api/admin/finanzas/excel?mes=${ym}`} className="font-bold text-doshi-700">⬇ Descargar el mes en Excel</a></p>
     </div>
   );
 }

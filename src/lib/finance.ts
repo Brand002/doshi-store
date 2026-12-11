@@ -84,6 +84,7 @@ export type OrderFinance = {
   id: string; reference: string; paidAt: Date; customer: string; test: boolean;
   total: number; shippingCharged: number; discount: number; fee: number; net: number;
   productCost: number; missingCost: boolean; shippingReal: number; packaging: number; profit: number;
+  method: string | null; // medio de pago (TRANSFER, CARD, PSE…)
 };
 
 /** Pedidos pagados en el rango, con la ganancia de cada uno. */
@@ -115,7 +116,7 @@ export async function paidOrders(start: Date, end: Date, s: FinanceSettings) {
     return {
       id: o.id, reference: o.reference, paidAt: o.paidAt!, customer: o.shipName, test: Boolean(o.wompiTransactionId?.startsWith("DEMO-")),
       total: o.total, shippingCharged: o.shippingCost, discount: o.discount, fee, net,
-      productCost, missingCost, shippingReal: shipReal, packaging: s.packagingCost, profit,
+      method: o.paymentMethod, productCost, missingCost, shippingReal: shipReal, packaging: s.packagingCost, profit,
     };
   });
   return { orders: rows, items: items as ItemRow[] };
