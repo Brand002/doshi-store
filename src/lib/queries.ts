@@ -73,9 +73,11 @@ export async function getProductBySlug(slug: string) {
  *  - "NEW": productos creados en los últimos N días.
  *  - "RESTOCK": productos que estaban agotados y volvieron a tener inventario en los últimos N días
  *    (la fecha la pone un trigger de la base de datos, sin intervención del admin).
- * Solo productos visibles y con stock. Ordenados por el evento más reciente.
+ *  - "LOW": productos con pocas unidades (1 a LOW_STOCK) → "¡Últimas unidades!".
+ * Cada producto sale UNA sola vez (una fila por producto): si es nuevo/volvió y además tiene pocas unidades,
+ * es una sola tarjeta con ambas etiquetas. Primero lo nuevo/repuesto (más reciente), luego las últimas unidades.
  */
-export async function getNovedades(limit = 10) {
+export async function getNovedades(limit = 12) {
   const days = Number(process.env.NOVEDADES_DIAS ?? 15);
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const rows = await db.select({ ...productColumns, restockedAt: products.restockedAt, createdAt: products.createdAt })
@@ -84,15 +86,21 @@ export async function getNovedades(limit = 10) {
     .where(and(
       eq(products.active, true),
       sql`${products.stock} > 0`,
-      or(sql`${products.createdAt} >= ${since}`, sql`${products.restockedAt} >= ${since}`),
+      or(sql`${products.createdAt} >= ${since}`, sql`${products.restockedAt} >= ${since}`, sql`${products.stock} <= ${LOW_STOCK}`),
     ))
-    .orderBy(desc(sql`GREATEST(${products.createdAt}, COALESCE(${products.restockedAt}, ${products.createdAt}))`))
+    .orderBy(
+      sql`CASE WHEN ${products.createdAt} >= ${since} OR ${products.restockedAt} >= ${since} THEN 0 ELSE 1 END`,
+      desc(sql`GREATEST(${products.createdAt}, COALESCE(${products.restockedAt}, ${products.createdAt}))`),
+    )
     .limit(limit);
 
   return rows.map((r) => {
     // Si se repuso después de creado (y dentro de la ventana), se anuncia como "volvió"
     const restock = !!r.restockedAt && r.restockedAt >= since && r.restockedAt.getTime() - r.createdAt.getTime() > 60_000;
-    return { ...r, image: productImage(r), stock: publicStock(r.stock), kind: restock ? ("RESTOCK" as const) : ("NEW" as const) };
+    const isNew = r.createdAt >= since;
+    const kind = restock ? ("RESTOCK" as const) : isNew ? ("NEW" as const) : ("LOW" as const);
+    const low = r.stock > 0 && r.stock <= LOW_STOCK;
+    return { ...r, image: productImage(r), stock: publicStock(r.stock), kind, low };
   });
 }
 

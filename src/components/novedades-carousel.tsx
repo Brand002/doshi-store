@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ProductImage } from "./product-image";
 import { formatCOP } from "@/lib/utils";
 
-type Item = { id: string; slug: string; name: string; price: number; image: string | null; emoji: string | null; category: string | null; kind: "NEW" | "RESTOCK" };
+type Item = { id: string; slug: string; name: string; price: number; image: string | null; emoji: string | null; category: string | null; kind: "NEW" | "RESTOCK" | "LOW"; low?: boolean };
 
 /** Carrusel automático de novedades: avanza solo, se pausa al pasar el mouse o tocarlo, y se puede deslizar. */
 export function NovedadesCarousel({ items }: { items: Item[] }) {
@@ -87,7 +87,7 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-black text-doshi-950">✨ Novedades</h2>
-          <p className="text-sm text-gray-500">Lo nuevo y lo que volvió a estar disponible</p>
+          <p className="text-sm text-gray-500">Lo nuevo, lo que volvió y las últimas unidades</p>
         </div>
         {items.length > 1 && (
           <div className="flex gap-2">
@@ -115,8 +115,13 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
               </div>
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-3 sm:p-4">
-              <span className={`badge w-fit whitespace-nowrap ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>
-                {p.kind === "NEW" ? "🆕 Nuevo" : "🔄 ¡Volvió!"}
+              <span className="flex flex-wrap gap-1">
+                {p.kind !== "LOW" && (
+                  <span className={`badge w-fit whitespace-nowrap ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>
+                    {p.kind === "NEW" ? "🆕 Nuevo" : "🔄 ¡Volvió!"}
+                  </span>
+                )}
+                {p.low && <span className="badge w-fit whitespace-nowrap bg-red-600 text-white">🔥 ¡Últimas unidades!</span>}
               </span>
               {p.category && <span className="text-xs font-bold uppercase tracking-wide text-doshi-500">{p.category}</span>}
               <span className="line-clamp-2 font-bold leading-snug group-hover:text-doshi-700">{p.name}</span>
