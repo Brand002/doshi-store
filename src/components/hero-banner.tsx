@@ -15,10 +15,21 @@ import { HERO_SIZES } from "@/lib/appearance";
 type Device = "desktop" | "mobile";
 type Frame = { posX: number; posY: number; zoom: number };
 
+/** Estilo para mostrar una imagen con punto central + zoom SIN usar transform: se agranda la imagen y se corre,
+ *  así ningún navegador la deja salirse del recuadro (Safari/iPhone no recorta bien imágenes con transform). */
+export function framedStyle(f: Frame): CSSProperties {
+  const z = Math.max(100, f.zoom);
+  return {
+    width: `${z}%`, height: `${z}%`,
+    left: `${-((z - 100) * f.posX) / 100}%`, top: `${-((z - 100) * f.posY) / 100}%`,
+    objectPosition: `${f.posX}% ${f.posY}%`,
+  };
+}
+
 /** Imagen posicionada (punto central + zoom), con su versión para modo oscuro si existe */
 function PlacedImage({ light, dark, f, forceTheme }: { light: string; dark: string; f: Frame; forceTheme?: "light" | "dark" }) {
-  const style: CSSProperties = { objectPosition: `${f.posX}% ${f.posY}%`, transform: `scale(${f.zoom / 100})`, transformOrigin: `${f.posX}% ${f.posY}%` };
-  const el = (src: string) => <img src={src} alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full select-none object-cover" style={style} />;
+  const style = framedStyle(f);
+  const el = (src: string) => <img src={src} alt="" aria-hidden draggable={false} className="absolute max-w-none select-none object-cover" style={style} />;
   if (forceTheme) return el(forceTheme === "dark" ? dark : light);
   if (light === dark) return el(light);
   return (<><span className="contents dark:hidden">{el(light)}</span><span className="hidden dark:contents">{el(dark)}</span></>);
@@ -86,13 +97,13 @@ export function HeroBanner({ brand, forceTheme, preview }: { brand?: BrandInfo; 
     ? (() => { const x = preview === "mobile" ? mob : desk; return x && <PlacedImage {...x} forceTheme={forceTheme} />; })()
     : (
       <>
-        {mob && <div className="absolute inset-0 md:hidden"><PlacedImage {...mob} forceTheme={forceTheme} /></div>}
-        {desk && <div className="absolute inset-0 hidden md:block"><PlacedImage {...desk} forceTheme={forceTheme} /></div>}
+        {mob && <div className="absolute inset-0 overflow-hidden md:hidden"><PlacedImage {...mob} forceTheme={forceTheme} /></div>}
+        {desk && <div className="absolute inset-0 hidden overflow-hidden md:block"><PlacedImage {...desk} forceTheme={forceTheme} /></div>}
       </>
     );
 
   return (
-    <section className={`relative overflow-hidden rounded-3xl bg-doshi-700 text-white shadow-lg ${mini ? "" : "mb-8"} ${boxCls}`} style={boxStyle}>
+    <section className={`relative isolate overflow-hidden rounded-3xl bg-doshi-700 text-white shadow-lg [clip-path:inset(0_round_1.5rem)] ${mini ? "" : "mb-8"} ${boxCls}`} style={boxStyle}>
       {layers}
       {mode === "image" && !mini && t.heroTitle && <h1 className="sr-only">{t.heroTitle}</h1>}
       {mode === "both" && (

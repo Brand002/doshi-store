@@ -6,7 +6,7 @@ import { useFormState } from "react-dom";
 import { saveAppearanceAction } from "@/app/actions/brand";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { BrandImage, ChatMark, DoshiMark, Logo } from "@/components/logo";
-import { HeroBanner } from "@/components/hero-banner";
+import { HeroBanner, framedStyle } from "@/components/hero-banner";
 import type { BrandInfo } from "@/components/brand-context";
 import { HERO_SIZES, PLACES, imageLabel, placeKey, resolveImage, type Appearance, type BrandImages, type Frame, type ImgKey, type Place, type PlaceCfg, type Texts, type Use } from "@/lib/appearance";
 
@@ -393,8 +393,7 @@ function BannerPositioner({ src, frame, ratio, onChange, note }: { src: string; 
       <div className={ratio < 2.5 ? "mx-auto w-full max-w-xs" : ""}>
         <div ref={box} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}
           className="relative w-full cursor-grab touch-none overflow-hidden rounded-2xl bg-gray-100 active:cursor-grabbing" style={{ aspectRatio: `${ratio}` }}>
-          <img src={src} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-            style={{ objectPosition: `${frame.posX}% ${frame.posY}%`, transform: `scale(${frame.zoom / 100})`, transformOrigin: `${frame.posX}% ${frame.posY}%` }} />
+          <img src={src} alt="" draggable={false} className="pointer-events-none absolute max-w-none select-none object-cover" style={framedStyle(frame)} />
           <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-bold text-white">✋ Arrastra</span>
         </div>
       </div>
