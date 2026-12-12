@@ -110,19 +110,19 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
           >
             {/* La foto ocupa todo el alto de la tarjeta (aunque el nombre tenga 2 líneas): sin espacios vacíos */}
             <div className="relative min-h-32 w-[42%] max-w-40 shrink-0 self-stretch overflow-hidden sm:min-h-40 sm:w-40">
+              {p.low && (
+                <span className="absolute left-2 top-2 z-10 whitespace-nowrap rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white shadow-md sm:px-2.5 sm:py-1 sm:text-[11px]">🔥 ¡Últimas unidades!</span>
+              )}
               <div className="absolute inset-0">
                 <ProductImage src={p.image} alt={p.name} category={p.category} className="transition duration-300 group-hover:scale-105" />
               </div>
             </div>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-3 sm:p-4">
-              <span className="flex flex-wrap gap-1">
-                {p.kind !== "LOW" && (
-                  <span className={`badge w-fit whitespace-nowrap ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>
-                    {p.kind === "NEW" ? "🆕 Nuevo" : "🔄 ¡Volvió!"}
-                  </span>
-                )}
-                {p.low && <span className="badge w-fit whitespace-nowrap bg-red-600 text-white">🔥 ¡Últimas unidades!</span>}
-              </span>
+              {p.kind !== "LOW" && (
+                <span className={`badge w-fit whitespace-nowrap ${p.kind === "NEW" ? "bg-pink-500 text-white" : "bg-emerald-500 text-white"}`}>
+                  {p.kind === "NEW" ? "🆕 Nuevo" : "🔄 ¡Volvió!"}
+                </span>
+              )}
               {p.category && <span className="text-xs font-bold uppercase tracking-wide text-doshi-500">{p.category}</span>}
               <span className="line-clamp-2 font-bold leading-snug group-hover:text-doshi-700">{p.name}</span>
               <span className="text-lg font-black text-doshi-900">{formatCOP(p.price)}</span>

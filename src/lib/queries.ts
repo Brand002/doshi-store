@@ -74,25 +74,26 @@ export async function getProductBySlug(slug: string) {
  *  - "RESTOCK": productos que estaban agotados y volvieron a tener inventario en los últimos N días
  *    (la fecha la pone un trigger de la base de datos, sin intervención del admin).
  *  - "LOW": productos con pocas unidades (1 a LOW_STOCK) → "¡Últimas unidades!".
- * Cada producto sale UNA sola vez (una fila por producto): si es nuevo/volvió y además tiene pocas unidades,
- * es una sola tarjeta con ambas etiquetas. Primero lo nuevo/repuesto (más reciente), luego las últimas unidades.
+ * Los de últimas unidades tienen su propio cupo (no los desplazan los nuevos) y cada producto sale UNA sola vez:
+ * si es nuevo/volvió y además tiene pocas unidades, es una sola tarjeta con las dos marcas.
  */
-export async function getNovedades(limit = 12) {
+export async function getNovedades(limit = 12, lowLimit = 8) {
   const days = Number(process.env.NOVEDADES_DIAS ?? 15);
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  const rows = await db.select({ ...productColumns, restockedAt: products.restockedAt, createdAt: products.createdAt })
+  const base = () => db.select({ ...productColumns, restockedAt: products.restockedAt, createdAt: products.createdAt })
     .from(products)
-    .leftJoin(categories, eq(products.categoryId, categories.id))
-    .where(and(
-      eq(products.active, true),
-      sql`${products.stock} > 0`,
-      or(sql`${products.createdAt} >= ${since}`, sql`${products.restockedAt} >= ${since}`, sql`${products.stock} <= ${LOW_STOCK}`),
-    ))
-    .orderBy(
-      sql`CASE WHEN ${products.createdAt} >= ${since} OR ${products.restockedAt} >= ${since} THEN 0 ELSE 1 END`,
-      desc(sql`GREATEST(${products.createdAt}, COALESCE(${products.restockedAt}, ${products.createdAt}))`),
-    )
-    .limit(limit);
+    .leftJoin(categories, eq(products.categoryId, categories.id));
+  const recent = sql`GREATEST(${products.createdAt}, COALESCE(${products.restockedAt}, ${products.createdAt}))`;
+  const [events, lows] = await Promise.all([
+    base().where(and(eq(products.active, true), sql`${products.stock} > 0`,
+      or(sql`${products.createdAt} >= ${since}`, sql`${products.restockedAt} >= ${since}`)))
+      .orderBy(desc(recent)).limit(limit),
+    base().where(and(eq(products.active, true), sql`${products.stock} > 0`, sql`${products.stock} <= ${LOW_STOCK}`))
+      .orderBy(asc(products.stock), desc(recent)).limit(lowLimit),
+  ]);
+  // Une sin repetir: primero lo nuevo/repuesto, luego las últimas unidades que no estén ya
+  const seen = new Set<string>();
+  const rows = [...events, ...lows].filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
 
   return rows.map((r) => {
     // Si se repuso después de creado (y dentro de la ventana), se anuncia como "volvió"
