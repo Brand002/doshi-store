@@ -8,7 +8,7 @@ import { sniffImage } from "@/lib/security";
 
 export type BrandState = { error?: string; ok?: string; at?: number } | undefined;
 
-const label = (k: ImgKey) => k === "main" ? "El logo principal" : k === "icon" ? "El ícono" : k === "banner" ? "La imagen del banner" : `La imagen de “${PLACES.find((p) => `p:${p.id}` === k)?.title ?? k}”`;
+const label = (k: ImgKey) => k === "main" ? "El logo principal" : k === "icon" ? "El ícono" : k === "banner" ? "La imagen del banner (computador)" : k === "bannerm" ? "La imagen del banner (celular)" : `La imagen de “${PLACES.find((p) => `p:${p.id}` === k)?.title ?? k}”`;
 const T: Record<Theme, string> = { light: "modo claro", dark: "modo oscuro" };
 const clip = (s: unknown, max: number) => String(s ?? "").replace(/\r/g, "").slice(0, max);
 

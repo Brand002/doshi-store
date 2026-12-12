@@ -8,11 +8,11 @@ import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { BrandImage, ChatMark, DoshiMark, Logo } from "@/components/logo";
 import { HeroBanner } from "@/components/hero-banner";
 import type { BrandInfo } from "@/components/brand-context";
-import { PLACES, imageLabel, placeKey, resolveImage, type Appearance, type BrandImages, type Frame, type ImgKey, type Place, type PlaceCfg, type Texts, type Use } from "@/lib/appearance";
+import { HERO_SIZES, PLACES, imageLabel, placeKey, resolveImage, type Appearance, type BrandImages, type Frame, type ImgKey, type Place, type PlaceCfg, type Texts, type Use } from "@/lib/appearance";
 
 type Theme = "light" | "dark";
 type Key = `${ImgKey}_${Theme}`;
-const ALL_KEYS: ImgKey[] = ["main", "icon", "banner", ...PLACES.map((p) => placeKey(p.id))];
+const ALL_KEYS: ImgKey[] = ["main", "icon", "banner", "bannerm", ...PLACES.map((p) => placeKey(p.id))];
 const SLOTS: { id: ImgKey; title: string; help: string }[] = [
   { id: "main", title: "Logo principal", help: "Tu logo completo (puede traer el nombre). Ideal para el encabezado y el comprobante." },
   { id: "icon", title: "Ícono / mascota", help: "Imagen cuadrada: símbolo o mascota. Ideal para el chat, la pestaña y los productos sin foto." },
@@ -28,6 +28,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
   const [files, setFiles] = useState<Partial<Record<Key, string>>>({}); // vistas previas de archivos elegidos
   const [removed, setRemoved] = useState<Set<Key>>(new Set());
   const [theme, setTheme] = useState<Theme>("light");
+  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const inputs = useRef<Partial<Record<Key, HTMLInputElement | null>>>({});
 
   // Al guardar, el servidor manda la página nueva: se limpian los archivos elegidos
@@ -134,21 +135,48 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
             ))}
           </div>
           <div className={app.hero.mode === "text" ? "hidden" : "space-y-4"}>
-            <ImageSlots k="banner" title="Imagen del banner" help="Foto horizontal, ideal 1600×600 px o más (de cualquier peso: se reduce sola). Versión para modo oscuro opcional." {...slotProps} />
-            {images.banner ? (
-              <BannerPositioner src={images.banner.light ?? images.banner.dark!} hero={app.hero} onChange={setHero} />
-            ) : <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Sube una imagen para ver y acomodar el banner. Mientras no haya imagen, se muestra el banner de texto.</p>}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div><p className="label">Alto del banner</p>
-                <div className="flex gap-1.5">{([["sm", "Bajo"], ["md", "Medio"], ["lg", "Alto"]] as const).map(([id, l]) => (
-                  <button key={id} type="button" onClick={() => setHero({ height: id })} className={`flex-1 rounded-full border px-3 py-1.5 text-xs font-semibold ${app.hero.height === id ? "border-doshi-600 bg-doshi-600 text-white" : "border-gray-200 text-gray-700"}`}>{l}</button>
-                ))}</div></div>
-              {app.hero.mode === "both" && (
-                <div><p className="label">Oscurecer la imagen <span className="font-normal text-gray-500">({app.hero.overlay}%)</span></p>
-                  <input type="range" min={0} max={80} value={app.hero.overlay} onChange={(e) => setHero({ overlay: +e.target.value })} className="w-full accent-doshi-600" />
-                  <p className="text-[11px] text-gray-500">Para que el texto se lea bien sobre la foto.</p></div>
-              )}
+            <div className="flex rounded-full bg-gray-100 p-1 text-sm font-bold sm:w-fit">
+              {([["desktop", "🖥️ Computador"], ["mobile", "📱 Celular"]] as const).map(([d, l]) => (
+                <button key={d} type="button" onClick={() => setDevice(d)} className={`flex-1 rounded-full px-4 py-1.5 sm:flex-none ${device === d ? "bg-white text-doshi-800 shadow" : "text-gray-500"}`}>{l}</button>
+              ))}
             </div>
+            {(["desktop", "mobile"] as const).map((d) => {
+              const k = d === "desktop" ? "banner" : "bannerm";
+              const sizes = HERO_SIZES[d];
+              const cur = d === "desktop" ? app.hero.height : app.hero.m.height;
+              const src = d === "desktop" ? (images.banner ?? images.bannerm) : (images.bannerm ?? images.banner);
+              const frame = d === "desktop" ? app.hero : app.hero.m;
+              const setFrame = (v: Partial<Appearance["hero"]["m"]>) => (d === "desktop" ? setHero(v) : setHero({ m: { ...app.hero.m, ...v } }));
+              return (
+                <div key={d} className={device === d ? "space-y-4" : "hidden"}>
+                  <div>
+                    <p className="label">Alto del banner en {d === "desktop" ? "computador" : "celular"} <span className="font-normal text-gray-500">— tamaño recomendado de la imagen</span></p>
+                    <div className="grid grid-cols-3 gap-1.5">{(["sm", "md", "lg"] as const).map((id) => (
+                      <button key={id} type="button" onClick={() => setFrame({ height: id })}
+                        className={`rounded-xl border px-2 py-2 text-center ${cur === id ? "border-doshi-600 bg-doshi-600 text-white" : "border-gray-200 text-gray-700 hover:border-doshi-300"}`}>
+                        <span className="block text-xs font-black">{sizes[id].label}</span>
+                        <span className={`block font-mono text-[11px] ${cur === id ? "text-doshi-100" : "text-gray-500"}`}>{sizes[id].rec}</span>
+                      </button>
+                    ))}</div>
+                    <p className="mt-1 text-[11px] text-gray-500">{d === "desktop"
+                      ? "En computador el banner mide hasta 1248 px de ancho; la imagen recomendada es el doble para que se vea nítida en pantallas grandes."
+                      : "En celular el banner ocupa todo el ancho de la pantalla. Usa una imagen vertical o cuadrada pensada para celular."}</p>
+                  </div>
+                  <ImageSlots k={k} title={d === "desktop" ? "Imagen para computador" : "Imagen para celular (opcional)"}
+                    help={d === "desktop" ? `Recomendado: ${sizes[cur].rec}. Puede pesar lo que sea: se reduce sola. Versión para modo oscuro opcional.`
+                      : `Recomendado: ${sizes[cur].rec}. Si no subes una, en celular se usa la de computador recortada con el encuadre de aquí abajo.`} {...slotProps} />
+                  {src ? (
+                    <BannerPositioner src={src.light ?? src.dark!} frame={frame} ratio={sizes[cur].ratio} onChange={setFrame}
+                      note={d === "mobile" && !images.bannerm ? "Estás acomodando la imagen de computador para cómo se verá en celular." : undefined} />
+                  ) : <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Sube una imagen para ver y acomodar el banner. Mientras no haya imagen, se muestra el banner de texto.</p>}
+                </div>
+              );
+            })}
+            {app.hero.mode === "both" && (
+              <div><p className="label">Oscurecer la imagen <span className="font-normal text-gray-500">({app.hero.overlay}%)</span></p>
+                <input type="range" min={0} max={80} value={app.hero.overlay} onChange={(e) => setHero({ overlay: +e.target.value })} className="w-full accent-doshi-600" />
+                <p className="text-[11px] text-gray-500">Para que el texto se lea bien sobre la foto.</p></div>
+            )}
           </div>
           {app.hero.mode !== "image" && (
             <div><p className="label">Alinear los textos</p>
@@ -231,9 +259,11 @@ function Preview({ brand, theme }: { brand: BrandInfo; theme: Theme }) {
         </div>
       </div>
       <div>
-        <Label c={c.muted}>Banner de inicio</Label>
-        <HeroBanner brand={brand} forceTheme={theme} preview />
+        <Label c={c.muted}>Banner de inicio · computador</Label>
+        <HeroBanner brand={brand} forceTheme={theme} preview="desktop" />
         <p className="mt-1 text-[10px]" style={{ color: c.muted }}>Vista reducida al 60% del tamaño real.</p>
+        <div className="mt-3"><Label c={c.muted}>Banner de inicio · celular</Label>
+          <div className="w-[200px]"><HeroBanner brand={brand} forceTheme={theme} preview="mobile" /></div></div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -311,7 +341,7 @@ function ImagePicker({ place, use, allowNone, images, onPick, onUpload }: {
 }) {
   const own = placeKey(place);
   // La foto del banner no se ofrece como logo
-  const available = (Object.keys(images) as Exclude<ImgKey, "banner">[]).filter((k) => (k as ImgKey) !== "banner" && (images[k]?.light || images[k]?.dark))
+  const available = (Object.keys(images) as Exclude<ImgKey, "banner" | "bannerm">[]).filter((k) => (k as ImgKey) !== "banner" && (k as ImgKey) !== "bannerm" && (images[k]?.light || images[k]?.dark))
     .sort((a, b) => (a === own ? -1 : b === own ? 1 : 0) || ALL_KEYS.indexOf(a) - ALL_KEYS.indexOf(b));
   const current = use === "custom" ? own : use;
   const tile = (selected: boolean) => `flex w-20 flex-col items-center gap-1 rounded-xl border p-1.5 text-center text-[10px] font-semibold leading-tight transition ${selected ? "border-doshi-600 bg-doshi-50 ring-2 ring-doshi-300 text-doshi-800" : "border-gray-200 text-gray-600 hover:border-doshi-300"}`;
@@ -346,35 +376,34 @@ function ImagePicker({ place, use, allowNone, images, onPick, onUpload }: {
 }
 
 /** Acomodar la imagen del banner: arrastrarla para elegir qué parte se ve, y acercarla */
-function BannerPositioner({ src, hero, onChange }: { src: string; hero: Appearance["hero"]; onChange: (v: Partial<Appearance["hero"]>) => void }) {
+function BannerPositioner({ src, frame, ratio, onChange, note }: { src: string; frame: { posX: number; posY: number; zoom: number }; ratio: number; onChange: (v: Partial<{ posX: number; posY: number; zoom: number }>) => void; note?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
-  const h = { sm: 180, md: 260, lg: 360 }[hero.height];
-  const onDown = (e: React.PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, px: hero.posX, py: hero.posY }; (e.target as HTMLElement).setPointerCapture(e.pointerId); };
+  const onDown = (e: React.PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, px: frame.posX, py: frame.posY }; (e.target as HTMLElement).setPointerCapture(e.pointerId); };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current, el = box.current;
     if (!d || !el) return;
-    const r = el.getBoundingClientRect(), k = 100 / (hero.zoom / 100); // con más zoom, la imagen se mueve más despacio
-    const nx = Math.min(100, Math.max(0, d.px - ((e.clientX - d.x) / r.width) * k));
-    const ny = Math.min(100, Math.max(0, d.py - ((e.clientY - d.y) / r.height) * k));
-    onChange({ posX: Math.round(nx), posY: Math.round(ny) });
+    const r = el.getBoundingClientRect(), k = 100 / (frame.zoom / 100); // con más zoom, la imagen se mueve más despacio
+    onChange({ posX: Math.round(Math.min(100, Math.max(0, d.px - ((e.clientX - d.x) / r.width) * k))), posY: Math.round(Math.min(100, Math.max(0, d.py - ((e.clientY - d.y) / r.height) * k))) });
   };
   return (
     <div className="space-y-2">
       <p className="label">Acomodar la imagen <span className="font-normal text-gray-500">— arrástrala para elegir qué parte se ve</span></p>
-      <div ref={box} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}
-        className="relative w-full cursor-grab touch-none overflow-hidden rounded-2xl bg-gray-100 active:cursor-grabbing" style={{ aspectRatio: `1200 / ${h}` }}>
-        <img src={src} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-          style={{ objectPosition: `${hero.posX}% ${hero.posY}%`, transform: `scale(${hero.zoom / 100})`, transformOrigin: `${hero.posX}% ${hero.posY}%` }} />
-        <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-bold text-white">✋ Arrastra</span>
+      {note && <p className="text-[11px] text-gray-500">{note}</p>}
+      <div className={ratio < 2.5 ? "mx-auto w-full max-w-xs" : ""}>
+        <div ref={box} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}
+          className="relative w-full cursor-grab touch-none overflow-hidden rounded-2xl bg-gray-100 active:cursor-grabbing" style={{ aspectRatio: `${ratio}` }}>
+          <img src={src} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+            style={{ objectPosition: `${frame.posX}% ${frame.posY}%`, transform: `scale(${frame.zoom / 100})`, transformOrigin: `${frame.posX}% ${frame.posY}%` }} />
+          <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-bold text-white">✋ Arrastra</span>
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-xs text-gray-500">Acercar</span>
-        <input type="range" min={100} max={250} value={hero.zoom} onChange={(e) => onChange({ zoom: +e.target.value })} className="flex-1 accent-doshi-600" />
-        <span className="w-12 text-right font-mono text-xs font-bold">{hero.zoom}%</span>
+        <input type="range" min={100} max={250} value={frame.zoom} onChange={(e) => onChange({ zoom: +e.target.value })} className="flex-1 accent-doshi-600" />
+        <span className="w-12 text-right font-mono text-xs font-bold">{frame.zoom}%</span>
         <button type="button" onClick={() => onChange({ posX: 50, posY: 50, zoom: 100 })} className="btn-ghost !px-3 !py-1 text-xs">Centrar</button>
       </div>
-      <p className="text-[11px] text-gray-500">En celular el banner se ve más bajo: deja lo importante cerca del centro.</p>
     </div>
   );
 }

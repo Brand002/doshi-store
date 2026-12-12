@@ -16,9 +16,9 @@ type Meta = { imgs?: Imgs; light?: Img; dark?: Img; mode?: "icon" | "full" };
 
 const META = "brand";
 const APPEARANCE = "appearance";
-export const IMG_KEYS: ImgKey[] = ["main", "icon", "banner", ...PLACES.map((p) => `p:${p.id}` as ImgKey)];
+export const IMG_KEYS: ImgKey[] = ["main", "icon", "banner", "bannerm", ...PLACES.map((p) => `p:${p.id}` as ImgKey)];
 const dataKey = (k: ImgKey, t: Theme) =>
-  (k === "main" ? "brand_logo" : k === "icon" ? "brand_icon" : k === "banner" ? "brand_banner" : `brand_${k.replace(":", "_")}`) + (t === "dark" ? "_dark" : "");
+  (k === "main" ? "brand_logo" : k === "icon" ? "brand_icon" : k === "banner" ? "brand_banner" : k === "bannerm" ? "brand_banner_m" : `brand_${k.replace(":", "_")}`) + (t === "dark" ? "_dark" : "");
 
 function imgsOf(m: Meta): Imgs {
   if (m.imgs) return m.imgs;

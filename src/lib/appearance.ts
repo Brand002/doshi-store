@@ -13,18 +13,35 @@ export type PlaceCfg = {
   box?: boolean; // panel: recuadro blanco detrás del logo
 };
 /** Clave de imagen: "main", "icon", la imagen propia de un lugar ("p:chat") o la imagen del banner de inicio */
-export type ImgKey = Slot | `p:${Place}` | "banner";
+export type ImgKey = Slot | `p:${Place}` | "banner" | "bannerm"; // bannerm = banner para celular
 
 /** Banner de inicio (portada) */
 export type HeroMode = "text" | "image" | "both"; // texto y logo · solo imagen · imagen con texto encima
+export type HeroSize = "sm" | "md" | "lg";
 export type HeroCfg = {
   mode: HeroMode;
-  posX: number; posY: number; // punto de la imagen que queda al centro (0–100 %)
+  posX: number; posY: number; // computador: punto de la imagen que queda al centro (0–100 %)
   zoom: number; // 100–250 %
-  height: "sm" | "md" | "lg";
+  height: HeroSize;
+  m: { posX: number; posY: number; zoom: number; height: HeroSize }; // celular (misma idea, su propio alto)
   overlay: number; // 0–80 %: oscurece la imagen para que el texto se lea
   align: "left" | "center";
 };
+
+/** Medidas del banner. Computador: alto fijo (ancho máximo 1248 px). Celular: proporción ancho:alto.
+ *  "rec" = tamaño de imagen recomendado (el doble de lo que se ve, para pantallas nítidas). */
+export const HERO_SIZES = {
+  desktop: {
+    sm: { px: 180, ratio: 1248 / 180, rec: "2500 × 360 px", label: "Bajo" },
+    md: { px: 260, ratio: 1248 / 260, rec: "2500 × 520 px", label: "Medio" },
+    lg: { px: 360, ratio: 1248 / 360, rec: "2500 × 720 px", label: "Alto" },
+  },
+  mobile: {
+    sm: { ratio: 2, rec: "1080 × 540 px", label: "Bajo" },
+    md: { ratio: 4 / 3, rec: "1080 × 810 px", label: "Medio" },
+    lg: { ratio: 1, rec: "1080 × 1080 px", label: "Alto" },
+  },
+} as const;
 export const placeKey = (p: Place): `p:${Place}` => `p:${p}`;
 
 export type Texts = {
@@ -61,7 +78,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
     pdf: { use: "icon", size: 21 },
     favicon: { use: "icon", size: 0 },
   },
-  hero: { mode: "text", posX: 50, posY: 50, zoom: 100, height: "md", overlay: 35, align: "left" },
+  hero: { mode: "text", posX: 50, posY: 50, zoom: 100, height: "md", m: { posX: 50, posY: 50, zoom: 100, height: "md" }, overlay: 35, align: "left" },
   texts: {
     nameA: "Doshi", nameB: "Store",
     heroKicker: "Tienda oficial", heroTitle: "El mundo de Doshi 💜",
@@ -75,7 +92,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
 export function imageLabel(k: ImgKey) {
   if (k === "main") return "Logo principal";
   if (k === "icon") return "Ícono / mascota";
-  if (k === "banner") return "Imagen del banner";
+  if (k === "banner") return "Banner (computador)";
+  if (k === "bannerm") return "Banner (celular)";
   return `Imagen de ${PLACES.find((p) => `p:${p.id}` === k)?.title.toLowerCase() ?? k}`;
 }
 
@@ -106,6 +124,10 @@ export function normalizeAppearance(v: Partial<Appearance> | null | undefined): 
     mode: (["text", "image", "both"] as HeroMode[]).includes(h.mode) ? h.mode : "text",
     posX: clamp(h.posX, 0, 100, 50), posY: clamp(h.posY, 0, 100, 50), zoom: clamp(h.zoom, 100, 250, 100),
     height: (["sm", "md", "lg"] as const).includes(h.height) ? h.height : "md",
+    m: (() => {
+      const m = { ...DEFAULT_APPEARANCE.hero.m, ...((h.m ?? {}) as Partial<HeroCfg["m"]>) };
+      return { posX: clamp(m.posX, 0, 100, 50), posY: clamp(m.posY, 0, 100, 50), zoom: clamp(m.zoom, 100, 250, 100), height: (["sm", "md", "lg"] as const).includes(m.height) ? m.height : "md" };
+    })(),
     overlay: clamp(h.overlay, 0, 80, 35), align: h.align === "center" ? "center" : "left",
   };
   return { places, texts: t, hero };
