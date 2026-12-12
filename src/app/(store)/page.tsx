@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { ProductCard } from "@/components/product-card";
 import { BrandImage } from "@/components/logo";
-import { getBrandState } from "@/lib/brand";
+import { HeroBanner } from "@/components/hero-banner";
 import { getCategoriesWithCount, getNovedades, searchProducts } from "@/lib/queries";
 import { NovedadesCarousel } from "@/components/novedades-carousel";
 import { getCardSlideMs } from "@/lib/store-settings";
@@ -15,7 +15,6 @@ export const dynamic = "force-dynamic";
 type SP = { q?: string; categoria?: string; orden?: string };
 
 export default async function Home({ searchParams }: { searchParams: SP }) {
-  const hero = (await getBrandState()).appearance;
   const q = searchParams.q?.trim() || undefined;
   const showHome = !q && !searchParams.categoria;
   const [cats, novedades] = await Promise.all([
@@ -28,16 +27,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   return (
     <>
       {!q && !current && (
-        <section className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-r from-doshi-700 via-doshi-600 to-doshi-500 p-6 text-white shadow-lg md:p-10">
-          <div className="flex items-center justify-between gap-6">
-            <div>
-              {hero.texts.heroKicker && <p className="text-sm font-bold uppercase tracking-widest text-doshi-200">{hero.texts.heroKicker}</p>}
-              {hero.texts.heroTitle && <h1 className="mt-1 text-3xl font-black md:text-5xl">{hero.texts.heroTitle}</h1>}
-              {hero.texts.heroText && <p className="mt-3 max-w-lg whitespace-pre-line text-doshi-100">{hero.texts.heroText}</p>}
-            </div>
-            <div className={`shrink-0 ${hero.places.hero.mobile ? "" : "hidden md:block"}`}><BrandImage place="hero" compact={hero.places.hero.mobile ? 28 : false} className="drop-shadow-xl" /></div>
-          </div>
-        </section>
+        <HeroBanner />
       )}
 
       {showHome && <NovedadesCarousel items={novedades} />}

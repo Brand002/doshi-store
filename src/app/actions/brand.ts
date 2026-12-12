@@ -8,7 +8,7 @@ import { sniffImage } from "@/lib/security";
 
 export type BrandState = { error?: string; ok?: string; at?: number } | undefined;
 
-const label = (k: ImgKey) => k === "main" ? "El logo principal" : k === "icon" ? "El ícono" : `La imagen de “${PLACES.find((p) => `p:${p.id}` === k)?.title ?? k}”`;
+const label = (k: ImgKey) => k === "main" ? "El logo principal" : k === "icon" ? "El ícono" : k === "banner" ? "La imagen del banner" : `La imagen de “${PLACES.find((p) => `p:${p.id}` === k)?.title ?? k}”`;
 const T: Record<Theme, string> = { light: "modo claro", dark: "modo oscuro" };
 const clip = (s: unknown, max: number) => String(s ?? "").replace(/\r/g, "").slice(0, max);
 
@@ -35,7 +35,8 @@ export async function saveAppearanceAction(_: BrandState, fd: FormData): Promise
     const key = `${s}_${th}`;
     const f = await readUpload(fd.get(key));
     if (f) {
-      if (f.size > 2 * 1024 * 1024) return { error: `${label(s)} (${T[th]}) pesa más de 2 MB.` };
+      const max = s === "banner" ? 4 : 2; // el banner es una foto grande
+      if (f.size > max * 1024 * 1024) return { error: `${label(s)} (${T[th]}) pesa más de ${max} MB.` };
       const data = f.data;
       const mime = sniffImage(data);
       if (!mime || mime === "image/gif") return { error: `${label(s)} (${T[th]}) debe ser PNG, JPG o WEBP.` };
