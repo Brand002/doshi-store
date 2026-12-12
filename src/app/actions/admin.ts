@@ -9,7 +9,7 @@ import { db, categories, products, productImages, orders, orderItems, users, ord
 import { sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { sniffImage } from "@/lib/security";
-import { slugify } from "@/lib/utils";
+import { slugify, safeProductsBack } from "@/lib/utils";
 import { ensureShipmentForOrder } from "@/lib/shipments";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -124,17 +124,20 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     await trx.update(products).set({ imageData: cover?.data ?? null, imageMime: cover?.mime ?? null, updatedAt: new Date() }).where(eq(products.id, pid!));
     return pid!;
   });
+  // Volver a la lista de donde se vino (ej. Botones); si no se sabe, a la categoría del producto
+  const back = safeProductsBack(fd.get("volver"));
+  const target = back ?? (values.categoryId ? `/admin/productos?categoria=${values.categoryId}` : "/admin/productos");
   void productId;
 
   refresh();
-  redirect("/admin/productos?ok=1");
+  redirect(`${target}${target.includes("?") ? "&" : "?"}ok=1`);
 }
 
 export async function deleteProductAction(fd: FormData) {
   await requireAdmin();
-  await db.delete(products).where(eq(products.id, String(fd.get("id"))));
+  const [del] = await db.delete(products).where(eq(products.id, String(fd.get("id")))).returning({ categoryId: products.categoryId });
   refresh();
-  redirect("/admin/productos");
+  redirect(safeProductsBack(fd.get("volver")) ?? (del?.categoryId ? `/admin/productos?categoria=${del.categoryId}` : "/admin/productos"));
 }
 
 export async function toggleProductAction(fd: FormData) {

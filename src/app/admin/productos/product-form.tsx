@@ -11,7 +11,7 @@ import type { Category } from "@/db";
 
 type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; fragile?: boolean; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
 
-export function ProductForm({ product, categories }: { product?: P; categories: Category[] }) {
+export function ProductForm({ product, categories, back = null, defaultCategory }: { product?: P; categories: Category[]; back?: string | null; defaultCategory?: string }) {
   const [state, action] = useFormState(saveProductAction, undefined);
   // Fotos actuales: las de la galería o, en productos viejos, la única foto que tenían ("legacy")
   const [items, setItems] = useState<GalleryItem[]>(() =>
@@ -39,6 +39,7 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
 
   return (
     <form action={submit} className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <input type="hidden" name="volver" value={back ?? ""} />
       {product && <input type="hidden" name="id" value={product.id} />}
       <section className="card space-y-4 p-6">
         <div><label className="label">Nombre</label><input name="name" required defaultValue={product?.name} className="input" /></div>
@@ -49,7 +50,7 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
           <div><label className="label" title="Peso de 1 unidad ya empacada, en gramos. Se suma con los demás productos del pedido para calcular el envío.">Peso (gramos) 📦</label><input name="weight" type="number" min={1} max={50000} step={1} defaultValue={product?.weight ?? ""} className="input" placeholder="Ej. 350" /></div>
           <div><label className="label">Stock</label><input name="stock" type="number" min={0} step={1} required defaultValue={product?.stock ?? 0} className="input" /></div>
           <div><label className="label">Categoría</label>
-            <CategorySelect name="categoryId" label="Categoría" defaultValue={product?.categoryId ?? ""}
+            <CategorySelect name="categoryId" label="Categoría" defaultValue={product?.categoryId ?? defaultCategory ?? ""}
               options={[{ value: "", label: "Sin categoría", kind: "none" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
           </div>
         </div>
@@ -74,7 +75,7 @@ export function ProductForm({ product, categories }: { product?: P; categories: 
         </details>
         <FormMessage state={state} />
         <SubmitButton pendingText="Guardando…">{product ? "Guardar cambios" : "Crear producto"}</SubmitButton>
-        <Link href="/admin/productos" className="btn-ghost w-full">Cancelar</Link>
+        <Link href={back ?? "/admin/productos"} className="btn-ghost w-full">Cancelar</Link>
       </aside>
     </form>
   );

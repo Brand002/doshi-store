@@ -28,6 +28,9 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
     getCardSlideMs(),
   ]);
   const currentCat = cats.find((c) => c.id === searchParams.categoria);
+  // Al editar o crear, el producto vuelve a esta misma lista (categoría, búsqueda o filtro de stock)
+  const listQs = new URLSearchParams(Object.entries({ q: searchParams.q, categoria: searchParams.categoria, stock: searchParams.stock }).filter(([, v]) => v) as [string, string][]).toString();
+  const back = encodeURIComponent(`/admin/productos${listQs ? `?${listQs}` : ""}`);
 
   return (
     <div className="space-y-6">
@@ -36,7 +39,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
           <h1 className="text-3xl font-black text-doshi-950">Productos {currentCat && <span className="inline-flex items-center gap-2 text-doshi-500">· <CategoryIcon name={currentCat.name} className="h-7 w-7" />{currentCat.name}</span>}</h1>
           <p className="text-sm text-gray-500">{rows.length} resultado(s)</p>
         </div>
-        <Link href="/admin/productos/nuevo" className="btn-primary"><PlusIcon className="h-4 w-4" /> Nuevo producto</Link>
+        <Link href={`/admin/productos/nuevo?volver=${back}`} className="btn-primary"><PlusIcon className="h-4 w-4" /> Nuevo producto</Link>
       </div>
       {searchParams.ok && <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">Producto guardado ✔</p>}
 
@@ -64,7 +67,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
                 <td className="td">
                   <div className="flex items-center gap-3">
                     <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg"><ProductImage src={productImage(p)} alt={p.name} /></div>
-                    <Link href={`/admin/productos/${p.id}`} className="font-bold hover:text-doshi-700">{p.name}</Link>
+                    <Link href={`/admin/productos/${p.id}?volver=${back}`} className="font-bold hover:text-doshi-700">{p.name}</Link>
                   </div>
                 </td>
                 <td className="td text-gray-600">{p.category ? <span className="inline-flex items-center gap-1.5"><CategoryIcon name={p.category} className="h-4 w-4 text-doshi-600" />{p.category}</span> : <span className="text-gray-400">Sin categoría</span>}</td>
@@ -77,7 +80,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
                 </td>
                 <td className="td">
                   <div className="flex justify-end gap-2">
-                    <Link href={`/admin/productos/${p.id}`} className="btn-secondary px-3 py-1.5 text-xs">Editar</Link>
+                    <Link href={`/admin/productos/${p.id}?volver=${back}`} className="btn-secondary px-3 py-1.5 text-xs">Editar</Link>
                     <form action={deleteProductAction}><input type="hidden" name="id" value={p.id} />
                       <ConfirmButton message={`¿Eliminar “${p.name}”? Esta acción no se puede deshacer.`} className="btn-danger px-3 py-1.5 text-xs">Eliminar</ConfirmButton>
                     </form>
