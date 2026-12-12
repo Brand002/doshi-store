@@ -55,7 +55,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
   const removeImg = (k: Key) => { pickFile(k, undefined); if (inputs.current[k]) inputs.current[k]!.value = ""; setRemoved((r) => new Set(r).add(k)); };
 
   return (
-    <form action={async (fd) => action(await encodeFormFiles(fd))} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+    <form action={async (fd) => action(await encodeFormFiles(fd, (k) => (k.startsWith("banner_") ? { maxSide: 2400, quality: 0.85 } : { maxSide: 1200, quality: 0.9 })))} className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
       <input type="hidden" name="appearance" value={JSON.stringify(app)} />
       {[...removed].map((k) => <input key={k} type="hidden" name="remove" value={k} />)}
 
@@ -63,7 +63,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
         {/* 1. Imágenes */}
         <section className="card space-y-4 p-5">
           <div><h2 className="text-lg font-black text-doshi-950">1. Imágenes</h2>
-            <p className="text-sm text-gray-500">Las dos imágenes generales de la marca. Cada lugar de abajo puede usar estas u otra distinta. Versión para modo oscuro opcional (si falta, se usa la clara). PNG con fondo transparente, máx. 2 MB.</p></div>
+            <p className="text-sm text-gray-500">Las dos imágenes generales de la marca. Cada lugar de abajo puede usar estas u otra distinta. Versión para modo oscuro opcional (si falta, se usa la clara). PNG con fondo transparente. Puedes subir imágenes de cualquier peso: se reducen solas.</p></div>
           <div className="grid gap-4 lg:grid-cols-2">
             {SLOTS.map((sl) => <ImageSlots key={sl.id} k={sl.id} title={sl.title} help={sl.help} {...slotProps} />)}
           </div>
@@ -134,7 +134,7 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
             ))}
           </div>
           <div className={app.hero.mode === "text" ? "hidden" : "space-y-4"}>
-            <ImageSlots k="banner" title="Imagen del banner" help="Foto horizontal, ideal 1600×600 px o más (máx. 4 MB). Versión para modo oscuro opcional." {...slotProps} />
+            <ImageSlots k="banner" title="Imagen del banner" help="Foto horizontal, ideal 1600×600 px o más (de cualquier peso: se reduce sola). Versión para modo oscuro opcional." {...slotProps} />
             {images.banner ? (
               <BannerPositioner src={images.banner.light ?? images.banner.dark!} hero={app.hero} onChange={setHero} />
             ) : <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Sube una imagen para ver y acomodar el banner. Mientras no haya imagen, se muestra el banner de texto.</p>}

@@ -32,7 +32,7 @@ export async function saveTransferSettingsAction(_: TState, fd: FormData): Promi
   const f = await readUpload(fd.get("qr"));
   if (fd.get("removeQr") === "on") await saveTransferQr(null);
   else if (f) {
-    if (f.size > 4 * 1024 * 1024) return { error: "La imagen del QR es muy pesada (máximo 4 MB)." };
+    if (f.size > 8 * 1024 * 1024) return { error: "La imagen del QR es muy pesada (máximo 8 MB)." };
     const data = f.data;
     const mime = sniffImage(data);
     if (!mime) return { error: "El QR debe ser una imagen JPG, PNG o WEBP." };

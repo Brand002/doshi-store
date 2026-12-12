@@ -5,7 +5,7 @@ import { ImageEditor, autoSquare } from "./image-editor";
 export type GalleryItem = { key: string; kind: "existing" | "new" | "legacy"; id?: string; src: string; blob?: Blob; gif?: boolean };
 export const MAX_PHOTOS = 8;
 /** Los GIF se suben tal cual (para no perder la animación); Vercel acepta máximo ~4.5 MB por envío */
-export const MAX_GIF = 4 * 1024 * 1024;
+export const MAX_GIF = 8 * 1024 * 1024;
 
 /** Administra las fotos del producto: subir varias, ordenar (la primera es la portada), editar/recortar y quitar */
 export function GalleryManager({ items, setItems }: { items: GalleryItem[]; setItems: (f: (prev: GalleryItem[]) => GalleryItem[]) => void }) {
@@ -28,7 +28,7 @@ export function GalleryManager({ items, setItems }: { items: GalleryItem[]; setI
     const added: GalleryItem[] = [];
     for (const f of files) {
       if (f.type === "image/gif") {
-        if (f.size > MAX_GIF) { setMsg(`“${f.name}” pesa ${(f.size / 1048576).toFixed(1)} MB. Los GIF pueden pesar máximo 4 MB: redúcelo (por ejemplo en ezgif.com › Optimize) y súbelo de nuevo.`); continue; }
+        if (f.size > MAX_GIF) { setMsg(`“${f.name}” pesa ${(f.size / 1048576).toFixed(1)} MB. Los GIF pueden pesar máximo 8 MB: redúcelo (por ejemplo en ezgif.com › Optimize) y súbelo de nuevo.`); continue; }
         added.push({ key: crypto.randomUUID(), kind: "new", src: URL.createObjectURL(f), blob: f, gif: true });
         continue;
       }
@@ -79,7 +79,7 @@ export function GalleryManager({ items, setItems }: { items: GalleryItem[]; setI
         )}
       </div>
       <input ref={input} type="file" accept="image/*,.gif" multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
-      <p className="text-xs text-gray-500">Hasta {MAX_PHOTOS} fotos. La primera es la portada; arrástralas o usa ◀ ▶ para ordenarlas. Toca ✎ para centrar, acercar, recortar o girar. También puedes subir <b>GIF</b> animados (máx. 4 MB; se muestran completos, sin recortar).</p>
+      <p className="text-xs text-gray-500">Hasta {MAX_PHOTOS} fotos. La primera es la portada; arrástralas o usa ◀ ▶ para ordenarlas. Toca ✎ para centrar, acercar, recortar o girar. También puedes subir <b>GIF</b> animados (máx. 8 MB; se muestran completos, sin recortar). Las fotos pueden pesar lo que sea: se reducen solas.</p>
       {msg && <p className="text-xs font-semibold text-amber-700">{msg}</p>}
 
       {editing && (

@@ -83,12 +83,12 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     if (it.kind !== "new") continue;
     const f = await readUpload(fd.get(it.field));
     if (!f) return { error: "Una de las fotos no llegó, intenta de nuevo" };
-    if (f.size > 4 * 1024 * 1024) return { error: "Cada foto o GIF puede pesar máximo 4 MB" };
+    if (f.size > 8 * 1024 * 1024) return { error: "Cada foto o GIF puede pesar máximo 8 MB" };
     const data = f.data;
     // Seguridad: se revisa el contenido real del archivo (no solo su nombre o tipo). Solo JPG, PNG, WEBP o GIF; nunca SVG ni HTML.
     const mime = sniffImage(data);
     if (!mime) return { error: "Formato no permitido: sube fotos JPG, PNG, WEBP o GIF" };
-    if (mime !== "image/gif" && data.length > 3 * 1024 * 1024) return { error: "Cada foto puede pesar máximo 3 MB" };
+    if (mime !== "image/gif" && data.length > 8 * 1024 * 1024) return { error: "Cada foto puede pesar máximo 8 MB" };
     newFiles.set(it.field, { data, mime });
   }
 

@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ChatMark } from "@/components/logo";
 import { useBrand } from "@/components/brand-context";
 import { fileToField } from "@/lib/upload-client";
+import { compressImage } from "@/lib/image-compress";
 
 type Role = "user" | "bot" | "admin" | "system";
 type Msg = { id: string; role: Role; content: string; authorName: string | null; createdAt: string };
@@ -226,12 +227,12 @@ export function ChatWidget() {
   /** Envía la foto o PDF del comprobante de pago del pedido pendiente. */
   async function sendProof(file: File) {
     if (busy) return;
-    if (file.size > 6 * 1024 * 1024) { setError("El archivo es muy pesado (máximo 6 MB)."); return; }
+    if (file.type === "application/pdf" && file.size > 10 * 1024 * 1024) { setError("El PDF es muy pesado (máximo 10 MB)."); return; } // las fotos se reducen solas
     setBusy(true); setError(null);
     try {
       const fd = new FormData();
       if (conv) { fd.append("id", conv.id); fd.append("token", conv.token); }
-      fd.append("file", await fileToField(file)); // como texto: evita el bloqueo 403 de Cloudflare
+      fd.append("file", await fileToField(await compressImage(file, { maxSide: 2000, quality: 0.82 }))); // reducida y como texto (evita el 403 de Cloudflare)
       const res = await fetch("/api/chat/proof", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "No se pudo enviar el comprobante.");

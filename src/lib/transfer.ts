@@ -91,7 +91,7 @@ const SNIFF: [string, (b: Buffer) => boolean][] = [
 ];
 /** Tipo real del archivo (por su contenido, no por lo que diga el navegador). */
 export const sniffProof = (b: Buffer) => SNIFF.find(([, t]) => t(b))?.[0] ?? null;
-export const MAX_PROOF_BYTES = 6 * 1024 * 1024;
+export const MAX_PROOF_BYTES = 10 * 1024 * 1024; // las fotos llegan ya reducidas; esto aplica sobre todo a los PDF
 
 /** Guarda el comprobante, pasa el pedido a "Pago en revisión" y avisa a los administradores. */
 export async function submitProof(orderId: string, file: { mime: string; data: Buffer }, source: "web" | "chat") {

@@ -23,7 +23,7 @@ export function ProductForm({ product, categories, back = null, defaultCategory 
   async function submit(fd: FormData) {
     // Las fotos van como texto (base64, ~33% más grande) y el máximo por guardado es 5 MB: si hay muchos GIF nuevos, se guardan por partes
     const bytes = items.reduce((a, it) => a + (it.kind === "new" ? it.blob!.size : 0), 0);
-    if (bytes > 3.5 * 1024 * 1024) { setSendErr(`Las fotos nuevas suman ${(bytes / 1048576).toFixed(1)} MB y el máximo por guardado es 3,5 MB. Quita algunas, guarda, y luego agrégalas en otro guardado.`); return; }
+    if (bytes > 15 * 1024 * 1024) { setSendErr(`Las fotos nuevas suman ${(bytes / 1048576).toFixed(1)} MB y el máximo por guardado es 15 MB (pasa con varios GIF pesados). Quita algunas, guarda, y luego agrégalas en otro guardado.`); return; }
     setSendErr(null);
     const gallery = [];
     for (const [i, it] of items.entries()) {

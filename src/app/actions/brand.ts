@@ -35,7 +35,7 @@ export async function saveAppearanceAction(_: BrandState, fd: FormData): Promise
     const key = `${s}_${th}`;
     const f = await readUpload(fd.get(key));
     if (f) {
-      const max = s === "banner" ? 4 : 2; // el banner es una foto grande
+      const max = 8; // las imágenes llegan ya reducidas desde el navegador; esto es solo un tope de seguridad
       if (f.size > max * 1024 * 1024) return { error: `${label(s)} (${T[th]}) pesa más de ${max} MB.` };
       const data = f.data;
       const mime = sniffImage(data);

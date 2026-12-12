@@ -1,5 +1,6 @@
 "use client";
 import { fileToField } from "@/lib/upload-client";
+import { compressImage } from "@/lib/image-compress";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/forms/submit-button";
@@ -10,9 +11,9 @@ export function ProofUpload({ orderId }: { orderId: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   async function send(file: File) {
-    if (file.size > 6 * 1024 * 1024) { setMsg({ text: "El archivo es muy pesado (máximo 6 MB).", bad: true }); return; }
+    if (file.type === "application/pdf" && file.size > 10 * 1024 * 1024) { setMsg({ text: "El PDF es muy pesado (máximo 10 MB).", bad: true }); return; } // las fotos se reducen solas
     setBusy(true); setMsg(null);
-    const fd = new FormData(); fd.append("file", await fileToField(file)); // como texto: evita el bloqueo 403 de Cloudflare
+    const fd = new FormData(); fd.append("file", await fileToField(await compressImage(file, { maxSide: 2000, quality: 0.82 }))); // reducida y como texto (evita el 403 de Cloudflare)
     const res = await fetch(`/api/orders/${orderId}/proof`, { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
