@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Header } from "@/components/header";
+import { ScrollTopOnReload } from "@/components/scroll-top-on-reload";
 import { Footer } from "@/components/footer";
 import { isDemoPayments, isWompiSandbox } from "@/lib/wompi";
 import { ChatWidget } from "@/components/chat-widget";
@@ -32,6 +33,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
       <Footer />
       <ChatWidget />
+      <ScrollTopOnReload />
     </div>
   );
 }

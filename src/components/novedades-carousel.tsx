@@ -11,28 +11,54 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const lastPageScroll = useRef(0);
 
+  /** Mueve el carrusel SOLO en horizontal (animación propia). En iPhone/Safari el scrollTo "smooth" de un
+   *  carrusel con snap podía mover también la página hacia abajo y dejar el banner tapado por el encabezado. */
   const goTo = useCallback((i: number) => {
     const el = track.current;
     if (!el) return;
     const n = items.length;
     const next = ((i % n) + n) % n;
     const slide = el.children[next] as HTMLElement | undefined;
-    if (slide) el.scrollTo({ left: slide.offsetLeft - el.offsetLeft, behavior: "smooth" });
+    if (slide) {
+      const from = el.scrollLeft, to = slide.offsetLeft - el.offsetLeft, t0 = performance.now(), dur = 450;
+      el.style.scrollSnapType = "none";
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.scrollLeft = from + (to - from) * e;
+        if (k < 1) requestAnimationFrame(step); else el.style.scrollSnapType = "";
+      };
+      requestAnimationFrame(step);
+    }
     setIndex(next);
   }, [items.length]);
 
+  // Solo avanza solo cuando el carrusel se ve en pantalla y la persona no está desplazando la página
+  useEffect(() => {
+    const el = track.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setVisible(true); return; }
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting && e.intersectionRatio >= 0.5), { threshold: [0, 0.5, 1] });
+    io.observe(el);
+    const mark = () => { lastPageScroll.current = Date.now(); };
+    window.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("touchmove", mark, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener("scroll", mark); window.removeEventListener("touchmove", mark); };
+  }, []);
+
   // Avance automático cada 4.5 s
   useEffect(() => {
-    if (paused || items.length < 2) return;
+    if (paused || !visible || items.length < 2) return;
     const t = setInterval(() => {
+      if (Date.now() - lastPageScroll.current < 2500) return;
       const el = track.current;
       // si ya se ve el final, vuelve al inicio
       if (el && el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) goTo(0);
       else goTo(index + 1);
     }, 4500);
     return () => clearInterval(t);
-  }, [paused, index, goTo, items.length]);
+  }, [paused, visible, index, goTo, items.length]);
 
   // Sincroniza los puntos cuando el usuario desliza con el dedo
   const onScroll = () => {
@@ -74,7 +100,7 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
       <div
         ref={track}
         onScroll={onScroll}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((p) => (
           <Link
