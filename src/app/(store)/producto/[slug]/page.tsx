@@ -1,4 +1,4 @@
-import { CategoryIcon } from "@/components/icons";
+import { CategoryIcon } from "@/components/category-icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getProductGallery } from "@/lib/queries";

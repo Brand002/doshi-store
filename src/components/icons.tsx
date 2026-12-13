@@ -43,18 +43,97 @@ export const MailIcon = ({ className }: P) => base(<><rect x="2" y="4" width="20
 export const TeddyIcon = ({ className }: P) => base(<><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="14.5" r="2" /><path d="M9.5 10h.01M14.5 10h.01" /></>, className);
 export const BagIcon = ({ className }: P) => base(<><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" /><path d="M3 6h18M16 10a4 4 0 0 1-8 0" /></>, className);
 
-/** Ícono de línea para una categoría según su nombre (si no coincide, una etiqueta) */
-export function CategoryIcon({ name, className = "h-4 w-4" }: { name: string; className?: string }) {
-  const n = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  if (/mug|taza|vaso|termo/.test(n)) return <CupIcon className={className} />;
-  if (/camis|ropa|buzo|hoodie|gorra/.test(n)) return <ShirtIcon className={className} />;
-  if (/pin/.test(n)) return <PinIcon className={className} />;
-  if (/boton/.test(n)) return <ButtonIcon className={className} />;
-  if (/llaver/.test(n)) return <KeyIcon className={className} />;
-  if (/sticker|calcoman|pegatin/.test(n)) return <StickerIcon className={className} />;
-  if (/poster|cuadro|lamina|afiche/.test(n)) return <ImageIcon className={className} />;
-  if (/postal|tarjeta|carta/.test(n)) return <MailIcon className={className} />;
-  if (/peluch|muñec|munec/.test(n)) return <TeddyIcon className={className} />;
-  if (/todo|tienda/.test(n)) return <BagIcon className={className} />;
-  return <TagIcon className={className} />;
+export const StandeeIcon = ({ className }: P) => base(<><circle cx="12" cy="5.5" r="2.5" /><path d="M8.5 17v-4.5a3.5 3.5 0 0 1 7 0V17" /><rect x="5" y="17" width="14" height="4" rx="1" /></>, className);
+export const SparklesIcon = ({ className }: P) => base(<><path d="m12 3 1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="m19 15 .7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" /></>, className);
+export const NotebookIcon = ({ className }: P) => base(<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 3v18M12.5 8H16M12.5 12H16" /></>, className);
+export const GiftIcon = ({ className }: P) => base(<><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" /><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" /></>, className);
+export const HeartIcon = ({ className }: P) => base(<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z" />, className);
+export const StarIcon = ({ className }: P) => base(<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z" />, className);
+export const PlantIcon = ({ className }: P) => base(<><path d="M7 14h10l-1.5 7h-7z" /><path d="M12 14V9" /><path d="M12 9c0-3 2-5 5-5 0 3-2 5-5 5zM12 11c0-2.5-1.7-4-4-4 0 2.5 1.7 4 4 4z" /></>, className);
+export const CandleIcon = ({ className }: P) => base(<><rect x="8" y="10" width="8" height="11" rx="1" /><path d="M12 2c1.5 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4zM12 8v2" /></>, className);
+export const LampIcon = ({ className }: P) => base(<><path d="M8 2h8l3 9H5z" /><path d="M12 11v8M8 21h8" /></>, className);
+export const BookmarkIcon = ({ className }: P) => base(<path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />, className);
+export const CalendarIcon = ({ className }: P) => base(<><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>, className);
+export const ToteIcon = ({ className }: P) => base(<><path d="M4 8h16l-1 13H5z" /><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2" /></>, className);
+export const CapIcon = ({ className }: P) => base(<><path d="M4 16a8 8 0 0 1 16 0z" /><path d="M12 8V6.5M20 16h2" /></>, className);
+export const PhoneIcon = ({ className }: P) => base(<><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M11 18h2" /></>, className);
+export const MagnetIcon = ({ className }: P) => base(<><path d="M6 3v8a6 6 0 0 0 12 0V3h-4v8a2 2 0 0 1-4 0V3z" /><path d="M6 7h4M14 7h4" /></>, className);
+export const TapeIcon = ({ className }: P) => base(<><circle cx="10" cy="12" r="7" /><circle cx="10" cy="12" r="2.5" /><path d="M17 12h5v4h-5" /></>, className);
+export const StickerSheetIcon = ({ className }: P) => base(<><rect x="4" y="3" width="16" height="18" rx="2" /><circle cx="9" cy="8.5" r="2" /><circle cx="15" cy="8.5" r="2" /><circle cx="9" cy="15" r="2" /><circle cx="15" cy="15" r="2" /></>, className);
+
+/** Íconos que el admin puede elegir para una categoría (clave → nombre e ícono) */
+export const CATEGORY_ICONS = [
+  { key: "cup", label: "Mug / taza", C: CupIcon },
+  { key: "shirt", label: "Camiseta / ropa", C: ShirtIcon },
+  { key: "cap", label: "Gorra", C: CapIcon },
+  { key: "pin", label: "Pin", C: PinIcon },
+  { key: "button", label: "Botón", C: ButtonIcon },
+  { key: "key", label: "Llavero", C: KeyIcon },
+  { key: "sticker", label: "Sticker", C: StickerIcon },
+  { key: "stickersheet", label: "Hoja de stickers", C: StickerSheetIcon },
+  { key: "poster", label: "Póster / cuadro", C: ImageIcon },
+  { key: "postal", label: "Postal / carta", C: MailIcon },
+  { key: "standee", label: "Standee / figura", C: StandeeIcon },
+  { key: "teddy", label: "Peluche", C: TeddyIcon },
+  { key: "home", label: "Decoración / hogar", C: HomeIcon },
+  { key: "lamp", label: "Lámpara", C: LampIcon },
+  { key: "candle", label: "Vela", C: CandleIcon },
+  { key: "plant", label: "Planta / maceta", C: PlantIcon },
+  { key: "notebook", label: "Cuaderno / papelería", C: NotebookIcon },
+  { key: "pencil", label: "Lápiz / esfero", C: PencilIcon },
+  { key: "bookmark", label: "Separador", C: BookmarkIcon },
+  { key: "calendar", label: "Calendario / agenda", C: CalendarIcon },
+  { key: "tape", label: "Washi tape / cinta", C: TapeIcon },
+  { key: "palette", label: "Arte / pintura", C: PaletteIcon },
+  { key: "magnet", label: "Imán", C: MagnetIcon },
+  { key: "phone", label: "Celular / funda", C: PhoneIcon },
+  { key: "tote", label: "Bolsa / tote bag", C: ToteIcon },
+  { key: "bag", label: "Tienda / compras", C: BagIcon },
+  { key: "gift", label: "Regalo / kit", C: GiftIcon },
+  { key: "heart", label: "Corazón", C: HeartIcon },
+  { key: "star", label: "Estrella", C: StarIcon },
+  { key: "sparkles", label: "Destellos / novedades", C: SparklesIcon },
+  { key: "tag", label: "Etiqueta (genérico)", C: TagIcon },
+] as const;
+export type CategoryIconKey = (typeof CATEGORY_ICONS)[number]["key"];
+export const isCategoryIconKey = (k: unknown): k is CategoryIconKey => typeof k === "string" && CATEGORY_ICONS.some((i) => i.key === k);
+
+/** Ícono automático según el nombre de la categoría (si no coincide, una etiqueta) */
+export function iconKeyForName(name: string): CategoryIconKey {
+  const n = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/mug|taza|vaso|termo/.test(n)) return "cup";
+  if (/gorra/.test(n)) return "cap";
+  if (/camis|ropa|buzo|hoodie/.test(n)) return "shirt";
+  if (/hoja.*stick|stick.*hoja|plancha/.test(n)) return "stickersheet";
+  if (/pin/.test(n)) return "pin";
+  if (/boton/.test(n)) return "button";
+  if (/llaver/.test(n)) return "key";
+  if (/sticker|stiker|calcoman|pegatin/.test(n)) return "sticker";
+  if (/standee|figura|acrilico de pie/.test(n)) return "standee";
+  if (/poster|cuadro|lamina|afiche/.test(n)) return "poster";
+  if (/postal|tarjeta|carta/.test(n)) return "postal";
+  if (/peluch|muñec|munec/.test(n)) return "teddy";
+  if (/decora|hogar|adorno/.test(n)) return "home";
+  if (/lampara/.test(n)) return "lamp";
+  if (/vela/.test(n)) return "candle";
+  if (/planta|maceta/.test(n)) return "plant";
+  if (/papeler|cuaderno|libreta|block|bitacora/.test(n)) return "notebook";
+  if (/lapiz|esfero|boligraf|marcador/.test(n)) return "pencil";
+  if (/separador|marcapag/.test(n)) return "bookmark";
+  if (/calendar|agenda|planner/.test(n)) return "calendar";
+  if (/washi|cinta/.test(n)) return "tape";
+  if (/arte|pintura|ilustra/.test(n)) return "palette";
+  if (/iman/.test(n)) return "magnet";
+  if (/funda|carcasa|celular|phone/.test(n)) return "phone";
+  if (/bolsa|tote/.test(n)) return "tote";
+  if (/regalo|kit|combo|caja sorpresa/.test(n)) return "gift";
+  if (/novedad|nuevo/.test(n)) return "sparkles";
+  if (/todo|tienda/.test(n)) return "bag";
+  return "tag";
+}
+
+/** Dibuja un ícono por su clave */
+export function IconByKey({ k, className = "h-4 w-4" }: { k: string | null | undefined; className?: string }) {
+  const C = CATEGORY_ICONS.find((i) => i.key === k)?.C ?? TagIcon;
+  return <C className={className} />;
 }

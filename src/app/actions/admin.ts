@@ -1,6 +1,7 @@
 "use server";
 import { readUpload } from "@/lib/upload-server";
 import { parseSizes } from "@/lib/sizes";
+import { isCategoryIconKey } from "@/components/icons";
 import { z } from "zod";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -182,9 +183,12 @@ export async function saveCategoryAction(_: FormState, fd: FormData): Promise<Fo
   if (dup) return { error: "Ya existe una categoría con ese nombre" };
 
   const slug = await uniqueSlug(categories, slugify(name), id);
-  // El emoji ya no se edita (la tienda usa íconos según el nombre): al editar no se toca
-  if (id) await db.update(categories).set({ name, position, slug, ...(fd.get("emoji") ? { emoji } : {}) }).where(eq(categories.id, id));
-  else await db.insert(categories).values({ name, emoji, position, slug });
+  // Ícono elegido de la lista; vacío = automático según el nombre
+  const rawIcon = String(fd.get("icon") ?? "");
+  const icon = isCategoryIconKey(rawIcon) ? rawIcon : null;
+  // El emoji ya no se edita: al editar no se toca
+  if (id) await db.update(categories).set({ name, position, slug, icon, ...(fd.get("emoji") ? { emoji } : {}) }).where(eq(categories.id, id));
+  else await db.insert(categories).values({ name, emoji, position, slug, icon });
   refresh();
   return { ok: id ? "Categoría actualizada ✔" : "Categoría creada ✔" };
 }

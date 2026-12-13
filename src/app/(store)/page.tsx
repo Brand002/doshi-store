@@ -1,4 +1,4 @@
-import { CategoryIcon } from "@/components/icons";
+import { CategoryIcon } from "@/components/category-icon";
 import Link from "next/link";
 import { CategorySidebar } from "@/components/category-sidebar";
 import { ProductCard } from "@/components/product-card";

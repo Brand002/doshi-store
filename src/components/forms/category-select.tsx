@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { BagIcon, CategoryIcon, TagIcon } from "@/components/icons";
+import { BagIcon, TagIcon } from "@/components/icons";
+import { CategoryIcon } from "@/components/category-icon";
 
 export type CatOption = { value: string; label: string; kind?: "category" | "none" | "all" };
 

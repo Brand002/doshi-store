@@ -3,7 +3,8 @@ import { and, asc, desc, eq, ilike, isNull, lte, or, type SQL } from "drizzle-or
 import { db, categories, products } from "@/db";
 import { formatCOP, productImage, LOW_STOCK } from "@/lib/utils";
 import { ProductImage } from "@/components/product-image";
-import { CategoryIcon, PlusIcon, SearchIcon } from "@/components/icons";
+import { PlusIcon, SearchIcon } from "@/components/icons";
+import { CategoryIcon } from "@/components/category-icon";
 import { CategorySelect } from "@/components/forms/category-select";
 import { deleteProductAction, toggleProductAction } from "@/app/actions/admin";
 import { ConfirmButton } from "../confirm-button";

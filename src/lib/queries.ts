@@ -3,10 +3,18 @@ import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-o
 import { db, categories, products, productImages } from "@/db";
 import { productImage , LOW_STOCK } from "./utils";
 
+/** { nombre de categoría: ícono elegido } para dibujar el mismo ícono en toda la tienda */
+export async function getCategoryIconMap(): Promise<Record<string, string>> {
+  try {
+    const rows = await db.select({ name: categories.name, icon: categories.icon }).from(categories);
+    return Object.fromEntries(rows.filter((r) => r.icon).map((r) => [r.name, r.icon as string]));
+  } catch { return {}; }
+}
+
 export async function getCategoriesWithCount(onlyActive = true) {
   return db
     .select({
-      id: categories.id, name: categories.name, slug: categories.slug, emoji: categories.emoji,
+      id: categories.id, name: categories.name, slug: categories.slug, emoji: categories.emoji, icon: categories.icon,
       position: categories.position, createdAt: categories.createdAt,
       count: sql<number>`count(${products.id})::int`,
     })

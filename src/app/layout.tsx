@@ -10,6 +10,8 @@ import { getThemePref } from "@/lib/theme";
 import { getBrandState } from "@/lib/brand";
 import { resolveImage } from "@/lib/appearance";
 import { BrandProvider } from "@/components/brand-context";
+import { CategoryIconsProvider } from "@/components/category-icon";
+import { getCategoryIconMap } from "@/lib/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrandState();
@@ -33,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const s = await getSession();
   const user = s ? { id: s.sub, name: s.name, role: s.role } : null;
   const theme = await getThemePref();
-  const brand = await getBrandState();
+  const [brand, catIcons] = await Promise.all([getBrandState(), getCategoryIconMap()]);
   return (
     <html lang="es" data-theme-pref={theme} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
       <head>
@@ -47,10 +49,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen font-sans print:min-h-0">
         <Suspense fallback={null}><NavProgress /></Suspense>
         <BrandProvider value={brand}>
-          <AuthProvider user={user}>
-            <CartProvider>{children}</CartProvider>
-            <DropdownAutoClose />
-          </AuthProvider>
+          <CategoryIconsProvider value={catIcons}>
+            <AuthProvider user={user}>
+              <CartProvider>{children}</CartProvider>
+              <DropdownAutoClose />
+            </AuthProvider>
+          </CategoryIconsProvider>
         </BrandProvider>
       </body>
     </html>

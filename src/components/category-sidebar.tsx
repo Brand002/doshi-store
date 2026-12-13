@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Category } from "@/db";
-import { BagIcon, CategoryIcon } from "./icons";
+import { BagIcon } from "./icons";
+import { CategoryIcon } from "./category-icon";
 
 export function CategorySidebar({ categories, active, q }: { categories: (Category & { count: number })[]; active?: string; q?: string }) {
   const href = (slug?: string) => {

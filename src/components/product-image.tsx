@@ -1,5 +1,5 @@
 import { BrandImage } from "./logo";
-import { CategoryIcon } from "./icons";
+import { CategoryIcon } from "./category-icon";
 import { SmoothImg } from "./loading/smooth-img";
 
 /** Muestra la foto del producto o, si no tiene, un placeholder con la mascota y el ícono de la categoría. */

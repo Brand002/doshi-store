@@ -8,7 +8,8 @@ import { SearchBar } from "./search-bar";
 import { Drawer } from "./drawer";
 import { ThemeMenu, ThemeSelector } from "./theme-selector";
 import { getThemePref } from "@/lib/theme";
-import { UserIcon, BagIcon, BoxIcon, CartIcon, CategoryIcon, ChatIcon, GearIcon, HelpIcon, LogoutIcon } from "./icons";
+import { UserIcon, BagIcon, BoxIcon, CartIcon, ChatIcon, GearIcon, HelpIcon, LogoutIcon } from "./icons";
+import { CategoryIcon } from "./category-icon";
 
 export async function Header() {
   const [s, cats, theme] = await Promise.all([getSession(), getCategoriesWithCount(), getThemePref()]);

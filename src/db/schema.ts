@@ -58,6 +58,7 @@ export const categories = pgTable("categories", {
   name: text("name").notNull().unique(),
   slug: text("slug").notNull().unique(),
   emoji: text("emoji").default("✨"),
+  icon: text("icon"), // ícono elegido por el admin (clave de CATEGORY_ICONS); vacío = automático según el nombre
   position: integer("position").notNull().default(0),
   createdAt: createdAt(),
 });

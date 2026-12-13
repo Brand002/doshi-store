@@ -8,7 +8,7 @@ export default async function AdminCategories() {
     <div className="max-w-3xl space-y-6">
       <div>
         <h1 className="text-3xl font-black text-doshi-950">Categorías</h1>
-        <p className="text-sm text-gray-500">Aparecen en el menú lateral de la tienda, ordenadas por “posición”. El ícono se pone solo según el nombre (ej.: “Mugs”, “Camisetas”, “Peluches”).</p>
+        <p className="text-sm text-gray-500">Aparecen en el menú lateral de la tienda, ordenadas por “posición”. Toca el ícono para elegir otro; si lo dejas en “Automático” se pone solo según el nombre. Después de cambiarlo, dale <b>Guardar</b>.</p>
       </div>
       <NewCategoryForm nextPosition={cats.length} />
       <div className="card divide-y divide-gray-100">

@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BoxIcon, CardIcon, ChartIcon, CategoryIcon, MegaphoneIcon, ChatIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
+import { BoxIcon, CardIcon, ChartIcon, MegaphoneIcon, ChatIcon, ClipboardIcon, HomeIcon, TagIcon, UsersIcon, PlusIcon, TruckIcon } from "@/components/icons";
+import { CategoryIcon } from "@/components/category-icon";
 
 type Cat = { id: string; name: string; emoji: string | null; count: number };
 
