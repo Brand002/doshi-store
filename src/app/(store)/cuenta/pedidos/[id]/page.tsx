@@ -31,7 +31,7 @@ export default async function MyOrderPage({ params }: { params: { id: string } }
         {o.trackingNumber && !o.ecSandbox && <p className="rounded-xl bg-doshi-50 p-3 text-sm">🚚 {o.status === "PREPARING" ? "Se enviará" : "Enviado"} con <b>{o.carrier || "transportadora"}</b> · Guía <b>{o.trackingNumber}</b>{o.ecStatus && <span className="block text-xs text-doshi-800">Estado del envío: <b>{o.ecStatus}</b></span>}</p>}
         <table className="w-full text-sm">
           <tbody className="divide-y divide-doshi-100">
-            {o.items.map((i) => <tr key={i.id}><td className="py-2">{i.quantity} × {i.name}</td><td className="py-2 text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>)}
+            {o.items.map((i) => <tr key={i.id}><td className="py-2">{i.quantity} × {i.name}{i.dedicatoria && <span className="mt-0.5 block text-xs italic text-gray-500">💌 “{i.dedicatoria}”</span>}</td><td className="py-2 text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>)}
             <tr><td className="py-2">Envío</td><td className="py-2 text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>
             {o.discount > 0 && <tr><td className="py-2 text-emerald-700">Descuento{o.couponCode ? ` (${o.couponCode})` : ""}</td><td className="py-2 text-right text-emerald-700">−{formatCOP(o.discount)}</td></tr>}
             <tr><td className="py-2 text-lg font-bold">Total</td><td className="py-2 text-right text-lg font-black">{formatCOP(o.total)}</td></tr>

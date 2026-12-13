@@ -1,7 +1,13 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { extrasUnitPrice, type Offered } from "@/lib/extras";
 
-export type CartItem = { productId: string; slug: string; name: string; price: number; image: string | null; quantity: number; stock: number; size?: string | null };
+/** opts: firma/dedicatoria que ofrece el producto (precio por unidad, 0 = gratis). firma/dedicaOn/dedica: lo que marcó el cliente */
+export type CartItem = { productId: string; slug: string; name: string; price: number; image: string | null; quantity: number; stock: number; size?: string | null;
+  opts?: Offered; firma?: boolean; dedicaOn?: boolean; dedica?: string };
+
+/** Precio de 1 unidad con la firma/dedicatoria marcadas */
+export const unitPrice = (i: CartItem) => i.price + extrasUnitPrice(i.opts, { firma: i.firma, dedica: i.dedicaOn ? "x" : null });
 
 /** Cada talla es una línea distinta del carrito */
 export const itemKey = (i: { productId: string; size?: string | null }) => (i.size ? `${i.productId}::${i.size}` : i.productId);
@@ -17,6 +23,9 @@ type Ctx = {
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
+  setExtras: (key: string, patch: Partial<Pick<CartItem, "firma" | "dedicaOn" | "dedica">>) => void;
+  /** Actualiza las opciones vigentes de cada producto (el admin pudo cambiarlas después de agregarlo) */
+  syncOpts: (map: Record<string, Offered | null>) => void;
 };
 
 const CartContext = createContext<Ctx | null>(null);
@@ -43,7 +52,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     items,
     ready,
     count: items.reduce((a, i) => a + i.quantity, 0),
-    subtotal: items.reduce((a, i) => a + i.quantity * i.price, 0),
+    subtotal: items.reduce((a, i) => a + i.quantity * unitPrice(i), 0),
     add: (item, qty = 1) =>
       setItems((prev) => {
         const k = itemKey(item);
@@ -61,6 +70,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       })),
     remove: (id) => setItems((prev) => prev.filter((p) => itemKey(p) !== id)),
     clear: () => setItems([]),
+    setExtras: (key, patch) => setItems((prev) => prev.map((p) => (itemKey(p) === key ? { ...p, ...patch } : p))),
+    syncOpts: (map) => setItems((prev) => {
+      let changed = false;
+      const next = prev.map((p) => {
+        if (!(p.productId in map)) return p;
+        const o = map[p.productId] ?? undefined;
+        if (JSON.stringify(o ?? null) === JSON.stringify(p.opts ?? null)) return p;
+        changed = true;
+        // Si una opción ya no se ofrece, se desmarca
+        return { ...p, opts: o, firma: o?.firma !== undefined ? p.firma : false, dedicaOn: o?.dedica !== undefined ? p.dedicaOn : false };
+      });
+      return changed ? next : prev;
+    }),
   }), [items, ready]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -275,6 +275,12 @@ const STATEMENTS = [
   // Peso de cada producto (gramos) para cotizar el envío según el pedido
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "weight" integer`,
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "fragile" boolean DEFAULT false NOT NULL`,
+  // Firma / dedicatoria y peso por talla
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "size_weights" jsonb`,
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "extras" jsonb`,
+  `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "firma" boolean DEFAULT false NOT NULL`,
+  `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "dedicatoria" text`,
+  `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "extras_price" integer DEFAULT 0 NOT NULL`,
   // Pedidos que se pasaron a pagado/enviado a mano sin fecha de pago (antes no se guardaba): Finanzas no los veía.
   // Se les pone como fecha de pago su última actualización y quedan como "pago confirmado por la tienda" (sin comisión).
   `UPDATE "orders" SET "paid_at" = COALESCE("updated_at", "created_at"), "payment_status" = 'APPROVED', "payment_method" = COALESCE("payment_method", 'MANUAL')

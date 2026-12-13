@@ -53,6 +53,23 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   const weight = weightRaw === "" ? null : Math.round(Number(weightRaw));
   if (weight !== null && (!Number.isFinite(weight) || weight < 1 || weight > 50000)) return { error: "Peso inválido: escríbelo en gramos (ej. 350)" };
 
+  // Firma / dedicatoria: visible o no, y recargo (vacío = gratis)
+  const extraOpt = (k: "firma" | "dedica") => {
+    const raw = String(fd.get(`${k}_price`) ?? "").trim().replace(/[.\s$]/g, "");
+    const price = raw === "" ? null : Math.round(Number(raw));
+    return { on: fd.get(`${k}_on`) === "on", price: price !== null && Number.isFinite(price) && price > 0 ? price : null };
+  };
+  const firmaOpt = extraOpt("firma"), dedicaOpt = extraOpt("dedica");
+  // Peso por talla (gramos): campos "sw_<TALLA>"
+  const sizeWeights: Record<string, number> = {};
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith("sw_") || typeof v !== "string" || !v.trim()) continue;
+    const g = Math.round(Number(v.trim().replace(",", ".")));
+    const size = k.slice(3).toUpperCase().slice(0, 10);
+    if (!Number.isFinite(g) || g < 1 || g > 50000) return { error: `Peso inválido para la talla ${size}: escríbelo en gramos (ej. 220)` };
+    sizeWeights[size] = g;
+  }
+
   const values: Partial<typeof products.$inferInsert> = {
     name: d.name,
     description: d.description,
@@ -60,6 +77,8 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     cost,
     weight,
     fragile: fd.get("fragile") === "on",
+    extras: firmaOpt.on || dedicaOpt.on || firmaOpt.price || dedicaOpt.price ? { firma: firmaOpt, dedica: dedicaOpt } : null,
+    sizeWeights: Object.keys(sizeWeights).length ? sizeWeights : null,
     stock: d.stock,
     active: fd.get("active") === "on",
     categoryId: d.categoryId || null,

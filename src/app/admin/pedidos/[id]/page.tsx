@@ -19,6 +19,8 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
   if (!o) notFound();
   const [ec, fragile] = await Promise.all([getEcSettings(), hasFragile(o.items)]);
   const units = o.items.reduce((a, i) => a + i.quantity, 0);
+  const toSign = o.items.filter((i) => i.firma).reduce((a, i) => a + i.quantity, 0);
+  const toDedicate = o.items.filter((i) => i.dedicatoria).length;
 
   return (
     <div className="space-y-6">
@@ -82,12 +84,21 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
           )}
           <section className="card overflow-hidden">
             <h2 className="p-5 pb-2 text-lg font-black">Lista de alistamiento · {units} unidades</h2>
+            {(toSign > 0 || toDedicate > 0) && (
+              <p className="mx-5 mb-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+                ✍️ Antes de empacar:{toSign > 0 && <> firmar <b>{toSign}</b> {toSign === 1 ? "unidad" : "unidades"}</>}{toSign > 0 && toDedicate > 0 && " ·"}{toDedicate > 0 && <> escribir <b>{toDedicate}</b> {toDedicate === 1 ? "dedicatoria" : "dedicatorias"} (texto abajo)</>}.
+              </p>
+            )}
             <div className="overflow-x-auto">
             <table className="w-full [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
               <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th hidden text-right sm:table-cell">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
               <tbody className="divide-y divide-gray-100">
                 {o.items.map((i) => (
-                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name}{i.size && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td hidden text-right sm:table-cell">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
+                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{(i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name).replace(" · Con firma", "").replace(" · Con dedicatoria", "")}{i.size && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}
+                    {i.firma && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-amber-500 px-2 py-0.5 text-xs font-black text-white">✍️ FIRMAR</span>}
+                    {i.dedicatoria && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-pink-500 px-2 py-0.5 text-xs font-black text-white">💌 DEDICATORIA</span>}
+                    {i.dedicatoria && <span className="mt-1.5 block whitespace-pre-wrap rounded-lg border-2 border-dashed border-pink-300 bg-pink-50 p-2 text-sm font-normal italic text-pink-900">“{i.dedicatoria}”</span>}
+                    {i.extrasPrice > 0 && <span className="mt-1 block text-xs font-normal text-gray-500">Incluye {formatCOP(i.extrasPrice)} c/u de personalización</span>}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td hidden text-right sm:table-cell">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
                 ))}
                 <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right">Subtotal</td><td className="td text-right">{formatCOP(o.subtotal)}</td></tr>
                 <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right">Envío</td><td className="td text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>

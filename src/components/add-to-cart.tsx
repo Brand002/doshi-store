@@ -7,6 +7,7 @@ import { unitsOf, useCart } from "./cart-context";
 import { CartIcon } from "./icons";
 import type { CardProduct } from "./product-card";
 import { sizesOf } from "@/lib/sizes";
+import { offered } from "@/lib/extras";
 
 export function AddToCartButton({ product, compact = false }: { product: CardProduct; compact?: boolean }) {
   const { add, items } = useCart();
@@ -27,7 +28,7 @@ export function AddToCartButton({ product, compact = false }: { product: CardPro
       return;
     }
     if (sizes.length && !size) { setNeedSize(true); return; }
-    add({ productId: product.id, slug: product.slug, name: product.name, price: product.price, image: product.image, stock: product.stock, size: sizes.length ? size : null }, compact ? 1 : Math.min(qty, left));
+    add({ productId: product.id, slug: product.slug, name: product.name, price: product.price, image: product.image, stock: product.stock, size: sizes.length ? size : null, opts: offered(product.extras) }, compact ? 1 : Math.min(qty, left));
     setAdded(true);
     setTimeout(() => setAdded(false), 1400);
   };

@@ -78,6 +78,10 @@ export const products = pgTable(
     imageUrl: text("image_url"),
     // Tallas separadas por coma (ej. "S, M, L"). Vacío en camisetas = tallas por defecto
     sizes: text("sizes"),
+    // Peso por talla en gramos (ej. camisetas: { S: 180, XL: 260 }); la talla sin peso usa "weight"
+    sizeWeights: jsonb("size_weights").$type<import("@/lib/extras").SizeWeights>(),
+    // Firma / dedicatoria que el cliente puede marcar en el carrito (con recargo opcional)
+    extras: jsonb("extras").$type<import("@/lib/extras").ProductExtras>(),
     imageData: bytea("image_data"),
     imageMime: text("image_mime"),
     categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
@@ -164,6 +168,9 @@ export const orderItems = pgTable("order_items", {
   price: integer("price").notNull(),
   quantity: integer("quantity").notNull(),
   size: text("size"),
+  firma: boolean("firma").notNull().default(false), // el cliente pidió el producto firmado
+  dedicatoria: text("dedicatoria"), // texto de la dedicatoria (null = sin dedicatoria)
+  extrasPrice: integer("extras_price").notNull().default(0), // recargo por unidad (ya incluido en "price")
   unitCost: integer("unit_cost"), // costo de compra por unidad al momento de la venta (para la ganancia)
 });
 

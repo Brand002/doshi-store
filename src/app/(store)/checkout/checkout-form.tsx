@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { openPaymentTab, sendToPayment } from "@/lib/payment-tab";
-import { useCart } from "@/components/cart-context";
+import { unitPrice, useCart } from "@/components/cart-context";
 import { ProfileFields, type Dest } from "@/components/forms/profile-fields";
 import { formatCOP } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
   const [dest, setDest] = useState<Dest | null>(null);
   const onDest = useCallback((d: Dest) => setDest((p) => (p && p.city === d.city && p.department === d.department && p.country === d.country && p.valid === d.valid ? p : d)), []);
   const [quote, setQuote] = useState<{ state: "idle" | "loading" | "ok" | "error"; cost?: number; carrier?: string; days?: number; weightKg?: number | null; error?: string }>({ state: "idle" });
-  const itemsKey = items.map((i) => `${i.productId}:${i.quantity}`).join(",");
+  const itemsKey = items.map((i) => `${i.productId}:${i.size ?? ""}:${i.quantity}`).join(",");
   useEffect(() => {
     if (!dest?.valid || subtotal === 0) { setQuote({ state: "idle" }); return; }
     setQuote((q) => ({ ...q, state: "loading" }));
@@ -33,7 +33,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
     const t = setTimeout(() => {
       fetch("/api/shipping/quote", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ city: dest.city, department: dest.department, country: dest.country, subtotal,
-          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) }) })
+          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size ?? null })) }) })
         .then((r) => r.json())
         .then((d) => { if (alive) setQuote(d.ok ? { state: "ok", cost: d.cost, carrier: d.carrier, days: d.days, weightKg: d.weightKg } : { state: "error", error: d.error }); })
         .catch(() => { if (alive) setQuote({ state: "error", error: "No se pudo calcular el envío. Intenta de nuevo." }); });
@@ -78,7 +78,9 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size ?? undefined })),
+          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, size: i.size ?? undefined,
+            firma: i.firma && i.opts?.firma !== undefined ? true : undefined,
+            dedicatoria: i.dedicaOn && i.opts?.dedica !== undefined ? (i.dedica ?? "") : undefined })),
           shipping: {
             name: get("name"), phone: get("phone"), documentType: get("documentType"), documentNumber: get("documentNumber"),
             address: get("address"), city: get("city"), department: get("department"), country: get("country"), postalCode: get("postalCode"),
@@ -119,7 +121,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         <h2 className="text-lg font-black">Tu pedido</h2>
         <ul className="divide-y divide-doshi-100 text-sm">
           {items.map((i) => (
-            <li key={i.size ? `${i.productId}::${i.size}` : i.productId} className="flex justify-between gap-3 py-2"><span>{i.quantity} × {i.name}{i.size ? ` · Talla ${i.size}` : ""}</span><span className="font-bold">{formatCOP(i.price * i.quantity)}</span></li>
+            <li key={i.size ? `${i.productId}::${i.size}` : i.productId} className="flex justify-between gap-3 py-2"><span>{i.quantity} × {i.name}{i.size ? ` · Talla ${i.size}` : ""}{i.firma && i.opts?.firma !== undefined ? " · ✍️ Firmado" : ""}{i.dedicaOn && i.opts?.dedica !== undefined ? " · 💌 Dedicatoria" : ""}</span><span className="font-bold">{formatCOP(unitPrice(i) * i.quantity)}</span></li>
           ))}
         </ul>
         <div className="flex justify-between text-sm"><span>Subtotal</span><span className="font-bold">{formatCOP(subtotal)}</span></div>

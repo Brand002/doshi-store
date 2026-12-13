@@ -9,11 +9,13 @@ import { evaluateCoupon } from "@/lib/coupons";
 import { buildCheckoutUrl } from "@/lib/wompi";
 import { newReference } from "@/lib/orders";
 import { sizesOf } from "@/lib/sizes";
+import { cleanDedica, DEDICA_MAX, extrasLabel, extrasUnitPrice, offered } from "@/lib/extras";
 import { LEGAL_VERSION } from "@/lib/site";
 import { rateLimit, waitText } from "@/lib/security";
 
 const schema = z.object({
-  items: z.array(z.object({ productId: z.string().max(64), quantity: z.number().int().min(1).max(99), size: z.string().trim().max(10).optional() })).min(1, "El carrito está vacío").max(50, "Demasiados productos en un solo pedido"),
+  items: z.array(z.object({ productId: z.string().max(64), quantity: z.number().int().min(1).max(99), size: z.string().trim().max(10).optional(),
+    firma: z.boolean().optional(), dedicatoria: z.string().max(DEDICA_MAX + 50).optional() })).min(1, "El carrito está vacío").max(50, "Demasiados productos en un solo pedido"),
   shipping: z.object({
     name: z.string().trim().max(120).min(3, "Nombre inválido"),
     phone: z.string().trim().max(30).min(7, "Teléfono inválido"),
@@ -49,7 +51,7 @@ export async function POST(req: Request) {
   const ids = Array.from(new Set(items.map((i) => i.productId)));
   const dbProducts = await db.select({ p: products, catName: categories.name, catSlug: categories.slug }).from(products)
     .leftJoin(categories, eq(categories.id, products.categoryId)).where(inArray(products.id, ids));
-  const lines: { productId: string; name: string; price: number; quantity: number; size: string | null; unitCost: number | null }[] = [];
+  const lines: { productId: string; name: string; price: number; quantity: number; size: string | null; unitCost: number | null; firma: boolean; dedicatoria: string | null; extrasPrice: number; basePrice: number }[] = [];
   const units = new Map<string, number>();
   for (const it of items) {
     const row = dbProducts.find((x) => x.p.id === it.productId);
@@ -63,7 +65,16 @@ export async function POST(req: Request) {
     const total = (units.get(p.id) ?? 0) + it.quantity;
     units.set(p.id, total);
     if (p.stock < total) return NextResponse.json({ error: p.stock <= 0 ? `“${p.name}” se agotó. Quítalo del carrito para continuar.` : `No hay suficientes unidades de “${p.name}”. Reduce la cantidad e intenta de nuevo.` }, { status: 409 });
-    lines.push({ productId: p.id, name: size ? `${p.name} · Talla ${size}` : p.name, price: p.price, quantity: it.quantity, size, unitCost: p.cost ?? null });
+    // Firma / dedicatoria: solo si el producto las ofrece hoy; el recargo sale de la base de datos
+    const o = offered(p.extras);
+    if (it.firma && o.firma === undefined) return NextResponse.json({ error: `“${p.name}” ya no ofrece firma. Desmárcala en el carrito.` }, { status: 409 });
+    if (it.dedicatoria !== undefined && o.dedica === undefined) return NextResponse.json({ error: `“${p.name}” ya no ofrece dedicatoria. Desmárcala en el carrito.` }, { status: 409 });
+    const dedicatoria = it.dedicatoria !== undefined ? cleanDedica(it.dedicatoria) : null;
+    if (it.dedicatoria !== undefined && !dedicatoria) return NextResponse.json({ error: `Escribe el texto de la dedicatoria para “${p.name}” (en el carrito).` }, { status: 400 });
+    const sel = { firma: !!it.firma, dedica: dedicatoria };
+    const extrasPrice = extrasUnitPrice(o, sel);
+    const base = size ? `${p.name} · Talla ${size}` : p.name;
+    lines.push({ productId: p.id, name: base + extrasLabel(sel), price: p.price + extrasPrice, basePrice: p.price, quantity: it.quantity, size, unitCost: p.cost ?? null, firma: sel.firma, dedicatoria, extrasPrice });
   }
 
   const subtotal = lines.reduce((a, l) => a + l.price * l.quantity, 0);
@@ -79,7 +90,8 @@ export async function POST(req: Request) {
   let discount = 0;
   let couponCode: string | null = null;
   if (coupon?.trim()) {
-    const ev = await evaluateCoupon(coupon, lines);
+    // El cupón descuenta sobre el precio de los productos (no sobre la firma/dedicatoria), igual que en el checkout
+    const ev = await evaluateCoupon(coupon, lines.map((l) => ({ ...l, price: l.basePrice })));
     if (!ev.ok) return NextResponse.json({ error: ev.message }, { status: 400 });
     discount = ev.discount;
     couponCode = ev.coupon.code;
@@ -105,7 +117,7 @@ export async function POST(req: Request) {
       shipQuote: sq.quote,
       notes: notes || null,
     }).returning();
-    await trx.insert(orderItems).values(lines.map((l) => ({ ...l, orderId: o.id })));
+    await trx.insert(orderItems).values(lines.map(({ basePrice: _b, ...l }) => ({ ...l, orderId: o.id })));
     if (saveProfile) await trx.update(users).set(shipping).where(eq(users.id, user.id));
     if (needsConsent) { const now = new Date(); await trx.update(users).set({ termsAcceptedAt: now, privacyAcceptedAt: now, legalVersion: LEGAL_VERSION }).where(eq(users.id, user.id)); }
     return o;

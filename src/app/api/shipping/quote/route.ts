@@ -9,7 +9,7 @@ const schema = z.object({
   country: z.string().trim().max(60).optional(),
   address: z.string().trim().max(200).optional(),
   subtotal: z.number().int().min(0).max(100_000_000),
-  items: z.array(z.object({ productId: z.string().max(64), quantity: z.number().int().min(1).max(99) })).max(50).optional(),
+  items: z.array(z.object({ productId: z.string().max(64), quantity: z.number().int().min(1).max(99), size: z.string().trim().max(10).nullish() })).max(50).optional(),
 });
 
 /** Cotización del envío para el checkout (el precio definitivo se recalcula al crear el pedido). */

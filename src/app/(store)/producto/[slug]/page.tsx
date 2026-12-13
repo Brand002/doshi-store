@@ -6,6 +6,7 @@ import { ProductGallery } from "@/components/product-gallery";
 import { formatCOP, isLowStock } from "@/lib/utils";
 import { wompiOffered } from "@/lib/transfer";
 import { AddToCartButton } from "@/components/add-to-cart";
+import { offered } from "@/lib/extras";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
             </p>
           )}
           <div className="mt-6 max-w-sm"><AddToCartButton product={p} /></div>
+          {(() => { const o = offered(p.extras); const parts = [o.firma !== undefined && `✍️ firmado${o.firma ? ` (+${formatCOP(o.firma)})` : " (gratis)"}`, o.dedica !== undefined && `💌 con dedicatoria${o.dedica ? ` (+${formatCOP(o.dedica)})` : " (gratis)"}`].filter(Boolean);
+            return parts.length ? <p className="mt-3 max-w-sm rounded-xl bg-doshi-50 p-3 text-sm text-doshi-800">Puedes pedirlo {parts.join(" o ")}: lo marcas en el carrito.</p> : null; })()}
           <section className="mt-8 border-t border-doshi-100 pt-6">
             <h2 className="text-lg font-black text-doshi-900">Descripción</h2>
             <p className="mt-2 whitespace-pre-line leading-relaxed text-gray-700">{p.description || "Este producto aún no tiene descripción."}</p>

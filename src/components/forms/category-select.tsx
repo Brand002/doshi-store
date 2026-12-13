@@ -14,8 +14,9 @@ function OptIcon({ o, className = "h-4 w-4" }: { o: CatOption; className?: strin
  * Lista desplegable con los íconos de línea de las categorías (un <select> normal solo puede mostrar emojis).
  * Envía el valor en un campo oculto con el mismo "name", así funciona igual dentro de cualquier formulario.
  */
-export function CategorySelect({ name, options, defaultValue = "", className = "", label }: { name: string; options: CatOption[]; defaultValue?: string; className?: string; label?: string }) {
-  const [value, setValue] = useState(defaultValue);
+export function CategorySelect({ name, options, defaultValue = "", className = "", label, onChange }: { name: string; options: CatOption[]; defaultValue?: string; className?: string; label?: string; onChange?: (v: string) => void }) {
+  const [value, _setValue] = useState(defaultValue);
+  const setValue = (v: string) => { _setValue(v); onChange?.(v); };
   const [open, _setOpen] = useState(false);
   const [active, _setActive] = useState(0);
   // Refs para que el teclado funcione aunque se presionen teclas muy rápido (antes de que React redibuje)

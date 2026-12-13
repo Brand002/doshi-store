@@ -1,4 +1,5 @@
 import "server-only";
+import { unitWeight } from "./extras";
 import { and, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db, orders, products, settings, type ShipQuote } from "@/db";
 import { daneCode, daneCode8 } from "./dane";
@@ -215,14 +216,16 @@ export async function shippingQuoteFor(input: { city: string; department: string
 /* ───────── Peso del pedido ───────── */
 
 /** Peso total del pedido en kg: suma de los productos (los que no tienen peso usan el de los ajustes) + empaque */
-export async function orderWeightKg(items: { productId: string | null; quantity: number }[], s?: EnvioclickSettings) {
+export async function orderWeightKg(items: { productId: string | null; quantity: number; size?: string | null }[], s?: EnvioclickSettings) {
   const st = s ?? (await getEcSettings());
   const ids = [...new Set(items.map((i) => i.productId).filter(Boolean))] as string[];
-  const rows = ids.length ? await db.select({ id: products.id, weight: products.weight }).from(products).where(inArray(products.id, ids)) : [];
-  const w = new Map(rows.map((r) => [r.id, r.weight]));
+  const rows = ids.length ? await db.select({ id: products.id, weight: products.weight, sizeWeights: products.sizeWeights }).from(products).where(inArray(products.id, ids)) : [];
+  const w = new Map(rows.map((r) => [r.id, r]));
   let grams = 0, missing = 0;
   for (const it of items) {
-    const g = (it.productId && w.get(it.productId)) || null;
+    const r = it.productId ? w.get(it.productId) : undefined;
+    // Peso de su talla (camisetas) o el peso general del producto
+    const g = r ? unitWeight(r.weight, r.sizeWeights, it.size) : null;
     if (!g) missing += it.quantity;
     grams += (g ?? st.unitWeight) * it.quantity;
   }
