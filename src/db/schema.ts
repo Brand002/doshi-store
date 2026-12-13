@@ -81,6 +81,8 @@ export const products = pgTable(
     sizes: text("sizes"),
     // Peso por talla en gramos (ej. camisetas: { S: 180, XL: 260 }); la talla sin peso usa "weight"
     sizeWeights: jsonb("size_weights").$type<import("@/lib/extras").SizeWeights>(),
+    // Cantidad por talla (ej. { S: 3, M: 5 }); si existe, "stock" es la suma de todas las tallas
+    sizeStock: jsonb("size_stock").$type<Record<string, number>>(),
     // Firma / dedicatoria que el cliente puede marcar en el carrito (con recargo opcional)
     extras: jsonb("extras").$type<import("@/lib/extras").ProductExtras>(),
     imageData: bytea("image_data"),

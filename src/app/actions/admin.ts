@@ -1,6 +1,7 @@
 "use server";
 import { readUpload } from "@/lib/upload-server";
 import { parseSizes } from "@/lib/sizes";
+import { moveStock } from "@/lib/stock";
 import { isCategoryIconKey } from "@/components/icons";
 import { z } from "zod";
 import { and, eq, ne } from "drizzle-orm";
@@ -71,6 +72,20 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     sizeWeights[size] = g;
   }
 
+  // Cantidad por talla: campos "ss_<TALLA>" (vacío = 0). Si se activa, el stock total es la suma
+  let sizeStock: Record<string, number> | null = null;
+  if (fd.get("size_stock_on") === "on") {
+    sizeStock = {};
+    const allowed = new Set(String(fd.get("size_list") ?? "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean));
+    for (const size of allowed) {
+      const raw = String(fd.get(`ss_${size}`) ?? "").trim();
+      const n = raw === "" ? 0 : Math.round(Number(raw));
+      if (!Number.isFinite(n) || n < 0 || n > 100000) return { error: `Cantidad inválida para la talla ${size}` };
+      sizeStock[size.slice(0, 10)] = n;
+    }
+    if (!Object.keys(sizeStock).length) sizeStock = null;
+  }
+
   const values: Partial<typeof products.$inferInsert> = {
     name: d.name,
     description: d.description,
@@ -80,7 +95,8 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     fragile: fd.get("fragile") === "on",
     extras: firmaOpt.on || dedicaOpt.on || firmaOpt.price || dedicaOpt.price ? { firma: firmaOpt, dedica: dedicaOpt } : null,
     sizeWeights: Object.keys(sizeWeights).length ? sizeWeights : null,
-    stock: d.stock,
+    sizeStock,
+    stock: sizeStock ? Object.values(sizeStock).reduce((a, n) => a + n, 0) : d.stock,
     active: fd.get("active") === "on",
     categoryId: d.categoryId || null,
     imageUrl: d.imageUrl || null,
@@ -207,12 +223,7 @@ type Trx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /** Suma (sign=1) o resta (sign=-1) al inventario las unidades de un pedido. */
 async function adjustStock(trx: Trx, orderId: string, sign: 1 | -1) {
   const items = await trx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-  for (const it of items) {
-    if (!it.productId) continue;
-    await trx.update(products)
-      .set({ stock: sql`GREATEST(${products.stock} + ${sign * it.quantity}, 0)` })
-      .where(eq(products.id, it.productId));
-  }
+  await moveStock(trx, items, sign);
 }
 
 /**

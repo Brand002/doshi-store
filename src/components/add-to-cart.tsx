@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSessionUser } from "./auth-context";
-import { unitsOf, useCart } from "./cart-context";
+import { itemKey, unitsOf, useCart } from "./cart-context";
+import { LOW_STOCK } from "@/lib/utils";
 import { CartIcon } from "./icons";
 import type { CardProduct } from "./product-card";
 import { sizesOf } from "@/lib/sizes";
@@ -19,7 +20,10 @@ export function AddToCartButton({ product, compact = false }: { product: CardPro
   const sizes = sizesOf(product);
   const [size, setSize] = useState<string | null>(null);
   const [needSize, setNeedSize] = useState(false);
-  const left = product.stock - unitsOf(items, product.id);
+  // Cantidad por talla (si el producto la lleva): cada talla tiene su propio límite
+  const ss = sizes.length && product.sizeStock && Object.keys(product.sizeStock).length ? product.sizeStock : null;
+  const sizeLeft = (s: string) => (ss?.[s] ?? 0) - items.filter((i) => itemKey(i) === itemKey({ productId: product.id, size: s })).reduce((a, i) => a + i.quantity, 0);
+  const left = ss ? (size ? sizeLeft(size) : Math.max(0, ...sizes.map(sizeLeft))) : product.stock - unitsOf(items, product.id);
 
   const onAdd = () => {
     // Para comprar hay que iniciar sesión primero
@@ -28,7 +32,8 @@ export function AddToCartButton({ product, compact = false }: { product: CardPro
       return;
     }
     if (sizes.length && !size) { setNeedSize(true); return; }
-    add({ productId: product.id, slug: product.slug, name: product.name, price: product.price, image: product.image, stock: product.stock, size: sizes.length ? size : null, opts: offered(product.extras) }, compact ? 1 : Math.min(qty, left));
+    add({ productId: product.id, slug: product.slug, name: product.name, price: product.price, image: product.image,
+      stock: ss && size ? ss[size] ?? 0 : product.stock, perSize: !!ss, size: sizes.length ? size : null, opts: offered(product.extras) }, compact ? 1 : Math.min(qty, left));
     setAdded(true);
     setTimeout(() => setAdded(false), 1400);
   };
@@ -44,13 +49,21 @@ export function AddToCartButton({ product, compact = false }: { product: CardPro
         <div>
           <p className="text-sm text-gray-700">Talla: <b className="text-doshi-950">{size ?? "elige una"}</b></p>
           <div role="radiogroup" aria-label="Talla" className="mt-2 flex flex-wrap gap-2">
-            {sizes.map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={size === s} onClick={() => { setSize(s); setNeedSize(false); }}
-                className={`min-w-12 rounded-xl border-2 px-3 py-2 text-sm font-bold transition ${size === s ? "border-doshi-600 bg-doshi-50 text-doshi-800" : "border-dashed border-doshi-200 bg-white text-gray-700 hover:border-doshi-400"}`}>
-                {s}
-              </button>
-            ))}
+            {sizes.map((s) => {
+              const out = ss ? (ss[s] ?? 0) <= 0 : false;
+              return (
+                <button key={s} type="button" role="radio" aria-checked={size === s} disabled={out} title={out ? "Agotada" : undefined}
+                  onClick={() => { setSize(s); setNeedSize(false); setQty(1); }}
+                  className={`relative min-w-12 rounded-xl border-2 px-3 py-2 text-sm font-bold transition ${out ? "cursor-not-allowed border-gray-200 bg-gray-50 text-gray-300 line-through" : size === s ? "border-doshi-600 bg-doshi-50 text-doshi-800" : "border-dashed border-doshi-200 bg-white text-gray-700 hover:border-doshi-400"}`}>
+                  {s}
+                </button>
+              );
+            })}
           </div>
+          {ss && size && (ss[size] ?? 0) > 0 && (ss[size] ?? 0) <= LOW_STOCK && (
+            <p className="mt-2 w-fit rounded-full bg-red-600 px-2.5 py-1 text-xs font-black text-white">🔥 {ss[size] === 1 ? `¡Queda 1 en talla ${size}!` : `¡Quedan ${ss[size]} en talla ${size}!`}</p>
+          )}
+          {ss && sizes.some((s) => (ss[s] ?? 0) <= 0) && <p className="mt-1 text-xs text-gray-500">Las tallas tachadas están agotadas.</p>}
           {needSize && <p className="mt-2 text-sm font-semibold text-red-600">Elige una talla para agregarla al carrito.</p>}
         </div>
       )}

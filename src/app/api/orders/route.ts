@@ -54,6 +54,7 @@ export async function POST(req: Request) {
     .leftJoin(categories, eq(categories.id, products.categoryId)).where(inArray(products.id, ids));
   const lines: { productId: string; name: string; price: number; quantity: number; size: string | null; unitCost: number | null; firma: boolean; dedicatoria: string | null; extrasPrice: number; basePrice: number }[] = [];
   const units = new Map<string, number>();
+  const sizeUnits = new Map<string, number>();
   for (const it of items) {
     const row = dbProducts.find((x) => x.p.id === it.productId);
     const p = row?.p;
@@ -66,6 +67,14 @@ export async function POST(req: Request) {
     const total = (units.get(p.id) ?? 0) + it.quantity;
     units.set(p.id, total);
     if (p.stock < total) return NextResponse.json({ error: p.stock <= 0 ? `“${p.name}” se agotó. Quítalo del carrito para continuar.` : `No hay suficientes unidades de “${p.name}”. Reduce la cantidad e intenta de nuevo.` }, { status: 409 });
+    // Cantidad por talla: cada talla tiene su propio inventario
+    if (size && p.sizeStock && Object.keys(p.sizeStock).length) {
+      const k = `${p.id}::${size}`;
+      const st = (sizeUnits.get(k) ?? 0) + it.quantity;
+      sizeUnits.set(k, st);
+      const avail = p.sizeStock[size] ?? 0;
+      if (avail < st) return NextResponse.json({ error: avail <= 0 ? `La talla ${size} de “${p.name}” se agotó. Quítala del carrito o elige otra talla.` : `Solo quedan ${avail} en talla ${size} de “${p.name}”. Reduce la cantidad e intenta de nuevo.` }, { status: 409 });
+    }
     // Firma / dedicatoria: solo si el producto las ofrece hoy; el recargo sale de la base de datos
     const o = offered(p.extras);
     if (it.firma && o.firma === undefined) return NextResponse.json({ error: `“${p.name}” ya no ofrece firma. Desmárcala en el carrito.` }, { status: 409 });

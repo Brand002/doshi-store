@@ -11,7 +11,7 @@ import type { Category } from "@/db";
 import type { ProductExtras, SizeWeights } from "@/lib/extras";
 import { DEFAULT_SHIRT_SIZES, parseSizes } from "@/lib/sizes";
 
-type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; fragile?: boolean; extras?: ProductExtras | null; sizeWeights?: SizeWeights | null; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
+type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; fragile?: boolean; extras?: ProductExtras | null; sizeWeights?: SizeWeights | null; sizeStock?: Record<string, number> | null; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
 
 export function ProductForm({ product, categories, back = null, defaultCategory }: { product?: P; categories: Category[]; back?: string | null; defaultCategory?: string }) {
   const [state, action] = useFormState(saveProductAction, undefined);
@@ -26,6 +26,11 @@ export function ProductForm({ product, categories, back = null, defaultCategory 
   const isShirtCat = /camiset/i.test(categories.find((c) => c.id === catId)?.name ?? "") || /camiset/i.test(categories.find((c) => c.id === catId)?.slug ?? "");
   const typed = parseSizes(sizesText);
   const sizeList = typed.length ? typed : isShirtCat ? DEFAULT_SHIRT_SIZES : [];
+  // Cantidad por talla
+  const [perSize, setPerSize] = useState(!!product?.sizeStock && Object.keys(product.sizeStock).length > 0);
+  const [qty, setQty] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(product?.sizeStock ?? {}).map(([k, v]) => [k, String(v)])));
+  const sizeTotal = sizeList.reduce((a, s) => a + (Math.max(0, Math.round(Number(qty[s] || 0))) || 0), 0);
+  const usePerSize = perSize && sizeList.length > 0;
   const [firmaOn, setFirmaOn] = useState(product?.extras?.firma?.on ?? false);
   const [dedicaOn, setDedicaOn] = useState(product?.extras?.dedica?.on ?? false);
 
@@ -58,7 +63,11 @@ export function ProductForm({ product, categories, back = null, defaultCategory 
           <div><label className="label">Precio (COP)</label><input name="price" type="number" min={0} step={1} required defaultValue={product?.price} className="input" placeholder="35000" /></div>
           <div><label className="label" title="Lo que te cuesta 1 unidad. Solo lo ves tú; se usa en Finanzas para calcular la ganancia.">Costo de compra (COP) 🔒</label><input name="cost" type="number" min={0} step={1} defaultValue={product?.cost ?? ""} className="input" placeholder="Solo lo ves tú" /></div>
           <div><label className="label" title="Peso de 1 unidad ya empacada, en gramos. Se suma con los demás productos del pedido para calcular el envío.">Peso (gramos) 📦</label><input name="weight" type="number" min={1} max={50000} step={1} defaultValue={product?.weight ?? ""} className="input" placeholder="Ej. 350" /></div>
-          <div><label className="label">Stock</label><input name="stock" type="number" min={0} step={1} required defaultValue={product?.stock ?? 0} className="input" /></div>
+          <div><label className="label">Stock{usePerSize && <span className="font-normal text-gray-500"> (suma)</span>}</label>
+            {usePerSize
+              ? <><input type="hidden" name="stock" value={sizeTotal} /><div className="input bg-gray-50 font-bold text-gray-700" title="Es la suma de las cantidades por talla">{sizeTotal}</div></>
+              : <input name="stock" type="number" min={0} step={1} required defaultValue={product?.stock ?? 0} className="input" />}
+          </div>
           <div><label className="label">Categoría</label>
             <CategorySelect name="categoryId" label="Categoría" defaultValue={product?.categoryId ?? defaultCategory ?? ""} onChange={setCatId}
               options={[{ value: "", label: "Sin categoría", kind: "none" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
@@ -71,15 +80,32 @@ export function ProductForm({ product, categories, back = null, defaultCategory 
         </div>
         {sizeList.length > 0 && (
           <div className="rounded-2xl border border-doshi-100 bg-doshi-50/50 p-4">
-            <p className="text-sm font-bold text-doshi-950">📦 Peso por talla <span className="font-normal text-gray-500">(gramos, opcional)</span></p>
-            <p className="mt-0.5 text-xs text-gray-500">Para el envío se usa el peso de la talla que compró el cliente. La talla que dejes vacía usa el peso general ({product?.weight ? `${product.weight} g` : "el de arriba"}).</p>
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-              {sizeList.map((s) => (
-                <label key={s} className="block">
-                  <span className="mb-1 block text-center text-xs font-black text-doshi-800">{s}</span>
-                  <input name={`sw_${s}`} type="number" min={1} max={50000} step={1} defaultValue={product?.sizeWeights?.[s] ?? ""} className="input px-2 text-center" placeholder="g" />
-                </label>
-              ))}
+            <input type="hidden" name="size_list" value={sizeList.join(",")} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold text-doshi-950">👕 Por talla</p>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="size_stock_on" checked={perSize} onChange={(e) => setPerSize(e.target.checked)} className="h-4 w-4 accent-doshi-600" />
+                Controlar cantidad por talla
+              </label>
+            </div>
+            <p className="mt-0.5 text-xs text-gray-500">
+              <b>Peso</b> (gramos, opcional): para el envío se usa el de la talla comprada; vacío = peso general ({product?.weight ? `${product.weight} g` : "el de arriba"}).
+              {perSize ? <> <b>Cantidad</b>: unidades de cada talla; la talla en 0 sale como <i>agotada</i> y el stock total es la suma.</> : <> Activa la casilla si quieres llevar unidades por talla.</>}
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[320px] text-sm">
+                <thead><tr className="text-xs text-gray-500"><th className="pb-1 text-left font-semibold">Talla</th><th className="pb-1 font-semibold">Peso (g)</th>{perSize && <th className="pb-1 font-semibold">Cantidad</th>}</tr></thead>
+                <tbody>
+                  {sizeList.map((s) => (
+                    <tr key={s}>
+                      <td className="py-1 pr-2 font-black text-doshi-800">{s}</td>
+                      <td className="px-1 py-1"><input name={`sw_${s}`} type="number" min={1} max={50000} step={1} defaultValue={product?.sizeWeights?.[s] ?? ""} className="input px-2 text-center" placeholder="g" /></td>
+                      {perSize && <td className="px-1 py-1"><input name={`ss_${s}`} type="number" min={0} step={1} value={qty[s] ?? ""} onChange={(e) => setQty((q) => ({ ...q, [s]: e.target.value }))} className="input px-2 text-center" placeholder="0" /></td>}
+                    </tr>
+                  ))}
+                </tbody>
+                {perSize && <tfoot><tr><td colSpan={2} className="pt-1 text-right text-xs font-semibold text-gray-500">Total</td><td className="pt-1 text-center font-black text-doshi-900">{sizeTotal}</td></tr></tfoot>}
+              </table>
             </div>
           </div>
         )}

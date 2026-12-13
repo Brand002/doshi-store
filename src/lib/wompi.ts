@@ -1,4 +1,5 @@
 import "server-only";
+import { moveStock } from "./stock";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { db, orders, orderItems, products } from "@/db";
@@ -186,12 +187,7 @@ async function applyTransactionInner(tx: WompiTransaction) {
       // Descontar inventario una sola vez
       if (!order.stockDiscounted) {
         const items = await trx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
-        for (const it of items) {
-          if (!it.productId) continue;
-          await trx.update(products)
-            .set({ stock: sql`GREATEST(${products.stock} - ${it.quantity}, 0)` })
-            .where(eq(products.id, it.productId));
-        }
+        await moveStock(trx, items, -1);
       }
       return updated;
     }

@@ -3,7 +3,7 @@ import { formatCOP, isLowStock } from "@/lib/utils";
 import { CardImages, type CardPic } from "./card-images";
 import { AddToCartButton } from "./add-to-cart";
 
-export type CardProduct = { id: string; slug: string; name: string; price: number; stock: number; image: string | null; emoji?: string | null; category?: string | null; categorySlug?: string | null; sizes?: string | null; images?: CardPic[]; extras?: import("@/lib/extras").ProductExtras | null };
+export type CardProduct = { id: string; slug: string; name: string; price: number; stock: number; image: string | null; emoji?: string | null; category?: string | null; categorySlug?: string | null; sizes?: string | null; images?: CardPic[]; extras?: import("@/lib/extras").ProductExtras | null; sizeStock?: Record<string, number> | null };
 
 export function ProductCard({ p, slideMs = 2000 }: { p: CardProduct; slideMs?: number }) {
   return (

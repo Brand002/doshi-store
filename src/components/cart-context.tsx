@@ -4,7 +4,9 @@ import { extrasUnitPrice, type Offered } from "@/lib/extras";
 
 /** opts: firma/dedicatoria que ofrece el producto (precio por unidad, 0 = gratis). firma/dedicaOn/dedica: lo que marcó el cliente */
 export type CartItem = { productId: string; slug: string; name: string; price: number; image: string | null; quantity: number; stock: number; size?: string | null;
-  opts?: Offered; firma?: boolean; dedicaOn?: boolean; dedica?: string };
+  opts?: Offered; firma?: boolean; dedicaOn?: boolean; dedica?: string;
+  /** true = "stock" es el de esta talla (el producto lleva cantidad por talla) */
+  perSize?: boolean };
 
 /** Precio de 1 unidad con la firma/dedicatoria marcadas */
 export const unitPrice = (i: CartItem) => i.price + extrasUnitPrice(i.opts, { firma: i.firma, dedica: i.dedicaOn ? "x" : null });
@@ -56,7 +58,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     add: (item, qty = 1) =>
       setItems((prev) => {
         const k = itemKey(item);
-        const room = Math.max(0, item.stock - unitsOf(prev, item.productId));
+        const used = item.perSize ? prev.filter((p) => itemKey(p) === k).reduce((a, p) => a + p.quantity, 0) : unitsOf(prev, item.productId);
+        const room = Math.max(0, item.stock - used);
         const n = Math.min(qty, room);
         if (n <= 0) return prev;
         if (prev.some((p) => itemKey(p) === k)) return prev.map((p) => (itemKey(p) === k ? { ...p, ...item, quantity: p.quantity + n } : p));
@@ -65,7 +68,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setQty: (id, qty) =>
       setItems((prev) => prev.map((p) => {
         if (itemKey(p) !== id) return p;
-        const others = unitsOf(prev, p.productId) - p.quantity;
+        const others = p.perSize ? 0 : unitsOf(prev, p.productId) - p.quantity;
         return { ...p, quantity: Math.max(1, Math.min(qty, p.stock - others)) };
       })),
     remove: (id) => setItems((prev) => prev.filter((p) => itemKey(p) !== id)),

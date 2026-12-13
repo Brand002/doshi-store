@@ -31,10 +31,13 @@ export async function getCategoriesWithCount(onlyActive = true) {
 // El cliente no ve el inventario real: solo "hay" (99) o "agotado" (0)… salvo cuando quedan pocas unidades,
 // para mostrar "¡Últimas unidades!" (también limita cuántas puede agregar al carrito).
 const publicStock = (n: number) => (n <= 0 ? 0 : n <= LOW_STOCK ? n : 99);
+/** Cantidad por talla con la misma regla (0, pocas unidades o 99) */
+const publicSizeStock = (m: Record<string, number> | null | undefined) =>
+  m && Object.keys(m).length ? Object.fromEntries(Object.entries(m).map(([k, n]) => [k, publicStock(n)])) : null;
 
 const productColumns = {
   id: products.id, slug: products.slug, name: products.name, price: products.price, stock: products.stock,
-  imageUrl: products.imageUrl, sizes: products.sizes, extras: products.extras, imageMime: products.imageMime, updatedAt: products.updatedAt, active: products.active,
+  imageUrl: products.imageUrl, sizes: products.sizes, extras: products.extras, sizeStock: products.sizeStock, imageMime: products.imageMime, updatedAt: products.updatedAt, active: products.active,
   description: products.description, categoryId: products.categoryId,
   category: categories.name, emoji: categories.emoji, categorySlug: categories.slug,
 };
@@ -65,7 +68,7 @@ export async function searchProducts(opts: { q?: string; category?: string; sort
     const image = productImage(r);
     const own = pics.filter((x) => x.productId === r.id).map((x) => ({ src: `/api/images/p/${x.id}`, gif: x.mime === "image/gif" }));
     const images = own.length ? own : image ? [{ src: image, gif: r.imageMime === "image/gif" }] : [];
-    return { ...r, image, images, stock: publicStock(r.stock) };
+    return { ...r, image, images, stock: publicStock(r.stock), sizeStock: publicSizeStock(r.sizeStock) };
   });
 }
 
@@ -73,7 +76,7 @@ export async function getProductBySlug(slug: string) {
   const [r] = await db.select(productColumns).from(products)
     .leftJoin(categories, eq(products.categoryId, categories.id))
     .where(and(eq(products.slug, slug), eq(products.active, true)));
-  return r ? { ...r, image: productImage(r), stock: publicStock(r.stock) } : null;
+  return r ? { ...r, image: productImage(r), stock: publicStock(r.stock), sizeStock: publicSizeStock(r.sizeStock) } : null;
 }
 
 /**
@@ -109,7 +112,7 @@ export async function getNovedades(limit = 12, lowLimit = 8) {
     const isNew = r.createdAt >= since;
     const kind = restock ? ("RESTOCK" as const) : isNew ? ("NEW" as const) : ("LOW" as const);
     const low = r.stock > 0 && r.stock <= LOW_STOCK;
-    return { ...r, image: productImage(r), stock: publicStock(r.stock), kind, low };
+    return { ...r, image: productImage(r), stock: publicStock(r.stock), sizeStock: publicSizeStock(r.sizeStock), kind, low };
   });
 }
 

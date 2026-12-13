@@ -1,4 +1,5 @@
 import "server-only";
+import { moveStock } from "./stock";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, chatConversations, orderItems, orders, paymentProofs, products, settings } from "@/db";
 import { addMessage, createConversation } from "@/lib/live-chat";
@@ -120,10 +121,7 @@ export async function approveTransfer(orderId: string, adminName: string) {
     if (!u) return null;
     if (!o.stockDiscounted) {
       const items = await trx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-      for (const it of items) {
-        if (!it.productId) continue;
-        await trx.update(products).set({ stock: sql`GREATEST(${products.stock} - ${it.quantity}, 0)` }).where(eq(products.id, it.productId));
-      }
+      await moveStock(trx, items, -1);
     }
     await trx.update(paymentProofs).set({ status: "approved", reviewedBy: adminName, reviewedAt: new Date() })
       .where(and(eq(paymentProofs.orderId, orderId), eq(paymentProofs.status, "pending")));
