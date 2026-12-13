@@ -43,6 +43,7 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   const { items, shipping, notes, saveProfile, coupon, acceptLegal } = parsed.data;
+  if (!/^\s*colombia\s*$/i.test(shipping.country)) return NextResponse.json({ error: "Por ahora solo enviamos dentro de Colombia 🇨🇴" }, { status: 400 });
   // Quien aún no aceptó la versión vigente de los Términos y la Política de datos debe hacerlo para comprar
   const needsConsent = !user.privacyAcceptedAt || !user.termsAcceptedAt || user.legalVersion !== LEGAL_VERSION;
   if (needsConsent && !acceptLegal) return NextResponse.json({ error: "Debes aceptar los Términos y condiciones y autorizar el tratamiento de tus datos para hacer tu compra." }, { status: 400 });

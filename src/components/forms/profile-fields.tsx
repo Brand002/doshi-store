@@ -9,7 +9,7 @@ export type Dest = { country: string; department: string; city: string; address:
  *  que es lo que necesita la transportadora para cotizar. */
 export function ProfileFields({ u = {}, onDestChange }: { u?: U; onDestChange?: (d: Dest) => void }) {
   const listId = useId();
-  const [country, setCountry] = useState(u.country ?? "Colombia");
+  const country = "Colombia"; // por ahora solo clientes y envíos en Colombia
   const [dep, setDep] = useState(matchDepartment(u.department ?? "") ?? u.department ?? "");
   const [city, setCity] = useState(u.city ?? "");
   const [address, setAddress] = useState(u.address ?? "");
@@ -29,8 +29,11 @@ export function ProfileFields({ u = {}, onDestChange }: { u?: U; onDestChange?: 
         </select>
       </div>
       <div><label className="label">Número de documento</label><input name="documentNumber" required defaultValue={u.documentNumber ?? ""} className="input" /></div>
-      <div><label className="label">Teléfono / celular</label><input name="phone" required defaultValue={u.phone ?? ""} className="input" autoComplete="tel" placeholder="3001234567" /></div>
-      <div><label className="label">País</label><input name="country" required value={country} onChange={(e) => setCountry(e.target.value)} className="input" autoComplete="country-name" /></div>
+      <div><label className="label">Teléfono / celular</label><input name="phone" required defaultValue={u.phone ?? ""} className="input" autoComplete="tel" placeholder="300 123 4567" inputMode="tel" /></div>
+      <div><label className="label">País</label>
+        <input type="hidden" name="country" value="Colombia" />
+        <div className="input flex items-center gap-2 bg-gray-50 text-gray-700" title="Por ahora solo atendemos y enviamos dentro de Colombia">🇨🇴 Colombia</div>
+      </div>
       <div><label className="label">Departamento</label>
         {colombia ? (
           <select name="department" required value={daneData().has(dep) ? dep : ""} onChange={(e) => { setDep(e.target.value); setCity(""); }} className="input">

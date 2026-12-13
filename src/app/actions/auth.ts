@@ -12,6 +12,19 @@ import { createSession, destroySession, getCurrentUser, requireUser } from "@/li
 import { clientIp, rateLimit, resetRateLimit, waitText } from "@/lib/security";
 import { safeInternalPath } from "@/lib/safe-path";
 import { sql } from "drizzle-orm";
+import { colombianPhone, ONLY_CO_MSG, registrationAllowedFrom } from "@/lib/geo/colombia";
+import { daneCode, daneName } from "@/lib/dane";
+
+/** Los datos deben ser de Colombia: país, departamento y ciudad de la lista oficial (DANE) y teléfono colombiano */
+function colombianProfile<T extends { phone: string; city: string; department: string; country: string }>(d: T): { ok: true; data: T } | { ok: false; error: string } {
+  if (!/^\s*colombia\s*$/i.test(d.country)) return { ok: false, error: "Por ahora solo atendemos clientes en Colombia 🇨🇴" };
+  const phone = colombianPhone(d.phone);
+  if (!phone) return { ok: false, error: "Escribe un celular colombiano de 10 dígitos (ej. 300 123 4567)" };
+  const dane = daneCode(d.city, d.department);
+  if (!dane) return { ok: false, error: "Elige tu departamento y tu ciudad de la lista" };
+  const official = daneName(dane);
+  return { ok: true, data: { ...d, phone, country: "Colombia", ...(official ? { city: official.city, department: official.department } : {}) } };
+}
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -46,8 +59,13 @@ export async function registerAction(_: FormState, fd: FormData): Promise<FormSt
   // Máximo 5 cuentas nuevas por hora desde la misma conexión (evita registros masivos con bots)
   const rl = await rateLimit(`register:${clientIp()}`, 5, 3600);
   if (rl.limited) return { error: `Demasiados registros desde esta conexión. Intenta de nuevo en ${waitText(rl.retryAfter)}.` };
+  // Solo se crean cuentas desde Colombia (la tienda se puede ver desde cualquier país)
+  if (!registrationAllowedFrom(clientIp())) return { error: ONLY_CO_MSG };
   const parsed = registerSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const co = colombianProfile(parsed.data);
+  if (!co.ok) return { error: co.error };
+  parsed.data = co.data;
   if (fd.get("password") !== fd.get("confirm")) return { error: "Las contraseñas no coinciden" };
   const { password, acceptTerms: _t, acceptPrivacy: _p, ...data } = parsed.data;
   const now = new Date();
@@ -93,7 +111,9 @@ export async function updateProfileAction(_: FormState, fd: FormData): Promise<F
   const me = await requireUser("/cuenta");
   const parsed = z.object(profileFields).safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  await db.update(users).set(parsed.data).where(eq(users.id, me.id));
+  const co = colombianProfile(parsed.data);
+  if (!co.ok) return { error: co.error };
+  await db.update(users).set(co.data).where(eq(users.id, me.id));
   return { ok: "Datos actualizados ✔" };
 }
 
