@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FONTS, SIZES, fontCss, plainToRich, type FontKey, type Run, type RichLines } from "@/lib/rich-text";
+import { FONTS, OUTLINES, SHADOWS, SIZES, effectShadow, fontCss, plainToRich, type FontKey, type Run, type RichLines } from "@/lib/rich-text";
 import { HERO_TEXT_CLASS, runStyle } from "@/components/hero-banner";
 
 /** Colores rápidos (la paleta de la marca + básicos) */
@@ -21,7 +21,10 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
   const saved = useRef<Range | null>(null);
   const [len, setLen] = useState(plain.length);
   const [color, setColor] = useState("#ffffff");
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+  const [cur, setCur] = useState<{ font: string; size: string }>({ font: "", size: "" });
+  const [shColor, setShColor] = useState("#000000");
+  const [olColor, setOlColor] = useState("#000000");
 
   // Contenido inicial (una sola vez): los trozos con su estilo
   useEffect(() => {
@@ -34,6 +37,8 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
         const span = document.createElement("span");
         span.textContent = r.t;
         Object.assign(span.style, cssToDom(runStyle(r)));
+        if (r.sh) { span.dataset.sh = r.sh; if (r.shc) span.dataset.shc = r.shc; }
+        if (r.o) { span.dataset.o = String(r.o); if (r.oc) span.dataset.oc = r.oc; }
         el.appendChild(span);
       }
     });
@@ -44,7 +49,17 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
   useEffect(() => {
     const onSel = () => {
       const s = window.getSelection();
-      if (s && s.rangeCount && ref.current?.contains(s.anchorNode)) saved.current = s.getRangeAt(0).cloneRange();
+      if (s && s.rangeCount && ref.current?.contains(s.anchorNode)) {
+        saved.current = s.getRangeAt(0).cloneRange();
+        // Muestra la tipografía y el tamaño de donde está el cursor
+        const n = s.anchorNode?.nodeType === 3 ? s.anchorNode.parentElement : (s.anchorNode as Element | null);
+        if (n && ref.current) {
+          const cs = getComputedStyle(n), base = getComputedStyle(ref.current);
+          const fam = cs.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+          const size = Math.round((parseFloat(cs.fontSize) / parseFloat(base.fontSize)) * 100) / 100;
+          setCur({ font: FONTS.find((f) => f.family === fam)?.key ?? "", size: String(SIZES.reduce((a, b) => (Math.abs(b - size) < Math.abs(a - size) ? b : a), 1)) });
+        }
+      }
     };
     document.addEventListener("selectionchange", onSel);
     return () => document.removeEventListener("selectionchange", onSel);
@@ -60,14 +75,25 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
   }
 
   /** Aplica un estilo a lo seleccionado (lo envuelve en un span y quita ese mismo estilo de lo de adentro) */
-  function apply(style: Partial<CSSStyleDeclaration>, props: (keyof CSSStyleDeclaration)[]) {
-    const el = ref.current; const r = saved.current;
-    if (!el || !r || r.collapsed || !el.contains(r.commonAncestorContainer)) { setHint(true); setTimeout(() => setHint(false), 2500); return; }
+  function apply(style: Partial<CSSStyleDeclaration>, props: (keyof CSSStyleDeclaration)[], data?: Record<string, string | null>) {
+    const el = ref.current; if (!el) return;
+    let r = saved.current;
+    // Sin nada seleccionado: se aplica a todo el texto
+    if (!r || r.collapsed || !el.contains(r.commonAncestorContainer)) {
+      if (!el.textContent) return;
+      r = document.createRange(); r.selectNodeContents(el);
+      setHint("Se aplicó a todo el texto. Para cambiar solo una parte, selecciónala primero."); setTimeout(() => setHint(null), 3500);
+    }
     const span = document.createElement("span");
     Object.assign(span.style, style);
+    if (data) for (const [k, v] of Object.entries(data)) if (v !== null) span.dataset[k] = v;
     span.appendChild(r.extractContents());
-    span.querySelectorAll<HTMLElement>("span,b,i,u,font,strong,em").forEach((n) => props.forEach((p) => n.style.removeProperty(String(p).replace(/[A-Z]/g, (m) => "-" + m.toLowerCase()))));
+    span.querySelectorAll<HTMLElement>("span,b,i,u,font,strong,em").forEach((n) => {
+      props.forEach((p) => n.style.removeProperty(String(p).replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())));
+      if (data) for (const k of Object.keys(data)) delete n.dataset[k];
+    });
     r.insertNode(span);
+    refreshEffects(el);
     const s = window.getSelection(); const nr = document.createRange(); nr.selectNodeContents(span);
     s?.removeAllRanges(); s?.addRange(nr); saved.current = nr.cloneRange();
     emit();
@@ -91,13 +117,13 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
       </div>
       {/* Barra de herramientas */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-t-xl border border-b-0 border-doshi-100 bg-doshi-50/60 p-2" onMouseDown={keep}>
-        <select aria-label="Tipografía" className="h-8 max-w-[11rem] rounded-lg border border-gray-200 bg-white px-2 text-sm" defaultValue=""
-          onChange={(e) => { const k = e.target.value as FontKey; if (k) apply({ fontFamily: fontCss(k) ?? "" }, ["fontFamily"]); e.target.value = ""; }}>
+        <select aria-label="Tipografía" className="h-8 max-w-[12rem] rounded-lg border border-gray-200 bg-white px-2 text-sm" value={cur.font}
+          onChange={(e) => { const k = e.target.value as FontKey; setCur((c) => ({ ...c, font: k })); if (k) apply({ fontFamily: k === "nunito" ? "" : fontCss(k) ?? "" }, ["fontFamily"]); }}>
           <option value="" disabled>Tipografía…</option>
           {FONTS.map((f) => <option key={f.key} value={f.key} style={{ fontFamily: fontCss(f.key) }}>{f.label}</option>)}
         </select>
-        <select aria-label="Tamaño" className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm" defaultValue=""
-          onChange={(e) => { const s = Number(e.target.value); if (s) apply({ fontSize: s === 1 ? "" : `${s}em`, lineHeight: s > 1.2 ? "1.1" : "" }, ["fontSize", "lineHeight"]); e.target.value = ""; }}>
+        <select aria-label="Tamaño" className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm" value={cur.size}
+          onChange={(e) => { const s = Number(e.target.value); setCur((c) => ({ ...c, size: e.target.value })); if (s) apply({ fontSize: s === 1 ? "" : `${s}em`, lineHeight: s > 1.2 ? "1.1" : "" }, ["fontSize", "lineHeight"]); }}>
           <option value="" disabled>Tamaño…</option>
           {SIZES.map((s) => <option key={s} value={s}>{s === 1 ? "Normal" : `${Math.round(s * 100)}%`}</option>)}
         </select>
@@ -119,8 +145,27 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
           </label>
         </div>
         <span className="mx-1 h-6 w-px bg-gray-200" />
+        <select aria-label="Sombra" className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm" value=""
+          onChange={(e) => { const v = e.target.value; if (v) apply({}, [], v === "none" ? { sh: "none", shc: null } : { sh: v, shc: shColor }); }}>
+          <option value="" disabled>Sombra…</option>
+          <option value="none">Sin sombra</option>
+          {SHADOWS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+        </select>
+        <label className="relative grid h-7 w-7 cursor-pointer place-items-center rounded-full border border-gray-300 text-[10px] font-bold" title="Color de la sombra (elígelo antes de la sombra)" style={{ background: shColor, color: "#fff" }}>
+          S<input type="color" value={shColor} onChange={(e) => setShColor(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+        </label>
+        <select aria-label="Contorno" className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm" value=""
+          onChange={(e) => { const v = e.target.value; if (v) apply({}, [], v === "none" ? { o: "none", oc: null } : { o: v, oc: olColor }); }}>
+          <option value="" disabled>Contorno…</option>
+          <option value="none">Sin contorno</option>
+          {OUTLINES.map((o) => <option key={o.w} value={o.w}>{o.label}</option>)}
+        </select>
+        <label className="relative grid h-7 w-7 cursor-pointer place-items-center rounded-full border-[3px] bg-white text-[10px] font-bold" title="Color del contorno (elígelo antes del contorno)" style={{ borderColor: olColor, color: olColor }}>
+          C<input type="color" value={olColor} onChange={(e) => setOlColor(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+        </label>
+        <span className="mx-1 h-6 w-px bg-gray-200" />
         <button type="button" className={`${btn} text-xs font-semibold`} title="Quitar el formato de lo seleccionado" onMouseDown={keep}
-          onClick={() => apply({ color: "", fontFamily: "", fontSize: "", fontWeight: "", fontStyle: "", textDecoration: "", lineHeight: "" }, ["color", "fontFamily", "fontSize", "fontWeight", "fontStyle", "textDecoration", "lineHeight"])}>Quitar formato</button>
+          onClick={() => apply({ color: "", fontFamily: "", fontSize: "", fontWeight: "", fontStyle: "", textDecoration: "", lineHeight: "" }, ["color", "fontFamily", "fontSize", "fontWeight", "fontStyle", "textDecoration", "lineHeight"], { sh: "none", shc: null, o: "none", oc: null })}>Quitar formato</button>
       </div>
       {/* Área de texto con el estilo del banner */}
       <div
@@ -139,7 +184,7 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
         className={`min-h-[2.75rem] whitespace-pre-wrap break-words rounded-b-xl border border-doshi-100 bg-gradient-to-br from-doshi-800 to-doshi-950 px-4 py-3 text-white outline-none focus:ring-2 focus:ring-doshi-400 ${HERO_TEXT_CLASS[field]} ${field === "heroTitle" ? "text-2xl md:text-3xl" : field === "heroKicker" ? "text-sm" : "text-base"}`}
       />
       <p className={`mt-1 text-xs ${hint ? "font-semibold text-amber-700" : "text-gray-500"}`}>
-        {hint ? "Primero selecciona con el mouse (o el dedo) la palabra o letras que quieres cambiar." : "Selecciona una palabra o letra y usa la barra: tipografía, tamaño, negrilla, color… Vacío = no sale."}
+        {hint ?? "Selecciona una palabra o letra y usa la barra (tipografía, tamaño, color, sombra, contorno…). Sin seleccionar nada, se aplica a todo el texto. Vacío = no sale."}
       </p>
     </div>
   );
@@ -180,6 +225,9 @@ function serialize(root: HTMLElement): RichLines {
       const w = Number(cs.fontWeight); if (w !== baseWeight) run.b = w >= 600;
       if (cs.fontStyle === "italic" && base.fontStyle !== "italic") run.i = true;
       if (hasUnderline(el, root)) run.u = true;
+      const fx = effectsOf(el, root);
+      if (fx.sh) { run.sh = fx.sh as Run["sh"]; if (fx.shc) run.shc = fx.shc; }
+      if (fx.o) { run.o = Number(fx.o) as Run["o"]; if (fx.oc) run.oc = fx.oc; }
       const line = lines[lines.length - 1];
       const prev = line[line.length - 1];
       if (prev && sameStyle(prev, run)) prev.t += t; else line.push(run);
@@ -196,4 +244,23 @@ function serialize(root: HTMLElement): RichLines {
   while (lines.length > 1 && !lines[lines.length - 1].length) lines.pop();
   return lines.filter((l, i) => l.length || i < lines.length - 1);
 }
-const sameStyle = (a: Run, b: Run) => a.c === b.c && a.f === b.f && a.s === b.s && a.b === b.b && a.i === b.i && a.u === b.u;
+const sameStyle = (a: Run, b: Run) => a.c === b.c && a.f === b.f && a.s === b.s && a.b === b.b && a.i === b.i && a.u === b.u
+  && a.sh === b.sh && a.shc === b.shc && a.o === b.o && a.oc === b.oc;
+
+/** Sombra y contorno que le tocan a un elemento (el más cercano que los define; "none" = quitado) */
+function effectsOf(el: Element | null, root: Element) {
+  let sh: string | undefined, shc: string | undefined, o: string | undefined, oc: string | undefined, gotSh = false, gotO = false;
+  for (let e = el as HTMLElement | null; e && e !== root; e = e.parentElement) {
+    if (!gotSh && e.dataset?.sh) { gotSh = true; if (e.dataset.sh !== "none") { sh = e.dataset.sh; shc = e.dataset.shc; } }
+    if (!gotO && e.dataset?.o) { gotO = true; if (e.dataset.o !== "none") { o = e.dataset.o; oc = e.dataset.oc; } }
+  }
+  return { sh, shc, o, oc };
+}
+
+/** Recalcula la sombra/contorno visibles de cada parte (se combinan en un solo text-shadow) */
+function refreshEffects(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>("span").forEach((s) => {
+    const fx = effectsOf(s, root);
+    s.style.textShadow = effectShadow({ sh: fx.sh, shc: fx.shc, o: fx.o ? Number(fx.o) : undefined, oc: fx.oc }) ?? "none";
+  });
+}

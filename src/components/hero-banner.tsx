@@ -1,5 +1,5 @@
 "use client";
-import { fontCss, type Run, type RichLines } from "@/lib/rich-text";
+import { effectShadow, fontCss, type Run, type RichLines } from "@/lib/rich-text";
 /* eslint-disable @next/next/no-img-element */
 import type { CSSProperties } from "react";
 import { useBrand, type BrandInfo } from "./brand-context";
@@ -132,6 +132,7 @@ export function runStyle(r: Run): CSSProperties {
     fontWeight: r.b === true ? 800 : r.b === false ? 400 : undefined,
     fontStyle: r.i ? "italic" : undefined, textDecoration: r.u ? "underline" : undefined,
     lineHeight: r.s && r.s > 1.2 ? 1.1 : undefined,
+    textShadow: effectShadow(r),
   };
 }
 
