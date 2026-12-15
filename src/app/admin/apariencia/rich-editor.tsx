@@ -25,6 +25,19 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
   const [cur, setCur] = useState<{ font: string; size: string }>({ font: "", size: "" });
   const [shColor, setShColor] = useState("#000000");
   const [olColor, setOlColor] = useState("#000000");
+  const shTouched = useRef(false);
+
+  /** Cambia el color de la sombra/contorno ya aplicados en lo seleccionado (o en todo el campo si no hay selección) */
+  function recolor(effect: "sh" | "o", attr: "shc" | "oc", color: string) {
+    const el = ref.current; if (!el) return;
+    const r = saved.current; const all = !r || r.collapsed || !el.contains(r.commonAncestorContainer);
+    let changed = false;
+    el.querySelectorAll<HTMLElement>(`[data-${effect}]`).forEach((n) => {
+      if (n.dataset[effect] === "none") return;
+      if (all || r!.intersectsNode(n) || n.contains(r!.commonAncestorContainer)) { n.dataset[attr] = color; changed = true; }
+    });
+    if (changed) { refreshEffects(el); emit(); }
+  }
 
   // Contenido inicial (una sola vez): los trozos con su estilo
   useEffect(() => {
@@ -150,13 +163,13 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
         </div>
         <span className="mx-1 h-6 w-px bg-gray-200" />
         <select aria-label="Sombra" className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm" value=""
-          onChange={(e) => { const v = e.target.value; if (v) apply({}, [], v === "none" ? { sh: "none", shc: null } : { sh: v, shc: shColor }); }}>
+          onChange={(e) => { const v = e.target.value; if (v) apply({}, [], v === "none" ? { sh: "none", shc: null } : { sh: v, shc: v === "glow" && !shTouched.current ? null : shColor }); }}>
           <option value="" disabled>Sombra…</option>
           <option value="none">Sin sombra</option>
           {SHADOWS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
         </select>
-        <label className="relative grid h-7 w-7 cursor-pointer place-items-center rounded-full border border-gray-300 text-[10px] font-bold" title="Color de la sombra (elígelo antes de la sombra)" style={{ background: shColor, color: "#fff" }}>
-          S<input type="color" value={shColor} onChange={(e) => setShColor(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+        <label className="relative grid h-7 w-7 cursor-pointer place-items-center rounded-full border border-gray-300 text-[10px] font-bold" title="Color de la sombra" style={{ background: shColor, color: "#fff" }}>
+          S<input type="color" value={shColor} onChange={(e) => { shTouched.current = true; setShColor(e.target.value); recolor("sh", "shc", e.target.value); }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
         </label>
         <select aria-label="Contorno" className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm" value=""
           onChange={(e) => { const v = e.target.value; if (v) apply({}, [], v === "none" ? { o: "none", oc: null } : { o: v, oc: olColor }); }}>
@@ -164,8 +177,8 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
           <option value="none">Sin contorno</option>
           {OUTLINES.map((o) => <option key={o.w} value={o.w}>{o.label}</option>)}
         </select>
-        <label className="relative grid h-7 w-7 cursor-pointer place-items-center rounded-full border-[3px] bg-white text-[10px] font-bold" title="Color del contorno (elígelo antes del contorno)" style={{ borderColor: olColor, color: olColor }}>
-          C<input type="color" value={olColor} onChange={(e) => setOlColor(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+        <label className="relative grid h-7 w-7 cursor-pointer place-items-center rounded-full border-[3px] bg-white text-[10px] font-bold" title="Color del contorno" style={{ borderColor: olColor, color: olColor }}>
+          C<input type="color" value={olColor} onChange={(e) => { setOlColor(e.target.value); recolor("o", "oc", e.target.value); }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
         </label>
         <span className="mx-1 h-6 w-px bg-gray-200" />
         <button type="button" className={`${btn} text-xs font-semibold`} title="Quitar el formato de lo seleccionado" onMouseDown={keep}
