@@ -12,6 +12,7 @@ import { resolveImage } from "@/lib/appearance";
 import { BrandProvider } from "@/components/brand-context";
 import { CategoryIconsProvider } from "@/components/category-icon";
 import { getCategoryIconMap } from "@/lib/queries";
+import { fontsHref } from "@/lib/rich-text";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBrandState();
@@ -44,7 +45,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <script dangerouslySetInnerHTML={{ __html: `try{var m=matchMedia('(prefers-color-scheme: dark)');var f=function(){document.documentElement.classList.toggle('dark',m.matches)};f();m.addEventListener('change',f)}catch(e){}` }} />
         )}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,800&display=swap" />
+        {/* Tipografías elegidas en los textos del banner (solo las que se usan) */}
+        {fontsHref(brand.appearance.rich) && <link rel="stylesheet" href={fontsHref(brand.appearance.rich)!} />}
       </head>
       <body className="min-h-screen font-sans print:min-h-0">
         <Suspense fallback={null}><NavProgress /></Suspense>

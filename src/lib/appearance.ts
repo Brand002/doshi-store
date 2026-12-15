@@ -1,3 +1,4 @@
+import { RICH_FIELDS, sanitizeRich, type RichField, type RichLines } from "./rich-text";
 // Apariencia de la tienda (compartido entre el servidor y el navegador): qué imagen sale en cada lugar,
 // de qué tamaño, y los textos principales. Lo edita el admin en Panel → Apariencia de la tienda.
 
@@ -51,7 +52,9 @@ export type Texts = {
   chatName: string; // nombre del asistente en el chat
 };
 
-export type Appearance = { places: Record<Place, PlaceCfg>; texts: Texts; hero: HeroCfg };
+/** Textos del banner con formato (color, tipografía, tamaño…); si falta, se usa el texto simple */
+export type RichTexts = Partial<Record<RichField, RichLines | null>>;
+export type Appearance = { places: Record<Place, PlaceCfg>; texts: Texts; hero: HeroCfg; rich?: RichTexts };
 
 /** Lugares, en el orden del panel, con su rango de tamaño */
 export const PLACES: { id: Place; title: string; where: string; unit: "px" | "%" | "mm" | null; min: number; max: number; name?: boolean; none?: boolean; mobile?: boolean; frame?: boolean; box?: boolean }[] = [
@@ -130,7 +133,13 @@ export function normalizeAppearance(v: Partial<Appearance> | null | undefined): 
     })(),
     overlay: clamp(h.overlay, 0, 80, 35), align: h.align === "center" ? "center" : "left",
   };
-  return { places, texts: t, hero };
+  // Formato de los textos del banner: se valida y el texto simple queda igual al del formato
+  const rich: RichTexts = {};
+  for (const f of RICH_FIELDS) {
+    const r = sanitizeRich((v?.rich as RichTexts | undefined)?.[f.key], f.max);
+    if (r) { rich[f.key] = r; t[f.key] = r.map((l) => l.map((x) => x.t).join("")).join("\n"); }
+  }
+  return { places, texts: t, hero, ...(Object.keys(rich).length ? { rich } : {}) };
 }
 
 /** Imágenes disponibles (URL de cada versión), por clave */

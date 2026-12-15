@@ -7,6 +7,8 @@ import { saveAppearanceAction } from "@/app/actions/brand";
 import { SubmitButton, FormMessage } from "@/components/forms/submit-button";
 import { BrandImage, ChatMark, DoshiMark, Logo } from "@/components/logo";
 import { HeroBanner, framedStyle } from "@/components/hero-banner";
+import { RichEditor } from "./rich-editor";
+import { RICH_FIELDS } from "@/lib/rich-text";
 import type { BrandInfo } from "@/components/brand-context";
 import { HERO_SIZES, PLACES, imageLabel, placeKey, resolveImage, type Appearance, type BrandImages, type Frame, type ImgKey, type Place, type PlaceCfg, type Texts, type Use } from "@/lib/appearance";
 
@@ -194,9 +196,11 @@ export function AppearanceForm({ initial }: { initial: BrandInfo }) {
             <div><label className="label">Nombre (parte 2, en color)</label><input value={app.texts.nameB} onChange={(e) => setText("nameB", e.target.value)} maxLength={30} className="input" /></div>
           </div>
           <p className="-mt-2 text-xs text-gray-500">También es el nombre de la pestaña del navegador.</p>
-          <div><label className="label">Portada · texto pequeño de arriba</label><input value={app.texts.heroKicker} onChange={(e) => setText("heroKicker", e.target.value)} maxLength={60} className="input" /></div>
-          <div><label className="label">Portada · título</label><input value={app.texts.heroTitle} onChange={(e) => setText("heroTitle", e.target.value)} maxLength={80} className="input" /></div>
-          <div><label className="label">Portada · descripción</label><textarea value={app.texts.heroText} onChange={(e) => setText("heroText", e.target.value)} maxLength={300} rows={2} className="input" /></div>
+          {RICH_FIELDS.map((f) => (
+            <RichEditor key={f.key} field={f.key} label={f.label} max={f.max} multiline={f.multiline}
+              value={app.rich?.[f.key]} plain={app.texts[f.key]}
+              onChange={(lines, plain) => setApp((a) => ({ ...a, texts: { ...a.texts, [f.key]: plain }, rich: { ...(a.rich ?? {}), [f.key]: lines } }))} />
+          ))}
           <div><label className="label">Pie de página · descripción</label><textarea value={app.texts.footerText} onChange={(e) => setText("footerText", e.target.value)} maxLength={300} rows={2} className="input" /></div>
           <div><label className="label">Nombre del asistente del chat</label><input value={app.texts.chatName} onChange={(e) => setText("chatName", e.target.value)} maxLength={30} className="input" /><p className="mt-1 text-xs text-gray-500">Sale como “{app.texts.chatName || "Doshi"} · Asistente”.</p></div>
         </section>

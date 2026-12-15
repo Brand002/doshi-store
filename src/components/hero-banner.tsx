@@ -1,4 +1,5 @@
 "use client";
+import { fontCss, type Run, type RichLines } from "@/lib/rich-text";
 /* eslint-disable @next/next/no-img-element */
 import type { CSSProperties } from "react";
 import { useBrand, type BrandInfo } from "./brand-context";
@@ -57,11 +58,12 @@ export function HeroBanner({ brand, forceTheme, preview }: { brand?: BrandInfo; 
   const small = preview === "mobile";
   const mini = Boolean(preview);
 
+  const rich = b.appearance.rich ?? {};
   const texts = (
     <div className={`relative min-w-0 ${center ? "mx-auto text-center" : ""}`}>
-      {t.heroKicker && <p className={`${mini ? "text-[9px]" : "text-sm"} font-bold uppercase tracking-widest text-doshi-200`}>{t.heroKicker}</p>}
-      {t.heroTitle && <h1 className={`mt-1 font-black ${mini ? (small ? "text-sm leading-tight" : "text-lg leading-tight") : "text-3xl md:text-5xl"}`}>{t.heroTitle}</h1>}
-      {t.heroText && <p className={`max-w-lg whitespace-pre-line text-doshi-100 ${mini ? "mt-1 line-clamp-3 text-[10px]" : "mt-3"} ${center ? "mx-auto" : ""}`}>{t.heroText}</p>}
+      {t.heroKicker && <p className={`${HERO_TEXT_CLASS.heroKicker} ${mini ? "text-[9px]" : "text-sm"}`}><RichText lines={rich.heroKicker} plain={t.heroKicker} /></p>}
+      {t.heroTitle && <h1 className={`mt-1 ${HERO_TEXT_CLASS.heroTitle} ${mini ? (small ? "text-sm leading-tight" : "text-lg leading-tight") : "text-3xl md:text-5xl"}`}><RichText lines={rich.heroTitle} plain={t.heroTitle} /></h1>}
+      {t.heroText && <p className={`max-w-lg whitespace-pre-line ${HERO_TEXT_CLASS.heroText} ${mini ? "mt-1 line-clamp-3 text-[10px]" : "mt-3"} ${center ? "mx-auto" : ""}`}><RichText lines={rich.heroText} plain={t.heroText} /></p>}
     </div>
   );
   const showLogo = places.hero.use !== "none" && !center && !(small && !places.hero.mobile);
@@ -113,5 +115,37 @@ export function HeroBanner({ brand, forceTheme, preview }: { brand?: BrandInfo; 
         </div>
       )}
     </section>
+  );
+}
+
+/** Estilo base de cada texto del banner (el editor del admin usa el mismo para que se vea igual) */
+export const HERO_TEXT_CLASS = {
+  heroKicker: "font-bold uppercase tracking-widest text-doshi-200",
+  heroTitle: "font-black",
+  heroText: "text-doshi-100",
+} as const;
+
+/** Estilo de un trozo de texto con formato */
+export function runStyle(r: Run): CSSProperties {
+  return {
+    color: r.c, fontFamily: fontCss(r.f), fontSize: r.s ? `${r.s}em` : undefined,
+    fontWeight: r.b === true ? 800 : r.b === false ? 400 : undefined,
+    fontStyle: r.i ? "italic" : undefined, textDecoration: r.u ? "underline" : undefined,
+    lineHeight: r.s && r.s > 1.2 ? 1.1 : undefined,
+  };
+}
+
+/** Texto del banner: con formato si lo tiene; si no, el texto simple */
+export function RichText({ lines, plain }: { lines?: RichLines | null; plain: string }) {
+  if (!lines?.length) return <>{plain}</>;
+  return (
+    <>
+      {lines.map((l, i) => (
+        <span key={i}>
+          {i > 0 && <br />}
+          {l.map((r, j) => (Object.keys(r).length === 1 ? <span key={j}>{r.t}</span> : <span key={j} style={runStyle(r)}>{r.t}</span>))}
+        </span>
+      ))}
+    </>
   );
 }
