@@ -107,7 +107,11 @@ export function RichEditor({ field, label, max, multiline, value, plain, onChang
   }
 
   const btn = "grid h-8 min-w-8 place-items-center rounded-lg border border-gray-200 bg-white px-2 text-sm font-bold text-gray-700 hover:border-doshi-400 hover:bg-doshi-50";
-  const keep = (e: React.MouseEvent) => e.preventDefault(); // no quitar la selección al hacer clic en la barra
+  // No quitar la selección al hacer clic en la barra; pero los menús y selectores de color deben abrirse normalmente
+  const keep = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest("select,input,label,option")) return;
+    e.preventDefault();
+  };
 
   return (
     <div>
