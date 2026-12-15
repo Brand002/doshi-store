@@ -4,7 +4,7 @@ export const SITE = {
   country: "Colombia",
   supportEmail: "atencion_cliente@gmail.com",
   supportHours: "Lunes a sábado, 8:00 a. m. – 6:00 p. m.",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://doshi-store.onrender.com",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://doshistore.com",
   // Responsable de los datos personales (Ley 1581 de 2012). Completa el nombre legal y el NIT o cédula del dueño.
   legalName: "Doshi Store",
   legalId: "", // ej: "NIT 900.000.000-0" o "C.C. 1.000.000.000"

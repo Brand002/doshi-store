@@ -1,8 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/jwt";
 
+// Dirección oficial de la tienda: las visitas a www.doshistore.com o a doshi-store.onrender.com se envían aquí
+const CANONICAL_HOST = (() => { try { return new URL(process.env.NEXT_PUBLIC_SITE_URL || "").host; } catch { return ""; } })();
+const REDIRECT_HOSTS = new Set(["www.doshistore.com", "doshi-store.onrender.com"]);
+const PROTECTED = ["/admin", "/cuenta", "/checkout", "/carrito", "/pago-demo", "/pagar", "/transferencia"];
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+
+  // Páginas (no la API: webhooks y avisos de pagos/envíos pueden seguir llegando a la dirección vieja)
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
+  if (CANONICAL_HOST && host !== CANONICAL_HOST && REDIRECT_HOSTS.has(host) && !pathname.startsWith("/api/") && (req.method === "GET" || req.method === "HEAD")) {
+    return NextResponse.redirect(`https://${CANONICAL_HOST}${pathname}${search}`, 308);
+  }
+  if (!pathname.startsWith("/api/") && !PROTECTED.some((p) => pathname.startsWith(p))) return NextResponse.next();
 
   // API: las peticiones que cambian datos solo se aceptan desde la propia tienda (protección CSRF extra).
   // El webhook de Wompi queda fuera: llega desde los servidores de Wompi y se valida con su firma.
@@ -37,4 +49,5 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/admin/:path*", "/cuenta/:path*", "/checkout/:path*", "/carrito/:path*", "/pago-demo/:path*", "/pagar/:path*", "/transferencia/:path*", "/api/:path*"] };
+// Todas las páginas (para la redirección al dominio oficial); se excluyen los archivos estáticos
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|robots.txt|sitemap.xml).*)"] };

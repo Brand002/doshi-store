@@ -43,7 +43,7 @@ services:
       - key: MAIL_FROM
         sync: false             # correo remitente verificado en Brevo
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://doshi-store.onrender.com
+        value: https://doshistore.com
       - key: SHIPPING_COST
         value: "12000"
       - key: FREE_SHIPPING_FROM
