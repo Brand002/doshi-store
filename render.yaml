@@ -22,8 +22,6 @@ services:
         fromDatabase:           # conexión interna y privada con la base de Render
           name: doshi-db
           property: connectionString
-      - key: SOURCE_DATABASE_URL
-        sync: false             # cadena "Session pooler" de Supabase: solo para la copia inicial de datos
       - key: JWT_SECRET
         generateValue: true     # Render crea una clave segura y nadie la ve
       - key: TRUSTED_IP_HEADER
