@@ -89,8 +89,9 @@ async function ProductResults({ q, categoria, orden, title, current }: { q?: str
 
 /**
  * Reparte los productos para que las categorías se vean mezcladas y parejas en toda la lista:
- * cada categoría se esparce de forma proporcional (si una tiene muchos productos, salen más seguido,
- * pero no todos al final). Dentro de cada una, del más nuevo al más viejo. Siempre da el mismo orden.
+ * arriba sale uno de cada categoría, empezando por las que tienen MENOS productos (para que se vean),
+ * y luego cada categoría se esparce de forma proporcional (las grandes salen más seguido, pero no
+ * todas al final). Dentro de cada una, del más nuevo al más viejo. Siempre da el mismo orden.
  */
 function mixCategories<T extends { category?: string | null }>(list: T[]): T[] {
   const groups = new Map<string, T[]>();
@@ -99,10 +100,11 @@ function mixCategories<T extends { category?: string | null }>(list: T[]): T[] {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(p); // la lista ya viene del más nuevo al más viejo
   }
-  // Posición ideal de cada producto: el i-ésimo de una categoría con n productos va en (i + 0.5) / n
-  const order = [...groups.keys()];
+  // Categorías de menos a más productos (empate: la que tiene el producto más nuevo primero)
+  const order = [...groups.keys()].sort((a, b) => groups.get(a)!.length - groups.get(b)!.length);
+  // Posición ideal: el i-ésimo de una categoría con n productos va en i / n (todas arrancan arriba)
   const slots = [...groups.entries()].flatMap(([k, items]) =>
-    items.map((p, i) => ({ p, k, pos: (i + 0.5) / items.length, rank: order.indexOf(k) })));
+    items.map((p, i) => ({ p, k, pos: i / items.length, rank: order.indexOf(k) })));
   slots.sort((a, b) => a.pos - b.pos || a.rank - b.rank);
   // Ajuste final: si quedan dos seguidos de la misma categoría, se cambia con el siguiente distinto
   for (let i = 1; i < slots.length; i++) {
