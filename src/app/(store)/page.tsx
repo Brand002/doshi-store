@@ -88,9 +88,9 @@ async function ProductResults({ q, categoria, orden, title, current }: { q?: str
 }
 
 /**
- * Reparte los productos para que las categorías se vean mezcladas: toma uno de cada categoría por turno
- * (la categoría con el producto más nuevo va primero y, dentro de cada una, del más nuevo al más viejo).
- * Si una categoría tiene muchos más productos, al final quedan solo los suyos. Siempre da el mismo orden.
+ * Reparte los productos para que las categorías se vean mezcladas y parejas en toda la lista:
+ * cada categoría se esparce de forma proporcional (si una tiene muchos productos, salen más seguido,
+ * pero no todos al final). Dentro de cada una, del más nuevo al más viejo. Siempre da el mismo orden.
  */
 function mixCategories<T extends { category?: string | null }>(list: T[]): T[] {
   const groups = new Map<string, T[]>();
@@ -99,21 +99,16 @@ function mixCategories<T extends { category?: string | null }>(list: T[]): T[] {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(p); // la lista ya viene del más nuevo al más viejo
   }
-  const queues = [...groups.values()];
-  const out: T[] = [];
-  let last: string | null = null;
-  while (out.length < list.length) {
-    let moved = false;
-    for (const q of queues) {
-      if (!q.length) continue;
-      // evita dos seguidos de la misma categoría si hay otra disponible
-      if ((q[0].category ?? "") === last && queues.some((o) => o !== q && o.length)) continue;
-      const p = q.shift()!;
-      out.push(p);
-      last = p.category ?? "";
-      moved = true;
-    }
-    if (!moved) for (const q of queues) while (q.length) out.push(q.shift()!);
+  // Posición ideal de cada producto: el i-ésimo de una categoría con n productos va en (i + 0.5) / n
+  const order = [...groups.keys()];
+  const slots = [...groups.entries()].flatMap(([k, items]) =>
+    items.map((p, i) => ({ p, k, pos: (i + 0.5) / items.length, rank: order.indexOf(k) })));
+  slots.sort((a, b) => a.pos - b.pos || a.rank - b.rank);
+  // Ajuste final: si quedan dos seguidos de la misma categoría, se cambia con el siguiente distinto
+  for (let i = 1; i < slots.length; i++) {
+    if (slots[i].k !== slots[i - 1].k) continue;
+    const j = slots.findIndex((x, n) => n > i && x.k !== slots[i - 1].k);
+    if (j > 0) { const [x] = slots.splice(j, 1); slots.splice(i, 0, x); }
   }
-  return out;
+  return slots.map((x) => x.p);
 }
