@@ -46,7 +46,10 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
 
 /** Lista de productos (se muestra con esqueleto mientras llega) */
 async function ProductResults({ q, categoria, orden, title, current }: { q?: string; categoria?: string; orden?: string; title: string; current: { name: string } | null }) {
-  const [items, slideMs] = await Promise.all([searchProducts({ q, category: categoria, sort: orden }), getCardSlideMs()]);
+  const [found, slideMs] = await Promise.all([searchProducts({ q, category: categoria, sort: orden === "variado" || !orden ? undefined : orden }), getCardSlideMs()]);
+  // Vista por defecto ("Variado"): se intercalan las categorías para que no salgan todos los de una juntos
+  const mixed = !orden || orden === "variado";
+  const items = mixed && !categoria ? mixCategories(found) : found;
   const searchParams = { orden };
   const sortHref = (o: string) => {
     const sp = new URLSearchParams();
@@ -63,7 +66,7 @@ async function ProductResults({ q, categoria, orden, title, current }: { q?: str
               <p className="text-sm text-gray-500">{items.length} producto{items.length !== 1 && "s"}</p>
             </div>
             <div className="flex gap-1 text-sm">
-              {[["", "Nuevos"], ["precio-asc", "Menor precio"], ["precio-desc", "Mayor precio"]].map(([v, l]) => (
+              {(categoria ? [["", "Nuevos"], ["precio-asc", "Menor precio"], ["precio-desc", "Mayor precio"]] : [["", "Variado"], ["nuevos", "Nuevos"], ["precio-asc", "Menor precio"], ["precio-desc", "Mayor precio"]]).map(([v, l]) => (
                 <Link key={v} href={sortHref(v)} className={`rounded-full px-3 py-1.5 font-semibold ${(searchParams.orden ?? "") === v ? "bg-doshi-900 text-white" : "bg-white text-gray-600 hover:bg-doshi-100"}`}>{l}</Link>
               ))}
             </div>
@@ -82,4 +85,35 @@ async function ProductResults({ q, categoria, orden, title, current }: { q?: str
           )}
     </div>
   );
+}
+
+/**
+ * Reparte los productos para que las categorías se vean mezcladas: toma uno de cada categoría por turno
+ * (la categoría con el producto más nuevo va primero y, dentro de cada una, del más nuevo al más viejo).
+ * Si una categoría tiene muchos más productos, al final quedan solo los suyos. Siempre da el mismo orden.
+ */
+function mixCategories<T extends { category?: string | null }>(list: T[]): T[] {
+  const groups = new Map<string, T[]>();
+  for (const p of list) {
+    const k = p.category ?? "";
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push(p); // la lista ya viene del más nuevo al más viejo
+  }
+  const queues = [...groups.values()];
+  const out: T[] = [];
+  let last: string | null = null;
+  while (out.length < list.length) {
+    let moved = false;
+    for (const q of queues) {
+      if (!q.length) continue;
+      // evita dos seguidos de la misma categoría si hay otra disponible
+      if ((q[0].category ?? "") === last && queues.some((o) => o !== q && o.length)) continue;
+      const p = q.shift()!;
+      out.push(p);
+      last = p.category ?? "";
+      moved = true;
+    }
+    if (!moved) for (const q of queues) while (q.length) out.push(q.shift()!);
+  }
+  return out;
 }
