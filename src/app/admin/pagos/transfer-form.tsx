@@ -31,16 +31,16 @@ export function TransferForm({ s, qrVersion }: { s: TransferSettings & { hasQr: 
         ))}
       </div>
       {mode !== "wompi" && (
-        <div className="grid gap-5 md:grid-cols-[1fr_220px]">
+        <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-[160px_1fr]">
+            <div className="grid gap-3 xl:grid-cols-[160px_minmax(0,1fr)] [&>*]:min-w-0">
               <div><label className="label">Tipo</label>
                 <select name="keyLabel" defaultValue={s.keyLabel} className="input">
                   {["Llave Bre-B", "Nequi", "Daviplata", "Cuenta Bancolombia", "Cuenta de ahorros"].map((k) => <option key={k}>{k}</option>)}
                 </select></div>
               <div><label className="label">Llave o número</label><input name="key" defaultValue={s.key} maxLength={80} className="input" placeholder="Ej: @doshistore o 3001234567" /></div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 xl:grid-cols-2 [&>*]:min-w-0">
               <div><label className="label">Titular</label><input name="holder" defaultValue={s.holder} maxLength={80} className="input" placeholder="Nombre que ve el cliente al transferir" /></div>
               <div><label className="label">Banco / billetera</label><input name="bank" defaultValue={s.bank} maxLength={60} className="input" placeholder="Ej: Nequi" /></div>
             </div>

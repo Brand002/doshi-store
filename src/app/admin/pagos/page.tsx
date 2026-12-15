@@ -59,12 +59,12 @@ export default async function PagosPage() {
             label="Conexión con Wompi"
             detail={!s.merchant ? "Se revisa cuando pongas la llave pública." : s.merchant.error ?? <>Llave válida ✓{s.merchant.methods?.length ? <> · Medios habilitados: {s.merchant.methods.join(", ")}</> : null}</>} />
           <Row ok={!s.demoForced} warn label="Modo demo forzado (DEMO_PAYMENTS)"
-            detail={s.demoForced ? <>Está en <code>true</code>. Con llaves reales se ignora, pero bórrala de Vercel cuando termines las pruebas.</> : "Desactivado ✓"} />
+            detail={s.demoForced ? <>Está en <code>true</code>. Con llaves reales se ignora, pero bórrala de Render (Environment) cuando termines las pruebas.</> : "Desactivado ✓"} />
           <Row ok={site.startsWith("https://")} label="Dirección de la tienda (NEXT_PUBLIC_SITE_URL)"
             detail={site ? <>Wompi devolverá al cliente a <code>{site}/pedido/resultado</code></> : "Falta: pon la dirección de la tienda, por ejemplo https://doshi-store.onrender.com"} />
         </ul>
         <p className={`mt-3 rounded-xl px-3 py-2 text-sm font-bold ${ready ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
-          {ready ? "✓ Todo listo: los clientes ya pueden pagar con Wompi." : "Completa lo que está en rojo y vuelve a cargar esta página (después de cada cambio en Vercel hay que hacer Redeploy)."}
+          {ready ? "✓ Todo listo: los clientes ya pueden pagar con Wompi." : "Completa lo que está en rojo y vuelve a cargar esta página (después de cada cambio de variables en Render, la tienda se reinicia sola)."}
         </p>
       </section>
 
@@ -78,9 +78,9 @@ export default async function PagosPage() {
         <h2 className="font-black text-doshi-950">Pasos para activar Wompi</h2>
         <ol className="list-decimal space-y-1.5 pl-5">
           <li>Crea tu cuenta en <a className="font-bold text-doshi-700 underline" href="https://comercios.wompi.co" target="_blank" rel="noreferrer">comercios.wompi.co</a> (gratis). Apenas te registras tienes llaves de <b>pruebas</b>.</li>
-          <li>En Vercel → Settings → Environment Variables pon: <code>WOMPI_PUBLIC_KEY</code>, <code>WOMPI_INTEGRITY_SECRET</code> y <code>WOMPI_EVENTS_SECRET</code> (las de pruebas primero).</li>
+          <li>En Render → doshi-store → Environment pon: <code>WOMPI_PUBLIC_KEY</code>, <code>WOMPI_INTEGRITY_SECRET</code> y <code>WOMPI_EVENTS_SECRET</code> (las de pruebas primero).</li>
           <li>Configura la <b>URL de eventos</b> de arriba en Wompi.</li>
-          <li>Haz <b>Redeploy</b> en Vercel y vuelve a esta página: todo debe salir en verde.</li>
+          <li>Guarda en Render (se reinicia sola) y vuelve a esta página: todo debe salir en verde.</li>
           <li>Haz una compra de prueba con los datos de prueba de Wompi (tarjeta aprobada y rechazada, PSE y Nequi) y revisa que el pedido cambie a “Pagado”.</li>
           <li>Cuando Wompi apruebe tu cuenta de producción (RUT/documento y cuenta bancaria), cambia las 3 variables por las de <b>producción</b> (<code>pub_prod_…</code>, <code>prod_integrity_…</code>, <code>prod_events_…</code>), configura la URL de eventos de producción y haz Redeploy.</li>
         </ol>

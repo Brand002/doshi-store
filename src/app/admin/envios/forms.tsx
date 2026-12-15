@@ -57,7 +57,7 @@ export function EcSettingsForm({ s, carriers, sender, packagingCost }: { s: Envi
         <div>
           <p className="label">Paquete típico <span className="font-normal text-gray-500">(medidas de la caja; el peso se calcula con los productos del pedido)</span></p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div><label className="text-xs text-gray-500">Peso (kg)</label><input name="weight" type="number" step="0.1" min="0.1" defaultValue={s.weight} className="input" /></div>
+            <div><label className="text-xs text-gray-500">Peso (kg)</label><input name="weight" type="number" step="any" min="0.1" defaultValue={s.weight} className="input" /></div>
             <div><label className="text-xs text-gray-500">Largo (cm)</label><input name="length" type="number" min="1" defaultValue={s.length} className="input" /></div>
             <div><label className="text-xs text-gray-500">Ancho (cm)</label><input name="width" type="number" min="1" defaultValue={s.width} className="input" /></div>
             <div><label className="text-xs text-gray-500">Alto (cm)</label><input name="height" type="number" min="1" defaultValue={s.height} className="input" /></div>
@@ -66,8 +66,8 @@ export function EcSettingsForm({ s, carriers, sender, packagingCost }: { s: Envi
         <div>
           <p className="label">Peso del pedido</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div><label className="text-xs text-gray-500">Producto sin peso registrado (g por unidad)</label><input name="unitWeight" type="number" min="1" step="10" defaultValue={s.unitWeight} className="input" /></div>
-            <div><label className="text-xs text-gray-500">Empaque que se suma a cada pedido (g)</label><input name="packWeight" type="number" min="0" step="10" defaultValue={s.packWeight} className="input" /></div>
+            <div><label className="text-xs text-gray-500">Producto sin peso registrado (g por unidad)</label><input name="unitWeight" type="number" min="1" step="1" defaultValue={s.unitWeight} className="input" /></div>
+            <div><label className="text-xs text-gray-500">Empaque que se suma a cada pedido (g)</label><input name="packWeight" type="number" min="0" step="1" defaultValue={s.packWeight} className="input" /></div>
           </div>
           <p className="mt-1 text-xs text-gray-500">El envío se cotiza con la suma de los pesos de los productos (Productos → Peso) + el empaque. Si un pedido pasa de 1 kg, el cliente ve un aviso en el checkout. El “Peso” del paquete típico solo se usa en la prueba de conexión.</p>
         </div>
@@ -81,7 +81,7 @@ export function EcSettingsForm({ s, carriers, sender, packagingCost }: { s: Envi
         <div className="grid gap-3 sm:grid-cols-3">
           <div><label className="label">Elegir tarifa</label>
             <select name="choose" defaultValue={s.choose} className="input"><option value="cheapest">La más barata</option><option value="fastest">La más rápida</option></select></div>
-          <div><label className="label">Costo del empaque ($)</label><input name="packagingCost" type="number" min="0" step="100" defaultValue={packagingCost} className="input" /><p className="mt-1 text-xs text-gray-500">Caja, cinta, bolsa… por pedido. También se usa en Finanzas.</p></div>
+          <div><label className="label">Costo del empaque ($)</label><input name="packagingCost" type="number" min="0" step="1" defaultValue={packagingCost} className="input" /><p className="mt-1 text-xs text-gray-500">Caja, cinta, bolsa… por pedido. También se usa en Finanzas.</p></div>
           <div><label className="label">Redondear a ($)</label><input name="roundTo" type="number" min="1" step="1" defaultValue={s.roundTo} className="input" /></div>
         </div>
         <div>
