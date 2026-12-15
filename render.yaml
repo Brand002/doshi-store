@@ -8,6 +8,9 @@ services:
     runtime: node
     region: virginia            # lo más cerca de Colombia
     plan: starter               # 0.5c-512mb: no se duerme, ~5 veces más capacidad que el gratis
+    domains:                    # dominio propio (DNS en Namecheap: A @ 216.24.57.1 y CNAME www doshi-store.onrender.com)
+      - doshistore.com
+      - www.doshistore.com
     buildCommand: npm ci && npm run build
     startCommand: node scripts/init-db.mjs && node scripts/migrate-db.mjs --only-if-empty && npm start
     healthCheckPath: /api/health
