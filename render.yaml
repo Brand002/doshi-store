@@ -1,15 +1,13 @@
-# Configuración de Render (Blueprint) — MODO PRUEBAS GRATIS
-# Tienda + base de datos en los planes gratis de Render.
-# OJO: la base gratis de Render vence a los 30 días de creada (luego hay 14 días para pasarla a pago o se borra).
+# Configuración de Render (Blueprint) — PLANES PAGOS (desde dic. 2026)
+# Tienda: Starter (0,5 CPU / 512 MB, US$7/mes). Base de datos: 0.1c-256mb (US$6/mes + almacenamiento).
 # Al arrancar: crea las tablas (init-db) y, SOLO la primera vez (base vacía), copia los datos de Supabase (migrate-db).
-# El día del lanzamiento: tienda "plan: starter" y base "plan: basic-256mb".
 # En Render: New → Blueprint → elige este repositorio. Las variables "sync: false" te las pide Render al crear.
 services:
   - type: web
     name: doshi-store
     runtime: node
     region: virginia            # lo más cerca de Colombia
-    plan: free                  # gratis: se duerme tras 15 min sin visitas (tarda ~1 min en despertar)
+    plan: starter               # 0.5c-512mb: no se duerme, ~5 veces más capacidad que el gratis
     buildCommand: npm ci && npm run build
     startCommand: node scripts/init-db.mjs && node scripts/migrate-db.mjs --only-if-empty && npm start
     healthCheckPath: /api/health
@@ -51,7 +49,7 @@ services:
 databases:
   - name: doshi-db
     region: virginia            # misma región que la tienda (conexión interna)
-    plan: free                  # gratis: 1 GB, vence a los 30 días, sin copias de seguridad
+    plan: 0.1c-256mb            # pago: no vence y tiene copias de seguridad
     databaseName: doshi
     user: doshi
     ipAllowList: []             # privada: solo la tienda puede conectarse
