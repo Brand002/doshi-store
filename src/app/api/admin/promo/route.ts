@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { invalidateMemo } from "@/lib/memo";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { adminOr401 } from "@/lib/agent/guard";
@@ -25,6 +26,6 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ error: p.error.issues[0].message }, { status: 400 });
   if (p.data.active && p.data.text.length < 5) return NextResponse.json({ error: "Escribe el texto de la barra" }, { status: 400 });
   await setPromoBar({ ...p.data, link: p.data.link || null, endsAt: p.data.endsAt ? new Date(`${p.data.endsAt}T23:59:59-05:00`).toISOString() : null });
-  revalidatePath("/", "layout");
+  invalidateMemo(); revalidatePath("/", "layout");
   return NextResponse.json({ ok: true });
 }

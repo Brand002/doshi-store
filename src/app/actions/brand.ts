@@ -1,5 +1,6 @@
 "use server";
 import { readUpload } from "@/lib/upload-server";
+import { invalidateMemo } from "@/lib/memo";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { IMG_KEYS, resetBrand, saveBrand, type ImageChanges, type Theme } from "@/lib/brand";
@@ -16,7 +17,7 @@ export async function saveAppearanceAction(_: BrandState, fd: FormData): Promise
   await requireAdmin();
   if (fd.get("reset") === "all") {
     await resetBrand();
-    revalidatePath("/", "layout");
+    invalidateMemo(); revalidatePath("/", "layout");
     return { ok: "Todo volvió a como venía: mascota Doshi, textos y tamaños originales ✔", at: Date.now() };
   }
   let raw: Partial<Appearance>;
@@ -44,6 +45,6 @@ export async function saveAppearanceAction(_: BrandState, fd: FormData): Promise
     } else if (removed.has(key)) (changes[s] ??= {})[th] = null;
   }
   await saveBrand(changes, a);
-  revalidatePath("/", "layout");
+  invalidateMemo(); revalidatePath("/", "layout");
   return { ok: "Apariencia guardada ✔ Ya se ve en toda la tienda.", at: Date.now() };
 }

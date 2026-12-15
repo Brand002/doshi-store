@@ -1,5 +1,6 @@
 "use server";
 import bcrypt from "bcryptjs";
+import { invalidateMemo } from "@/lib/memo";
 import { z } from "zod";
 import { THEME_COOKIE } from "@/lib/theme";
 import { cookies } from "next/headers";
@@ -140,6 +141,6 @@ export async function setThemeAction(theme: string) {
   cookies().set(THEME_COOKIE, t, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   const me = await getCurrentUser();
   if (me) await db.update(users).set({ theme: t }).where(eq(users.id, me.id));
-  revalidatePath("/", "layout");
+  invalidateMemo(); revalidatePath("/", "layout");
   return { ok: true, account: !!me };
 }

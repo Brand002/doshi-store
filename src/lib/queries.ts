@@ -1,17 +1,24 @@
 import "server-only";
+import { memo } from "./memo";
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db, categories, products, productImages } from "@/db";
 import { productImage , LOW_STOCK } from "./utils";
 
 /** { nombre de categoría: ícono elegido } para dibujar el mismo ícono en toda la tienda */
 export async function getCategoryIconMap(): Promise<Record<string, string>> {
+  return memo("catIcons", async () => {
   try {
     const rows = await db.select({ name: categories.name, icon: categories.icon }).from(categories);
     return Object.fromEntries(rows.filter((r) => r.icon).map((r) => [r.name, r.icon as string]));
   } catch { return {}; }
+  });
 }
 
 export async function getCategoriesWithCount(onlyActive = true) {
+  // La tienda (solo activos) se lee de la caché; el admin siempre consulta directo
+  return onlyActive ? memo("cats", () => categoriesWithCount(true)) : categoriesWithCount(false);
+}
+function categoriesWithCount(onlyActive: boolean) {
   return db
     .select({
       id: categories.id, name: categories.name, slug: categories.slug, emoji: categories.emoji, icon: categories.icon,
@@ -43,6 +50,10 @@ const productColumns = {
 };
 
 export async function searchProducts(opts: { q?: string; category?: string; sort?: string; includeInactive?: boolean }) {
+  if (opts.includeInactive) return searchProductsDb(opts);
+  return memo(`search:${opts.q?.toLowerCase() ?? ""}|${opts.category ?? ""}|${opts.sort ?? ""}`, () => searchProductsDb(opts));
+}
+async function searchProductsDb(opts: { q?: string; category?: string; sort?: string; includeInactive?: boolean }) {
   const where: (SQL | undefined)[] = [];
   if (!opts.includeInactive) where.push(eq(products.active, true));
   if (opts.category) where.push(eq(categories.slug, opts.category));
@@ -56,7 +67,8 @@ export async function searchProducts(opts: { q?: string; category?: string; sort
     : opts.sort === "nombre" ? asc(products.name)
     : desc(products.createdAt);
 
-  const rows = await db.select(productColumns).from(products)
+  const { description: _d, ...listColumns } = productColumns; // la lista no muestra la descripción
+  const rows = await db.select(listColumns).from(products)
     .leftJoin(categories, eq(products.categoryId, categories.id))
     .where(and(...where)).orderBy(order);
   // Todas las fotos de cada producto (para que pasen solas en las tarjetas de la tienda)
@@ -73,6 +85,9 @@ export async function searchProducts(opts: { q?: string; category?: string; sort
 }
 
 export async function getProductBySlug(slug: string) {
+  return memo(`slug:${slug}`, () => productBySlugDb(slug));
+}
+async function productBySlugDb(slug: string) {
   const [r] = await db.select(productColumns).from(products)
     .leftJoin(categories, eq(products.categoryId, categories.id))
     .where(and(eq(products.slug, slug), eq(products.active, true)));
@@ -89,9 +104,13 @@ export async function getProductBySlug(slug: string) {
  * si es nuevo/volvió y además tiene pocas unidades, es una sola tarjeta con las dos marcas.
  */
 export async function getNovedades(limit = 12, lowLimit = 8) {
+  return memo(`novedades:${limit}:${lowLimit}`, () => novedadesDb(limit, lowLimit));
+}
+async function novedadesDb(limit: number, lowLimit: number) {
   const days = Number(process.env.NOVEDADES_DIAS ?? 15);
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  const base = () => db.select({ ...productColumns, restockedAt: products.restockedAt, createdAt: products.createdAt })
+  const { description: _d, ...listColumns } = productColumns;
+  const base = () => db.select({ ...listColumns, restockedAt: products.restockedAt, createdAt: products.createdAt })
     .from(products)
     .leftJoin(categories, eq(products.categoryId, categories.id));
   const recent = sql`GREATEST(${products.createdAt}, COALESCE(${products.restockedAt}, ${products.createdAt}))`;
@@ -118,6 +137,9 @@ export async function getNovedades(limit = 12, lowLimit = 8) {
 
 /** Fotos del producto en orden. Si aún no tiene galería, usa la imagen única de antes (portada o URL). */
 export async function getProductGallery(p: { id: string; imageUrl: string | null; imageMime?: string | null; updatedAt?: Date }) {
+  return memo(`gallery:${p.id}:${p.updatedAt ? new Date(p.updatedAt).getTime() : 0}`, () => productGalleryDb(p));
+}
+async function productGalleryDb(p: { id: string; imageUrl: string | null; imageMime?: string | null; updatedAt?: Date }) {
   const rows = await db.select({ id: productImages.id, mime: productImages.mime }).from(productImages).where(eq(productImages.productId, p.id)).orderBy(asc(productImages.position));
   if (rows.length) return rows.map((r) => ({ id: r.id, src: `/api/images/p/${r.id}`, gif: r.mime === "image/gif" }));
   const one = productImage(p);

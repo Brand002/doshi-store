@@ -1,4 +1,5 @@
 import "server-only";
+import { invalidateMemo, memo } from "./memo";
 import { cache } from "react";
 import { eq, inArray, like, or } from "drizzle-orm";
 import { db, settings } from "@/db";
@@ -30,7 +31,8 @@ const url = (k: ImgKey, t: Theme, i?: Img) => (i ? `/api/logo?s=${encodeURICompo
 export type BrandState = { images: BrandImages; appearance: Appearance };
 
 /** Lo que necesita cada página (sin las imágenes): una consulta pequeña por petición */
-export const getBrandState = cache(async (): Promise<BrandState> => {
+export const getBrandState = cache((): Promise<BrandState> => memo("brand", brandStateDb));
+async function brandStateDb(): Promise<BrandState> {
   const rows = await db.select().from(settings).where(inArray(settings.key, [META, APPEARANCE])).catch(() => []);
   const m = (rows.find((r) => r.key === META)?.value ?? {}) as Meta;
   const a = rows.find((r) => r.key === APPEARANCE)?.value as Partial<Appearance> | undefined;
@@ -44,10 +46,13 @@ export const getBrandState = cache(async (): Promise<BrandState> => {
   // Formato anterior con "logo completo": el encabezado mostraba solo la imagen
   if (!a && m.mode === "full") appearance = { ...appearance, places: { ...appearance.places, header: { ...appearance.places.header, use: "main", showName: false } } };
   return { images, appearance };
-});
+}
 
 export async function getBrandImage(k: ImgKey, t: Theme): Promise<(Img & { data: Buffer }) | null> {
   if (!IMG_KEYS.includes(k)) return null;
+  return memo(`brandimg:${k}:${t}`, () => brandImageDb(k, t), 10 * 60_000); // se limpia al guardar la apariencia
+}
+async function brandImageDb(k: ImgKey, t: Theme): Promise<(Img & { data: Buffer }) | null> {
   const rows = await db.select().from(settings).where(inArray(settings.key, [META, dataKey(k, t)])).catch(() => []);
   const info = imgsOf((rows.find((r) => r.key === META)?.value ?? {}) as Meta)[k]?.[t];
   const d = rows.find((r) => r.key === dataKey(k, t))?.value as { data?: string } | undefined;
@@ -90,11 +95,13 @@ export async function saveBrand(changes: ImageChanges, appearance?: Appearance) 
   }
   await put(META, { imgs });
   if (appearance) await put(APPEARANCE, normalizeAppearance(appearance));
+  invalidateMemo();
 }
 
 /** Volver todo a como venía: mascota Doshi, textos y tamaños originales */
 export async function resetBrand() {
   await db.delete(settings).where(or(like(settings.key, "brand%"), eq(settings.key, APPEARANCE)));
+  invalidateMemo();
 }
 
 export { DEFAULT_APPEARANCE };

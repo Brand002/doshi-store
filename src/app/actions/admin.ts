@@ -1,5 +1,6 @@
 "use server";
 import { readUpload } from "@/lib/upload-server";
+import { invalidateMemo } from "@/lib/memo";
 import { parseSizes } from "@/lib/sizes";
 import { moveStock } from "@/lib/stock";
 import { isCategoryIconKey } from "@/components/icons";
@@ -27,7 +28,7 @@ async function uniqueSlug(table: typeof products | typeof categories, base: stri
 }
 
 function refresh() {
-  revalidatePath("/", "layout");
+  invalidateMemo(); revalidatePath("/", "layout");
 }
 
 /* ───────────── Productos ───────────── */
@@ -293,7 +294,7 @@ export async function quickStatusAction(fd: FormData) {
   const status = z.enum(orderStatusEnum.enumValues).parse(fd.get("status"));
   await changeStatus(String(fd.get("id")), status);
   revalidatePath("/admin", "layout");
-  revalidatePath("/", "layout");
+  invalidateMemo(); revalidatePath("/", "layout");
 }
 
 export async function deleteOrderAction(fd: FormData) {
@@ -307,7 +308,7 @@ export async function deleteOrderAction(fd: FormData) {
     await trx.delete(orders).where(eq(orders.id, id)); // los productos del pedido se borran en cascada
   });
   revalidatePath("/admin", "layout");
-  revalidatePath("/", "layout");
+  invalidateMemo(); revalidatePath("/", "layout");
   if (fd.get("redirect")) redirect("/admin/pedidos?eliminado=1");
 }
 

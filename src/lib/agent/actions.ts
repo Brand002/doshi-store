@@ -1,4 +1,5 @@
 import "server-only";
+import { invalidateMemo } from "@/lib/memo";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -84,11 +85,11 @@ export async function executeAction(id: string, adminName: string) {
     } else if (a.type === "set_promo_bar") {
       const v = promoBarInput.parse(a.payload);
       await setPromoBar({ text: v.texto, active: true, link: v.enlace ?? null, endsAt: v.fin ? new Date(`${v.fin}T23:59:59-05:00`).toISOString() : null, style: v.estilo ?? "doshi" });
-      revalidatePath("/", "layout");
+      invalidateMemo(); revalidatePath("/", "layout");
       result = "Barra de promoción publicada en la tienda ✔";
     } else if (a.type === "hide_promo_bar") {
       await setPromoBar({ text: "", active: false });
-      revalidatePath("/", "layout");
+      invalidateMemo(); revalidatePath("/", "layout");
       result = "Barra de promoción quitada ✔";
     } else throw new Error("Tipo de acción desconocido");
     await db.update(agentActions).set({ status: "done", result, decidedAt: new Date() }).where(eq(agentActions.id, id));

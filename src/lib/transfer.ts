@@ -1,4 +1,5 @@
 import "server-only";
+import { invalidateMemo, memo } from "./memo";
 import { moveStock } from "./stock";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, chatConversations, orderItems, orders, paymentProofs, products, settings } from "@/db";
@@ -20,6 +21,9 @@ export type TransferSettings = {
 export const TRANSFER_DEFAULTS: TransferSettings = { mode: "transfer", keyLabel: "Llave Bre-B", key: "", holder: "", bank: "", instructions: "" };
 
 export async function getTransferSettings(): Promise<TransferSettings & { hasQr: boolean; ready: boolean }> {
+  return memo("transfer", transferSettingsDb);
+}
+async function transferSettingsDb(): Promise<TransferSettings & { hasQr: boolean; ready: boolean }> {
   const rows = await db.select().from(settings).where(inArray(settings.key, ["payments", "payments_qr"])).catch(() => []);
   const v = (rows.find((r) => r.key === "payments")?.value ?? {}) as Partial<TransferSettings>;
   const s = { ...TRANSFER_DEFAULTS, ...v };
@@ -30,6 +34,7 @@ export async function getTransferSettings(): Promise<TransferSettings & { hasQr:
 export async function saveTransferSettings(s: TransferSettings) {
   await db.insert(settings).values({ key: "payments", value: s })
     .onConflictDoUpdate({ target: settings.key, set: { value: s, updatedAt: new Date() } });
+  invalidateMemo();
 }
 
 export async function getTransferQr(): Promise<{ mime: string; data: Buffer } | null> {
@@ -39,10 +44,12 @@ export async function getTransferQr(): Promise<{ mime: string; data: Buffer } | 
 }
 
 export async function saveTransferQr(qr: { mime: string; data: Buffer } | null) {
+  invalidateMemo();
   if (!qr) { await db.delete(settings).where(eq(settings.key, "payments_qr")); return; }
   const value = { mime: qr.mime, data: qr.data.toString("base64"), v: Date.now() };
   await db.insert(settings).values({ key: "payments_qr", value })
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+  invalidateMemo();
 }
 
 /** ¿Los pedidos nuevos se pagan por transferencia? (si falta la llave y el QR, se usa Wompi) */

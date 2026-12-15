@@ -1,4 +1,5 @@
 import "server-only";
+import { invalidateMemo } from "./memo";
 import { eq, sql } from "drizzle-orm";
 import { db, products } from "@/db";
 
@@ -19,4 +20,5 @@ export async function moveStock(trx: Trx, items: { productId: string | null; qua
         : {}),
     }).where(eq(products.id, it.productId));
   }
+  invalidateMemo(); // el inventario cambió: la tienda debe verlo
 }

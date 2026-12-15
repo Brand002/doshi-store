@@ -20,7 +20,8 @@ export function ProductCard({ p, slideMs = 2000 }: { p: CardProduct; slideMs?: n
         <div className="mt-auto flex items-end justify-between pt-3">
           <span className="text-lg font-black text-doshi-900">{formatCOP(p.price)}</span>
         </div>
-        <AddToCartButton product={p} compact />
+        {/* Al botón (componente del navegador) solo le llega lo que usa: la página pesa menos */}
+        <AddToCartButton product={{ id: p.id, slug: p.slug, name: p.name, price: p.price, stock: p.stock, image: p.image, sizes: p.sizes, category: p.category, categorySlug: p.categorySlug, extras: p.extras, sizeStock: p.sizeStock }} compact />
       </div>
     </div>
   );
