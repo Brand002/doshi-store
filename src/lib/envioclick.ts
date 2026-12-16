@@ -282,7 +282,7 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
   const requestPickup = input?.requestPickup ?? s.requestPickup;
   const from = splitName(sender.nombre);
   const to = splitName(o.shipName);
-  // Si el pedido lleva algo frágil, la guía lo dice en el contenido (es lo que imprime la transportadora)
+  // Si el pedido lleva algo frágil se marca en el contenido y en las observaciones (Coordinadora imprime estas en la etiqueta)
   const fragile = await hasFragile(o.items);
   const content = await contentByCategory(o.items);
   const description = fit(fragile ? `FRÁGIL ${content}` : content, 25, fragile ? "FRÁGIL" : "Accesorios de regalo");
@@ -302,7 +302,7 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
     },
     destination: {
       company: "N/A", ...to, email: o.shipEmail, phone: phone10(o.shipPhone),
-      address: fit(o.shipAddress, 50), suburb: "N/A", crossStreet: "N/A", reference: fit(o.notes, 50), daneCode: daneCode8(dest),
+      address: fit(o.shipAddress, 50), suburb: "N/A", crossStreet: "N/A", reference: fit(fragile ? ["FRAGIL - MANEJAR CON CUIDADO", o.notes].filter(Boolean).join(". ") : o.notes, 50), daneCode: daneCode8(dest),
     },
   });
   if (!data?.idOrder) throw new Error("Envíoclick no devolvió el número de la guía");
