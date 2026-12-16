@@ -141,6 +141,11 @@ export function ChatWidget() {
     merge(data.messages ?? []);
   }, [merge]);
 
+  // Enlace del correo "te escribió un asesor" (/?chat=1): abre el chat solo
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("chat") === "1") setOpen(true);
+  }, []);
+
   // Recupera la conversación guardada en este navegador
   useEffect(() => {
     const c = loadConv();

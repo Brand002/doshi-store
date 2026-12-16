@@ -12,6 +12,7 @@ import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { approveTransferAction, rejectTransferAction } from "@/app/actions/transfer";
 import { ConfirmButton } from "@/app/admin/confirm-button";
 import { EcPanel } from "./ec-panel";
+import { openOrderChatAction } from "@/app/actions/order-chat";
 import { ecKeySet, getEcSettings, hasFragile, nextPickupDate, orderWeightKg } from "@/lib/envioclick";
 
 export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
@@ -119,6 +120,21 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
               <p className="mt-2 text-sm">📞 {o.shipPhone}</p>
               <p className="text-sm">✉️ {o.shipEmail}</p>
               <p className="text-sm">🪪 {o.shipDocument}</p>
+              {(() => {
+                const digits = (o.shipPhone ?? "").replace(/\D/g, "");
+                const wa = digits.length === 10 ? `57${digits}` : digits;
+                const hi = `Hola ${o.shipName.split(" ")[0]}, te escribimos de Doshi Store sobre tu pedido ${o.reference}.`;
+                return (
+                  <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+                    <form action={openOrderChatAction}>
+                      <input type="hidden" name="orderId" value={o.id} />
+                      <button type="submit" className="btn-primary px-3 py-1.5 text-sm">💬 Escribirle por el chat</button>
+                    </form>
+                    {wa.length >= 10 && <a href={`https://wa.me/${wa}?text=${encodeURIComponent(hi)}`} target="_blank" rel="noopener noreferrer" className="btn-secondary px-3 py-1.5 text-sm">🟢 WhatsApp</a>}
+                    {o.shipEmail && <a href={`mailto:${o.shipEmail}?subject=${encodeURIComponent(`Tu pedido ${o.reference} · Doshi Store`)}`} className="btn-secondary px-3 py-1.5 text-sm">✉️ Correo</a>}
+                  </div>
+                );
+              })()}
               {o.notes && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm"><b>Nota del cliente:</b> {o.notes}</p>}
             </div>
             <div>

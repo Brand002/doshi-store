@@ -57,6 +57,22 @@ export function mailLayout(title: string, body: string) {
 </table></td></tr></table></body></html>`;
 }
 
+/** Aviso al cliente: el asesor le escribió en el chat de la tienda */
+export function chatNoticeMail(name: string, from: string, preview: string) {
+  const first = esc(name.split(" ")[0] || "");
+  const link = `${SITE.url.replace(/\/$/, "")}/?chat=1`;
+  const p = preview.length > 300 ? preview.slice(0, 300) + "…" : preview;
+  return {
+    subject: `${from} de ${SITE.name} te escribió 💬`,
+    html: mailLayout("Tienes un mensaje nuevo", `
+<p style="margin:0 0 12px">Hola ${first} 👋, ${esc(from)} de ${esc(SITE.name)} te escribió en el chat de la tienda:</p>
+<p style="margin:0 0 16px;background:#f6f0ff;border-radius:14px;padding:12px 16px;white-space:pre-wrap">${esc(p)}</p>
+<p style="margin:0 0 12px;text-align:center"><a href="${link}" style="display:inline-block;background:#8540f5;color:#fff;text-decoration:none;font-weight:bold;border-radius:12px;padding:12px 20px">Responder en el chat</a></p>
+<p style="margin:0;font-size:13px;color:#7a728d">Inicia sesión con tu cuenta para ver la conversación.</p>`),
+    text: `Hola ${name.split(" ")[0] || ""}, ${from} de ${SITE.name} te escribió en el chat:\n\n${p}\n\nResponde aquí (inicia sesión): ${link}`,
+  };
+}
+
 export function resetCodeMail(name: string, code: string, minutes: number) {
   const first = esc(name.split(" ")[0] || "");
   return {
