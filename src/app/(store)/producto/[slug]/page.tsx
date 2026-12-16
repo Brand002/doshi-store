@@ -7,6 +7,7 @@ import { formatCOP, isLowStock } from "@/lib/utils";
 import { wompiOffered } from "@/lib/transfer";
 import { AddToCartButton } from "@/components/add-to-cart";
 import { offered } from "@/lib/extras";
+import { productShipEstimate, type ShipEstimate } from "@/lib/envioclick";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,9 @@ export default async function ProductPage({ params }: { params: { slug: string }
   const wompi = await wompiOffered();
   const p = await getProductBySlug(params.slug);
   if (!p) notFound();
-  const gallery = await getProductGallery(p);
+  // Envío estimado: si Envíoclick tarda, la página no espera (la próxima visita ya lo muestra desde la memoria)
+  const estP = productShipEstimate(p.id).catch(() => null);
+  const [gallery, est] = await Promise.all([getProductGallery(p), Promise.race([estP, new Promise<ShipEstimate | null>((r) => setTimeout(() => r(null), 2500))])]);
   return (
     <div>
       <nav className="mb-4 text-sm text-gray-500">
@@ -47,7 +50,15 @@ export default async function ProductPage({ params }: { params: { slug: string }
           </section>
           <ul className="mt-8 space-y-2 text-sm text-gray-600">
             <li>{wompi ? "🔒 Pago seguro con Wompi: PSE, Visa, Mastercard y Nequi" : "🔒 Pago por transferencia Bre-B (QR o llave) desde cualquier banco o Nequi"}</li>
-            <li>🚚 Envíos a toda Colombia</li>
+            {est ? (
+              <li className="rounded-xl bg-doshi-50 p-3 text-doshi-900">
+                {est.special ? (
+                  <>📦 <b>Envío aprox. {formatCOP(est.price)}</b> a Bogotá. Por el tamaño y el empaque ({est.dims.length}×{est.dims.width}×{est.dims.height} cm) el envío puede estar alrededor de este valor; el precio exacto a tu ciudad lo ves en el checkout.</>
+                ) : (
+                  <>🚚 <b>Envío estándar desde {formatCOP(est.price)}</b> (referencia a Bogotá). Puede variar según tu ciudad, el peso y el tamaño del pedido; el valor exacto lo ves en el checkout.</>
+                )}
+              </li>
+            ) : <li>🚚 Envíos a toda Colombia · el valor según tu ciudad lo ves en el checkout</li>}
           </ul>
         </div>
       </div>

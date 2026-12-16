@@ -5,6 +5,7 @@ import { db, orders, products, settings, type ShipQuote } from "@/db";
 import { daneCode, daneCode8 } from "./dane";
 import { getSender, contentByCategory } from "./shipments";
 import { shippingFor } from "./utils";
+import { memo } from "./memo";
 
 /* Envíoclick (https://apidoc.envioclickpro.com.co): cotiza con varias transportadoras,
    genera la guía real (con recolección) y da el rastreo. Todas las llamadas salen del servidor. */
@@ -453,4 +454,29 @@ export async function testConnection() {
   const o = await origin();
   const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: "11001", destAddress: "Calle 100 # 15-20", contentValue: 50000, pkg: s, fresh: true });
   return rates.map((r) => ({ carrier: pretty(r.carrier), product: r.product, cost: rateCost(r), price: priceFor(r, s, pack), days: r.deliveryDays })).sort((a, b) => a.cost - b.cost);
+}
+
+/* ───────── Envío estimado en la página del producto ───────── */
+
+export type ShipEstimate = { price: number; special: boolean; dims: Dims; kg: number };
+
+/**
+ * Cuánto saldría el envío de 1 unidad a Bogotá (referencia). `special` = la categoría tiene empaque propio
+ * (ej. pósters en sobre grande), para avisar que el valor depende del tamaño y el empaque.
+ * Se guarda 30 min en memoria (y se borra al guardar ajustes o productos).
+ */
+export function productShipEstimate(productId: string): Promise<ShipEstimate | null> {
+  return memo(`shipest:${productId}`, async () => {
+    const s = await getEcSettings();
+    if (!ecKeySet() || !s.enabled) return null;
+    const [p] = await db.select({ price: products.price, categoryId: products.categoryId }).from(products).where(eq(products.id, productId));
+    if (!p) return null;
+    const ow = await orderWeightKg([{ productId, quantity: 1 }], s);
+    const pack = s.chargePackaging ? await packagingCost() : 0;
+    const o = await origin();
+    const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: "11001", destAddress: "Centro", contentValue: p.price, pkg: { ...ow.dims, weight: ow.kg } });
+    const r = pickRate(rates, s);
+    if (!r) return null;
+    return { price: priceFor(r, s, pack), special: Boolean(p.categoryId && s.catPkgs?.[p.categoryId]), dims: ow.dims, kg: billableKg(ow.kg) };
+  }, 30 * 60_000);
 }
