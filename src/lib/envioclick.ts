@@ -25,9 +25,13 @@ export type EnvioclickSettings = {
   autoGuide: boolean; // generar la guía sola al pasar el pedido a "Alistando"
   unitWeight: number; // gramos por unidad para productos sin peso registrado
   packWeight: number; // gramos del empaque (caja, sobre, vinipel) que se suman al pedido
-  catPkgs: Record<string, Dims>; // empaque por categoría (id → medidas), ej. Posters en sobre rígido 61×50×2
+  catPkgs: Record<string, CatPkg>; // empaque por categoría (id → medidas), ej. Posters en sobre rígido 61×50×2
 };
 export type Dims = { length: number; width: number; height: number };
+/** Empaque de una categoría: medidas propias (opcional) y `stack` = cm que suma cada unidad cuando va
+ *  encima del empaque más grande (ej. camiseta doblada sobre el sobre del póster, todo envuelto en vinipel). */
+export type CatPkg = Partial<Dims> & { stack?: number };
+const fullDims = (p?: CatPkg): Dims | null => (p?.length && p.width && p.height ? { length: p.length, width: p.width, height: p.height } : null);
 export const EC_DEFAULTS: EnvioclickSettings = {
   enabled: true, sandbox: true, weight: 1, length: 20, width: 15, height: 10,
   margin: 0, chargePackaging: false, roundTo: 100, choose: "cheapest", carriers: [], requestPickup: true, autoGuide: false,
@@ -238,13 +242,19 @@ export async function orderWeightKg(items: { productId: string | null; quantity:
   if (items.length) grams += st.packWeight;
   const typical: Dims = { length: st.length, width: st.width, height: st.height };
   const vol = (d: Dims) => d.length * d.width * d.height;
-  let dims: Dims | null = null;
-  for (const it of items) {
+  // 1) El empaque base es el más grande del pedido
+  const lines = items.map((it) => {
     const c = it.productId ? w.get(it.productId)?.categoryId : null;
-    const d = (c && st.catPkgs?.[c]) || typical;
-    if (!dims || vol(d) > vol(dims)) dims = { length: d.length, width: d.width, height: d.height };
-  }
-  dims ??= typical;
+    const cp = c ? st.catPkgs?.[c] : undefined;
+    return { qty: it.quantity, d: fullDims(cp) ?? typical, stack: cp?.stack ?? 0 };
+  });
+  let base = -1;
+  lines.forEach((l, i) => { if (base < 0 || vol(l.d) > vol(lines[base].d)) base = i; });
+  const dims: Dims = base >= 0 ? { ...lines[base].d } : { ...typical };
+  // 2) Lo que se apila encima (ej. camisetas dobladas) suma su grosor; lo demás va adentro y no cambia medidas
+  let extra = 0;
+  lines.forEach((l, i) => { extra += l.stack * (i === base ? l.qty - 1 : l.qty); });
+  if (extra > 0) dims.height = Math.ceil((dims.height + extra) * 10) / 10;
   return { kg: Math.max(0.1, Math.round(grams / 100) / 10), missing, dims };
 }
 
@@ -477,6 +487,6 @@ export function productShipEstimate(productId: string): Promise<ShipEstimate | n
     const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: "11001", destAddress: "Centro", contentValue: p.price, pkg: { ...ow.dims, weight: ow.kg } });
     const r = pickRate(rates, s);
     if (!r) return null;
-    return { price: priceFor(r, s, pack), special: Boolean(p.categoryId && s.catPkgs?.[p.categoryId]), dims: ow.dims, kg: billableKg(ow.kg) };
+    return { price: priceFor(r, s, pack), special: Boolean(p.categoryId && fullDims(s.catPkgs?.[p.categoryId])), dims: ow.dims, kg: billableKg(ow.kg) };
   }, 30 * 60_000);
 }
