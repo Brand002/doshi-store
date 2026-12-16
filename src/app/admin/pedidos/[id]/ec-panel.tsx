@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { useFormStatus } from "react-dom";
 import { useFormState } from "react-dom";
 import { cancelEcGuideAction, generateEcGuideAction, quoteEcGuideAction, redoEcGuideAction, trackEcAction, type EcState } from "@/app/actions/envioclick";
 import { SubmitButton, FormMessage, Spinner } from "@/components/forms/submit-button";
@@ -12,6 +13,17 @@ type O = {
   ecOrderId: number | null; ecTracker: string | null; ecLabelUrl: string | null; ecCost: number | null; ecStatus: string | null; ecSandbox: boolean | null; carrier: string | null;
 };
 type Defaults = { weight: number; length: number; width: number; height: number; requestPickup: boolean; pickupDate: string; sandbox: boolean; keySet: boolean; fragile?: boolean };
+
+/** Botón de generar: dice "Cotizando…" o "Generando guía…" según el botón que se pulsó */
+function GenButton({ quoting }: { quoting: unknown }) {
+  const st = useFormStatus();
+  const q = st.pending && st.action === quoting;
+  return (
+    <button type="submit" disabled={st.pending} className="btn-primary w-full">
+      {st.pending ? <><Spinner />{q ? "Cotizando…" : "Generando guía…"}</> : "Generar guía Envíoclick"}
+    </button>
+  );
+}
 
 /** Resultado de "Cotizar": lo que costaría la guía con esas medidas y la diferencia con la actual / lo que pagó el cliente */
 function QuoteBox({ q, paid }: { q: NonNullable<EcState>["quote"]; paid: number }) {
@@ -137,7 +149,7 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
           <QuoteBox q={q0?.quote} paid={guidePaid} />
           <FormMessage state={q0?.error ? q0 : undefined} />
           <FormMessage state={state} />
-          <SubmitButton pendingText="Generando guía…">Generar guía Envíoclick</SubmitButton>
+          <GenButton quoting={quote0} />
         </form>
       )}
     </section>
