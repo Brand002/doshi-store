@@ -386,9 +386,11 @@ export async function redoEcGuide(orderId: string, input: Partial<GuideInput>) {
 export async function cancelEcGuide(orderId: string) {
   const [o] = await db.select().from(orders).where(eq(orders.id, orderId));
   if (!o?.ecOrderId) throw new Error("El pedido no tiene guía de Envíoclick");
-  if (!o.ecSandbox) {
+  // Si ya se canceló directamente en Envíoclick (el rastreo dice "Cancelado"), solo se quita de la tienda
+  const alreadyCancelled = /cancel/i.test(o.ecStatus ?? "");
+  if (!o.ecSandbox && !alreadyCancelled) {
     const d = await ec<{ not_valid_orders: number[] }>("/cancellation/batch/order", { idOrders: [o.ecOrderId] });
-    if (d?.not_valid_orders?.includes(o.ecOrderId)) throw new Error("Envíoclick no permite cancelar esta guía (puede que ya la hayan recogido)");
+    if (d?.not_valid_orders?.includes(o.ecOrderId)) throw new Error("Envíoclick no permite cancelar esta guía (puede que ya la hayan recogido). Pulsa Rastreo: si sale “Cancelado”, vuelve a pulsar Cancelar guía.");
   }
   await db.update(orders).set({ ecOrderId: null, ecTracker: null, ecLabelUrl: null, ecCost: null, ecDetail: null, ecStatus: "Cancelada", ecSandbox: null, trackingNumber: null })
     .where(eq(orders.id, orderId));
