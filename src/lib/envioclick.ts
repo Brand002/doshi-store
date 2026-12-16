@@ -30,7 +30,7 @@ export type EnvioclickSettings = {
 export type Dims = { length: number; width: number; height: number };
 /** Empaque de una categoría: medidas propias (opcional) y `stack` = cm que suma cada unidad cuando va
  *  encima del empaque más grande (ej. camiseta doblada sobre el sobre del póster, todo envuelto en vinipel). */
-export type CatPkg = Partial<Dims> & { stack?: number };
+export type CatPkg = Partial<Dims> & { stack?: number; weight?: number }; // weight: g por unidad si el producto no tiene peso propio
 const fullDims = (p?: CatPkg): Dims | null => (p?.length && p.width && p.height ? { length: p.length, width: p.width, height: p.height } : null);
 export const EC_DEFAULTS: EnvioclickSettings = {
   enabled: true, sandbox: true, weight: 1, length: 20, width: 15, height: 10,
@@ -236,8 +236,9 @@ export async function orderWeightKg(items: { productId: string | null; quantity:
     const r = it.productId ? w.get(it.productId) : undefined;
     // Peso de su talla (camisetas) o el peso general del producto
     const g = r ? unitWeight(r.weight, r.sizeWeights, it.size) : null;
-    if (!g) missing += it.quantity;
-    grams += (g ?? st.unitWeight) * it.quantity;
+    const cat = r?.categoryId ? st.catPkgs?.[r.categoryId]?.weight : undefined; // peso por defecto de la categoría
+    if (!g && !cat) missing += it.quantity;
+    grams += (g ?? cat ?? st.unitWeight) * it.quantity;
   }
   if (items.length) grams += st.packWeight;
   const typical: Dims = { length: st.length, width: st.width, height: st.height };

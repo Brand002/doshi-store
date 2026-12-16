@@ -65,13 +65,13 @@ export function EcSettingsForm({ s, carriers, sender, packagingCost, cats }: { s
         </div>
         <div>
           <p className="label">Empaque por categoría <span className="font-normal text-gray-500">(cm · vacío = paquete típico)</span></p>
-          <p className="mb-2 text-xs text-gray-500">Ej.: Posters en sobre rígido 61 × 50 × 2. Si un pedido mezcla categorías, se cotiza con el empaque más grande; lo demás va adentro, salvo lo que tenga <b>“Encima”</b>: esos cm se suman al alto por cada unidad (ej. Camisetas 2 → camiseta doblada sobre el sobre del póster y todo en vinipel). El cliente ve el envío con estas medidas.</p>
-          <div className="mb-1 hidden grid-cols-[minmax(0,1fr)_repeat(4,84px)] gap-2 px-3 text-[11px] font-semibold text-gray-500 sm:grid"><span>Categoría</span><span>Largo</span><span>Ancho</span><span>Alto</span><span>Encima</span></div>
+          <p className="mb-2 text-xs text-gray-500">Ej.: Posters en sobre rígido 61 × 50 × 2. Si un pedido mezcla categorías, se cotiza con el empaque más grande; lo demás va adentro, salvo lo que tenga <b>“Encima”</b>: esos cm se suman al alto por cada unidad (ej. Camisetas 2 → camiseta doblada sobre el sobre del póster y todo en vinipel). <b>Peso (g)</b>: peso por unidad para los productos de la categoría sin peso propio. El cliente ve el envío con estas medidas.</p>
+          <div className="mb-1 hidden grid-cols-[minmax(0,1fr)_repeat(5,80px)] gap-2 px-3 text-[11px] font-semibold text-gray-500 sm:grid"><span>Categoría</span><span>Largo</span><span>Ancho</span><span>Alto</span><span>Encima</span><span>Peso (g)</span></div>
           <div className="divide-y rounded-xl border border-gray-200">
             {cats.map((c) => {
               const p = s.catPkgs?.[c.id];
               return (
-                <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_repeat(4,56px)] items-center gap-1.5 px-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_repeat(4,84px)] sm:gap-2">
+                <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_repeat(5,48px)] items-center gap-1 px-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_repeat(5,80px)] sm:gap-2">
                   <span className="truncate text-sm font-semibold">{c.name}</span>
                   {(["l", "w", "h"] as const).map((k, i) => (
                     <input key={k} name={`pkg_${c.id}_${k}`} type="number" min="1" max="300" step="any" aria-label={`${c.name} · ${["largo", "ancho", "alto"][i]} (cm)`}
@@ -79,6 +79,8 @@ export function EcSettingsForm({ s, carriers, sender, packagingCost, cats }: { s
                   ))}
                   <input name={`pkg_${c.id}_s`} type="number" min="0" max="50" step="any" aria-label={`${c.name} · encima (cm por unidad)`} title="cm que suma cada unidad si va encima del empaque más grande"
                     placeholder="Encima" defaultValue={p?.stack ?? ""} className="input px-2 py-1 text-sm" />
+                  <input name={`pkg_${c.id}_g`} type="number" min="1" max="50000" step="1" aria-label={`${c.name} · peso por defecto (g)`} title="Peso por unidad (con su empaque) para los productos de esta categoría que no tienen peso propio"
+                    placeholder="Peso" defaultValue={p?.weight ?? ""} className="input px-2 py-1 text-sm" />
                 </div>
               );
             })}

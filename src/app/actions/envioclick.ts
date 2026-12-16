@@ -98,15 +98,16 @@ export async function saveEcSettingsAction(_: EcState, fd: FormData): Promise<Ec
   return { ok: "Ajustes de envío guardados ✔" };
 }
 
-/** Empaque por categoría: pkg_<id>_l/_w/_h (los tres = empaque propio) y pkg_<id>_s (cm que suma encima de otro empaque) */
+/** Empaque por categoría: pkg_<id>_l/_w/_h (los tres = empaque propio), pkg_<id>_s (cm que suma encima de otro empaque) y pkg_<id>_g (peso por defecto en g) */
 function readCatPkgs(fd: FormData) {
-  const out: Record<string, { length?: number; width?: number; height?: number; stack?: number }> = {};
+  const out: Record<string, { length?: number; width?: number; height?: number; stack?: number; weight?: number }> = {};
   for (const [k] of fd) {
     const m = /^pkg_([\w-]{1,64})_l$/.exec(k);
     if (!m) continue;
     const g = (x: string) => Number(fd.get(`pkg_${m[1]}_${x}`));
-    const [l, w, h, st] = [g("l"), g("w"), g("h"), g("s")];
-    const e: { length?: number; width?: number; height?: number; stack?: number } = {};
+    const [l, w, h, st, gr] = [g("l"), g("w"), g("h"), g("s"), g("g")];
+    const e: { length?: number; width?: number; height?: number; stack?: number; weight?: number } = {};
+    if (Number.isFinite(gr) && gr >= 1 && gr <= 50000) e.weight = Math.round(gr);
     if ([l, w, h].every((n) => Number.isFinite(n) && n >= 1 && n <= 300)) Object.assign(e, { length: l, width: w, height: h });
     if (Number.isFinite(st) && st > 0 && st <= 50) e.stack = st;
     if (Object.keys(e).length) out[m[1]] = e;
