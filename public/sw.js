@@ -1,11 +1,11 @@
 /* Service worker de Doshi Admin: notificaciones push y página sin conexión. No guarda datos de la tienda en caché. */
 const OFFLINE = "/offline.html";
-const CACHE = "doshi-admin-v7";
+const CACHE = "doshi-admin-v8";
 
 // Se guardan uno por uno y sin fallar: si se instala sin internet no salen errores en la consola
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE)
-    .then((c) => Promise.allSettled([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png"].map((u) => c.add(u))))
+    .then((c) => Promise.allSettled([OFFLINE, "/icons/icon-192.png", "/icons/badge-96.png", "/icons/doshi-sticker.png"].map((u) => c.add(u))))
     .then(() => self.skipWaiting()));
 });
 
