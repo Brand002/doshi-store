@@ -317,7 +317,7 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
     },
     destination: {
       company: "N/A", ...to, email: o.shipEmail, phone: phone10(o.shipPhone),
-      address: fit(o.shipAddress, 50), suburb: "N/A", crossStreet: "N/A", reference: fit(fragile ? ["FRAGIL - MANEJAR CON CUIDADO", o.notes].filter(Boolean).join(". ") : o.notes, 50), daneCode: daneCode8(dest),
+      address: fit(o.shipAddress, 50), suburb: "N/A", crossStreet: "N/A", reference: fit(fragile ? ["FRAGIL CUIDADO", o.notes].filter(Boolean).join(". ") : o.notes, 25), daneCode: daneCode8(dest),
     },
   });
   if (!data?.idOrder) throw new Error("Envíoclick no devolvió el número de la guía");
