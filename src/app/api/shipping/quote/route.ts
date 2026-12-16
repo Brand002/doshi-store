@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (!p.success) return NextResponse.json({ ok: false, error: "Datos inválidos" }, { status: 400 });
   // Peso del pedido desde la base de datos (el navegador solo dice qué productos y cuántos)
   const weight = p.data.items?.length ? await orderWeightKg(p.data.items) : null;
-  const r = await shippingQuoteFor({ ...p.data, weightKg: weight?.kg });
+  const r = await shippingQuoteFor({ ...p.data, weightKg: weight?.kg, dims: weight?.dims });
   if (!r.ok) return NextResponse.json(r);
   return NextResponse.json({ ok: true, cost: r.cost, free: r.free, carrier: r.quote.carrier, days: r.quote.days, source: r.quote.source, weightKg: weight?.kg ?? null });
 }

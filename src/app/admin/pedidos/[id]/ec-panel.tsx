@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useFormState } from "react-dom";
-import { cancelEcGuideAction, generateEcGuideAction, trackEcAction, type EcState } from "@/app/actions/envioclick";
+import { cancelEcGuideAction, generateEcGuideAction, quoteEcGuideAction, redoEcGuideAction, trackEcAction, type EcState } from "@/app/actions/envioclick";
 import { SubmitButton, FormMessage, Spinner } from "@/components/forms/submit-button";
 import { formatCOP } from "@/lib/utils";
 
@@ -13,8 +13,63 @@ type O = {
 };
 type Defaults = { weight: number; length: number; width: number; height: number; requestPickup: boolean; pickupDate: string; sandbox: boolean; keySet: boolean; fragile?: boolean };
 
+/** Resultado de "Cotizar": lo que costaría la guía con esas medidas y la diferencia con la actual / lo que pagó el cliente */
+function QuoteBox({ q, paid }: { q: NonNullable<EcState>["quote"]; paid: number }) {
+  if (!q) return null;
+  const vs = q.current ?? paid;
+  const d = q.cost - vs;
+  return (
+    <div className="rounded-xl border border-doshi-100 bg-doshi-50 p-3 text-xs">
+      <div className="flex justify-between"><span>{q.carrier} · {q.kg} kg · {q.days} días</span><b className="text-sm">{formatCOP(q.cost)}</b></div>
+      <div className={`mt-1 flex justify-between font-semibold ${d > 0 ? "text-red-600" : "text-emerald-700"}`}>
+        <span>{q.current != null ? "vs. guía actual" : "vs. lo que pagó el cliente"} ({formatCOP(vs)})</span>
+        <span>{d === 0 ? "igual" : d > 0 ? `+${formatCOP(d)}` : `−${formatCOP(-d)}`}</span>
+      </div>
+    </div>
+  );
+}
+
+const Dim = ({ name, label, v, step }: { name: string; label: string; v: number; step?: string }) => (
+  <div><label className="text-xs text-gray-500">{label}</label><input name={name} type="number" step={step ?? "any"} min={name === "weight" ? "0.1" : "1"} defaultValue={v} className="input py-1.5" /></div>
+);
+
+/** Cambiar las medidas de un pedido que ya tiene guía: cotiza y, si quieres, cancela la guía y genera otra */
+function Resize({ o, guidePaid }: { o: O; guidePaid: number }) {
+  const [q, quote] = useFormState(quoteEcGuideAction, undefined);
+  const [r, redo] = useFormState(redoEcGuideAction, undefined);
+  const e = o.ecDetail;
+  return (
+    <details className="rounded-xl border border-gray-200 p-3" open={!!q || !!r}>
+      <summary className="cursor-pointer text-sm font-bold">📐 Cambiar medidas del paquete</summary>
+      <form action={quote} className="mt-3 space-y-3">
+        <input type="hidden" name="orderId" value={o.id} />
+        <div className="grid grid-cols-2 gap-2">
+          <Dim name="weight" label="Peso (kg)" v={e?.weight ?? 1} />
+          <Dim name="length" label="Largo (cm)" v={e?.length ?? 20} />
+          <Dim name="width" label="Ancho (cm)" v={e?.width ?? 15} />
+          <Dim name="height" label="Alto / grosor (cm)" v={e?.height ?? 10} />
+        </div>
+        <SubmitButton className="btn-secondary w-full" pendingText="Cotizando…">💲 Cotizar (no gasta saldo)</SubmitButton>
+        <QuoteBox q={q?.quote} paid={guidePaid} />
+        <FormMessage state={q?.error ? q : undefined} />
+        {q?.quote && (
+          <>
+            <button formAction={redo} className="btn-primary w-full"
+              onClick={(ev) => { if (!confirm(`Se cancela la guía actual (Envíoclick devuelve su saldo si aún no la recogen) y se genera otra por ${formatCOP(q.quote!.cost)}. ¿Seguir?`)) ev.preventDefault(); }}>
+              Cancelar guía actual y generar nueva
+            </button>
+            <p className="text-[11px] text-gray-500">Después descarga la etiqueta nueva y bota la anterior.</p>
+          </>
+        )}
+        <FormMessage state={r} />
+      </form>
+    </details>
+  );
+}
+
 export function EcPanel({ o, d }: { o: O; d: Defaults }) {
   const [state, action] = useFormState(generateEcGuideAction, undefined);
+  const [q0, quote0] = useFormState(quoteEcGuideAction, undefined);
   const [msg, setMsg] = useState<EcState>();
   const [pending, start] = useTransition();
   const paid = ["PAID", "PREPARING", "SHIPPED"].includes(o.status);
@@ -60,15 +115,16 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
             </div>
           </div>
           <FormMessage state={msg} />
+          <Resize o={o} guidePaid={guidePaid} />
         </>
       ) : !paid ? (
         <p className="text-sm text-gray-500">La guía se genera cuando el pedido esté pagado.</p>
       ) : (
         <form action={action} className="space-y-3">
           <input type="hidden" name="orderId" value={o.id} />
-          <p className="text-xs text-gray-500">Revisa el paquete real antes de generar (el costo depende del peso y las medidas).{o.shipQuote?.weightKg ? <> El peso viene de los productos del pedido ({o.shipQuote.weightKg} kg).</> : null}</p>
+          <p className="text-xs text-gray-500">Revisa el paquete real antes de generar (el costo depende del peso y las medidas; vienen del empaque de la categoría).{o.shipQuote?.weightKg ? <> El peso viene de los productos del pedido ({o.shipQuote.weightKg} kg).</> : null}</p>
           <div className="grid grid-cols-2 gap-2">
-            <div><label className="text-xs text-gray-500">Peso (kg)</label><input name="weight" type="number" step="0.1" min="0.1" defaultValue={o.shipQuote?.weightKg ?? d.weight} className="input py-1.5" /></div>
+            <div><label className="text-xs text-gray-500">Peso (kg)</label><input name="weight" type="number" step="0.1" min="0.1" defaultValue={d.weight} className="input py-1.5" /></div>
             <div><label className="text-xs text-gray-500">Largo (cm)</label><input name="length" type="number" min="1" defaultValue={d.length} className="input py-1.5" /></div>
             <div><label className="text-xs text-gray-500">Ancho (cm)</label><input name="width" type="number" min="1" defaultValue={d.width} className="input py-1.5" /></div>
             <div><label className="text-xs text-gray-500">Alto (cm)</label><input name="height" type="number" min="1" defaultValue={d.height} className="input py-1.5" /></div>
@@ -77,6 +133,9 @@ export function EcPanel({ o, d }: { o: O; d: Defaults }) {
           <div><label className="text-xs text-gray-500">Fecha de recolección</label><input name="pickupDate" type="date" defaultValue={d.pickupDate} className="input py-1.5" /></div>
           <p className="text-[11px] text-gray-500">El peso se envía en kilos enteros hacia arriba (ej. 1,1 kg → 2 kg), que es como cobran las transportadoras.</p>
           {d.sandbox && <p className="rounded-lg bg-sky-50 p-2 text-xs text-sky-800">🧪 Modo pruebas: la guía no se cobra ni la recogen.</p>}
+          <button formAction={quote0} className="btn-secondary w-full">💲 Cotizar con estas medidas (no gasta saldo)</button>
+          <QuoteBox q={q0?.quote} paid={guidePaid} />
+          <FormMessage state={q0?.error ? q0 : undefined} />
           <FormMessage state={state} />
           <SubmitButton pendingText="Generando guía…">Generar guía Envíoclick</SubmitButton>
         </form>

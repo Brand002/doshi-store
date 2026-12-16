@@ -110,7 +110,7 @@ export const productImages = pgTable(
   (t) => [index("product_images_product_idx").on(t.productId, t.position)],
 );
 
-export type ShipQuote = { carrier: string; product: string; idCarrier: number; idProduct: number; flete: number; insurance: number; days: number; price: number; pack?: number; weightKg?: number; source: "envioclick" | "fijo" };
+export type ShipQuote = { carrier: string; product: string; idCarrier: number; idProduct: number; flete: number; insurance: number; days: number; price: number; pack?: number; weightKg?: number; dims?: { length: number; width: number; height: number }; source: "envioclick" | "fijo" };
 export type EcDetail = { flete: number; insurance: number; weight: number; length: number; width: number; height: number };
 
 export const orders = pgTable(

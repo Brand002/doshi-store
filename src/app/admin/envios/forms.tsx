@@ -40,7 +40,7 @@ const Check = ({ name, defaultChecked, title, desc }: { name: string; defaultChe
   </label>
 );
 
-export function EcSettingsForm({ s, carriers, sender, packagingCost }: { s: EnvioclickSettings; carriers: string[]; sender: GuideParty; packagingCost: number }) {
+export function EcSettingsForm({ s, carriers, sender, packagingCost, cats }: { s: EnvioclickSettings; carriers: string[]; sender: GuideParty; packagingCost: number; cats: { id: string; name: string }[] }) {
   const [state, action] = useFormState(saveEcSettingsAction, undefined);
   const [pack, setPack] = useState(s.chargePackaging);
   return (
@@ -61,6 +61,24 @@ export function EcSettingsForm({ s, carriers, sender, packagingCost }: { s: Envi
             <div><label className="text-xs text-gray-500">Largo (cm)</label><input name="length" type="number" min="1" defaultValue={s.length} className="input" /></div>
             <div><label className="text-xs text-gray-500">Ancho (cm)</label><input name="width" type="number" min="1" defaultValue={s.width} className="input" /></div>
             <div><label className="text-xs text-gray-500">Alto (cm)</label><input name="height" type="number" min="1" defaultValue={s.height} className="input" /></div>
+          </div>
+        </div>
+        <div>
+          <p className="label">Empaque por categoría <span className="font-normal text-gray-500">(cm · vacío = paquete típico)</span></p>
+          <p className="mb-2 text-xs text-gray-500">Ej.: Posters en sobre rígido 61 × 50 × 2. Si un pedido mezcla categorías, se cotiza con el empaque más grande (lo demás va adentro). El cliente ve el envío con estas medidas.</p>
+          <div className="divide-y rounded-xl border border-gray-200">
+            {cats.map((c) => {
+              const p = s.catPkgs?.[c.id];
+              return (
+                <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_repeat(3,64px)] items-center gap-2 px-3 py-1.5 sm:grid-cols-[minmax(0,1fr)_repeat(3,84px)]">
+                  <span className="truncate text-sm font-semibold">{c.name}</span>
+                  {(["l", "w", "h"] as const).map((k, i) => (
+                    <input key={k} name={`pkg_${c.id}_${k}`} type="number" min="1" max="300" step="any" aria-label={`${c.name} · ${["largo", "ancho", "alto"][i]} (cm)`}
+                      placeholder={["Largo", "Ancho", "Alto"][i]} defaultValue={p ? [p.length, p.width, p.height][i] : ""} className="input px-2 py-1 text-sm" />
+                  ))}
+                </div>
+              );
+            })}
           </div>
         </div>
         <div>

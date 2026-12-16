@@ -2,10 +2,10 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { cancelEcGuide, generateEcGuide, saveEcSettings, testConnection, trackEcOrder, type EnvioclickSettings } from "@/lib/envioclick";
+import { cancelEcGuide, generateEcGuide, quoteOrderGuide, redoEcGuide, saveEcSettings, testConnection, trackEcOrder, type EnvioclickSettings } from "@/lib/envioclick";
 import { formatCOP } from "@/lib/utils";
 
-export type EcState = { error?: string; ok?: string; rates?: { carrier: string; product: string; cost: number; price: number; days: number }[] } | undefined;
+export type EcState = { error?: string; ok?: string; quote?: { carrier: string; cost: number; days: number; kg: number; current: number | null }; rates?: { carrier: string; product: string; cost: number; price: number; days: number }[] } | undefined;
 
 const num = (min: number, max: number) => z.coerce.number().min(min).max(max);
 const refresh = () => { revalidatePath("/admin", "layout"); revalidatePath("/cuenta", "layout"); };
@@ -23,6 +23,36 @@ export async function generateEcGuideAction(_: EcState, fd: FormData): Promise<E
     refresh();
     return { ok: `${r.sandbox ? "🧪 Guía de prueba" : "✅ Guía"} creada con ${r.carrier}${r.tracker ? ` · N.º ${r.tracker}` : ""} · costo ${formatCOP(r.cost)}` };
   } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+const pkgSchema = z.object({ orderId: z.string().min(1).max(64), weight: num(0.1, 150), length: num(1, 300), width: num(1, 300), height: num(1, 300) });
+
+/** Solo cotiza (no gasta saldo) */
+export async function quoteEcGuideAction(_: EcState, fd: FormData): Promise<EcState> {
+  await requireAdmin();
+  const p = pkgSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  try {
+    const q = await quoteOrderGuide(p.data.orderId, p.data);
+    return { quote: q };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+/** Cancela la guía actual y genera otra con estas medidas */
+export async function redoEcGuideAction(_: EcState, fd: FormData): Promise<EcState> {
+  await requireAdmin();
+  const p = pkgSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  try {
+    const r = await redoEcGuide(p.data.orderId, p.data);
+    refresh();
+    return { ok: `✅ Guía nueva con ${r.carrier}${r.tracker ? ` · N.º ${r.tracker}` : ""} · costo ${formatCOP(r.cost)}. Descarga la etiqueta nueva y bota la anterior.` };
+  } catch (e) {
+    refresh();
     return { error: (e as Error).message };
   }
 }
@@ -57,6 +87,7 @@ export async function saveEcSettingsAction(_: EcState, fd: FormData): Promise<Ec
     requestPickup: fd.get("requestPickup") === "on",
     autoGuide: fd.get("autoGuide") === "on",
     carriers: fd.getAll("carriers").map(String).filter((c) => c.length < 40).slice(0, 20),
+    catPkgs: readCatPkgs(fd),
   };
   await saveEcSettings(s);
   // El costo del empaque es uno solo para toda la tienda (también lo usa Finanzas)
@@ -65,6 +96,19 @@ export async function saveEcSettingsAction(_: EcState, fd: FormData): Promise<Ec
   if (fin.packagingCost !== packagingCost) await saveFinanceSettings({ ...fin, packagingCost });
   refresh();
   return { ok: "Ajustes de envío guardados ✔" };
+}
+
+/** Empaque por categoría: campos pkg_<idCategoría>_l / _w / _h (los tres llenos = tiene empaque propio) */
+function readCatPkgs(fd: FormData) {
+  const out: Record<string, { length: number; width: number; height: number }> = {};
+  for (const [k] of fd) {
+    const m = /^pkg_([\w-]{1,64})_l$/.exec(k);
+    if (!m) continue;
+    const g = (x: string) => Number(fd.get(`pkg_${m[1]}_${x}`));
+    const [l, w, h] = [g("l"), g("w"), g("h")];
+    if ([l, w, h].every((n) => Number.isFinite(n) && n >= 1 && n <= 300)) out[m[1]] = { length: l, width: w, height: h };
+  }
+  return out;
 }
 
 export async function testEcAction(): Promise<EcState> {

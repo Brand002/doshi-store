@@ -4,6 +4,8 @@ import { getFinanceSettings } from "@/lib/finance";
 import { getSender } from "@/lib/shipments";
 import { daneCode } from "@/lib/dane";
 import { EcSettingsForm, EcTest } from "./forms";
+import { db, categories } from "@/db";
+import { asc } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Envíos (Envíoclick)" };
@@ -19,7 +21,7 @@ function Row({ ok, label, detail }: { ok: boolean; label: string; detail: React.
 
 export default async function EnviosPage() {
   await requireAdmin();
-  const [s, sender, fin] = await Promise.all([getEcSettings(), getSender(), getFinanceSettings()]);
+  const [s, sender, fin, cats] = await Promise.all([getEcSettings(), getSender(), getFinanceSettings(), db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.position), asc(categories.name))]);
   const key = ecKeySet();
   const hint = ecKeyHint();
   const ua = Boolean(process.env.ENVIOCLICK_USER_AGENT?.trim());
@@ -49,7 +51,7 @@ export default async function EnviosPage() {
         {key && <EcTest />}
       </section>
 
-      <EcSettingsForm s={s} carriers={EC_CARRIERS} sender={sender} packagingCost={fin.packagingCost} />
+      <EcSettingsForm s={s} carriers={EC_CARRIERS} sender={sender} packagingCost={fin.packagingCost} cats={cats} />
 
       <section className="card space-y-2 p-5 text-sm text-gray-600">
         <h2 className="font-black text-doshi-950">¿Cómo funciona?</h2>

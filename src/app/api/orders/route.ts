@@ -90,7 +90,7 @@ export async function POST(req: Request) {
   const subtotal = lines.reduce((a, l) => a + l.price * l.quantity, 0);
   // Envío: se cotiza aquí otra vez (Envíoclick o tarifa fija); nunca se confía en el precio del navegador
   const weight = await orderWeightKg(lines);
-  const sq = await shippingQuoteFor({ city: shipping.city, department: shipping.department, country: shipping.country, address: shipping.address, subtotal, weightKg: weight.kg });
+  const sq = await shippingQuoteFor({ city: shipping.city, department: shipping.department, country: shipping.country, address: shipping.address, subtotal, weightKg: weight.kg, dims: weight.dims });
   if (!sq.ok) return NextResponse.json({ error: sq.error }, { status: 400 });
   const shippingCost = sq.cost;
   // Ciudad y departamento con el nombre oficial (el cliente pudo escribir "girardot" o "BOGOTA")
