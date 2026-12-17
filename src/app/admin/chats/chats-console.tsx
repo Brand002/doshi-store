@@ -66,7 +66,13 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
     const res = await fetch(`/api/admin/chats/${id}${after ? `?after=${encodeURIComponent(after)}` : ""}`, { cache: "no-store" });
     if (!res.ok) { if (res.status === 404) { setSel(null); setDetail(null); } return; }
     const data = await res.json();
-    if (!after) { setDetail({ conversation: data.conversation, orders: data.orders }); setMsgs(data.messages); }
+    if (!after) {
+      setDetail({ conversation: data.conversation, orders: data.orders }); setMsgs(data.messages);
+      // Visto: se quita el número del menú, del ícono de la app y la notificación del celular de este chat
+      window.dispatchEvent(new Event("doshi:chats-seen"));
+      navigator.serviceWorker?.getRegistration?.().then((r) => r?.getNotifications({ tag: `chat-${id}` }))
+        .then((ns) => ns?.forEach((n) => n.close())).catch(() => {});
+    }
     else {
       setDetail((d) => (d ? { ...d, conversation: data.conversation } : d));
       setMsgs((prev) => { const seen = new Set(prev.map((m) => m.id)); return [...prev, ...data.messages.filter((m: Msg) => !seen.has(m.id))]; });
@@ -75,8 +81,9 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
 
   useEffect(() => {
     setMsgs([]); setDetail(null);
-    if (sel) loadChat(sel, null).catch(() => {});
-  }, [sel, loadChat]);
+    if (sel) loadChat(sel, null).then(() => loadList()).catch(() => {});
+    else loadList().catch(() => {}); // al volver a la lista, los números ya actualizados
+  }, [sel, loadChat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!sel) return;
@@ -157,7 +164,7 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               <button type="button" onClick={() => setSel(r.id)} className={`block w-full px-3 py-3 text-left hover:bg-doshi-50 ${sel === r.id ? "bg-doshi-50" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate font-bold text-gray-900">{r.name}</span>
-                  {r.unread > 0 && r.status !== "closed" && <span className="rounded-full bg-pink-500 px-2 text-xs font-black text-white">{r.unread}</span>}
+                  {r.unread > 0 && (r.status === "waiting" || r.status === "active") && r.id !== sel && <span className="rounded-full bg-pink-500 px-2 text-xs font-black text-white">{r.unread}</span>}
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${BADGE[r.status]}`}>{LABEL[r.status]}</span>
                 </div>
                 <p className="mt-0.5 truncate text-xs text-gray-500">{r.last ? clean(r.last) : "—"}</p>

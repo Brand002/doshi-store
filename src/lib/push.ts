@@ -32,16 +32,19 @@ export type PushPayload = { title: string; body: string; url: string; tag?: stri
  * Número para el ícono de la app (barra de tareas / celular): pedidos pagados por alistar
  * + chats esperando asesor + chats en atención con mensajes del cliente sin leer.
  */
+/** Chats que necesitan que el admin los mire: esperando o en atención, y nunca abiertos o con mensajes del cliente sin leer.
+ *  Al abrir el chat (o responder) se marca como visto y deja de contar. */
+export const chatsNeedingAttention = sql`${chatConversations.status} IN ('waiting', 'active') AND (
+  ${chatConversations.adminSeenAt} IS NULL OR EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = chat_conversations.id
+    AND m.role = 'user' AND m.created_at > chat_conversations.admin_seen_at))`;
+
 export async function getAdminBadge() {
   const [[{ toPrepare }], [{ waiting }], [{ unread }]] = await Promise.all([
     db.select({ toPrepare: count() }).from(orders).where(eq(orders.status, "PAID")),
     db.select({ waiting: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting")),
-    db.select({ unread: count() }).from(chatConversations).where(and(
-      eq(chatConversations.status, "active"),
-      sql`EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = chat_conversations.id AND m.role = 'user' AND m.created_at > COALESCE(chat_conversations.admin_seen_at, 'epoch'::timestamptz))`,
-    )),
+    db.select({ unread: count() }).from(chatConversations).where(chatsNeedingAttention),
   ]);
-  return { toPrepare, waiting, unread, total: toPrepare + waiting + unread };
+  return { toPrepare, waiting, unread, total: toPrepare + unread };
 }
 
 async function send(subs: (typeof pushSubscriptions.$inferSelect)[], payload: PushPayload) {

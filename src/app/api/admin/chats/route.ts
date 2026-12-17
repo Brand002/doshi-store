@@ -13,7 +13,10 @@ export async function GET(req: Request) {
   const filtro = new URL(req.url).searchParams.get("filtro") ?? "abiertos";
 
   const [{ waiting }] = await db.select({ waiting: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting"));
-  if (filtro === "contador") return NextResponse.json({ waiting, badge: await getAdminBadge().catch(() => null) });
+  if (filtro === "contador") {
+    const badge = await getAdminBadge().catch(() => null);
+    return NextResponse.json({ waiting, attention: badge?.unread ?? waiting, badge });
+  }
 
   const where = filtro === "todos"
     ? gt(chatConversations.lastMessageAt, new Date(Date.now() - 30 * 24 * 3600 * 1000))

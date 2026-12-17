@@ -7,14 +7,14 @@ import { CategoryIcon } from "@/components/category-icon";
 
 type Cat = { id: string; name: string; emoji: string | null; count: number };
 
-/** Cuántos clientes están esperando un asesor (se actualiza cada 15 s). */
-function useWaitingChats(initial: number) {
+/** Chats que necesitan atención (esperando o con mensajes sin leer). Se actualiza cada 15 s y al abrir un chat. */
+export function useWaitingChats(initial: number) {
   const [n, setN] = useState(initial);
   useEffect(() => {
     let alive = true;
     const tick = () => fetch("/api/admin/chats?filtro=contador", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => {
       if (!alive || !d) return;
-      setN(d.waiting);
+      setN(d.attention ?? d.waiting);
       // Número en el ícono de la app instalada (barra de tareas / celular)
       const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
       const total = d.badge?.total ?? 0;
@@ -24,7 +24,8 @@ function useWaitingChats(initial: number) {
     const t = setInterval(tick, 15000);
     const onVis = () => { if (document.visibilityState === "visible") tick(); };
     document.addEventListener("visibilitychange", onVis);
-    return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+    window.addEventListener("doshi:chats-seen", tick);
+    return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("doshi:chats-seen", tick); };
   }, []);
   return n;
 }
@@ -71,4 +72,11 @@ export function AdminNav({ toPrepare, toReview = 0, categories, waitingChats = 0
       <div className="pt-3"><Link href="/admin/clientes" className={link("/admin/clientes")}><UsersIcon /> Clientes</Link></div>
     </nav>
   );
+}
+
+/** Burbuja 💬 de la barra superior en el celular (misma cuenta que el menú, se actualiza sola) */
+export function ChatsBubble({ initial }: { initial: number }) {
+  const n = useWaitingChats(initial);
+  if (n <= 0) return null;
+  return <Link href="/admin/chats" className="ml-auto rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-black text-white">💬 {n}</Link>;
 }

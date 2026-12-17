@@ -10,7 +10,8 @@ import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
 import { getBrandState } from "@/lib/brand";
 import { Drawer } from "@/components/drawer";
-import { AdminNav } from "./admin-nav";
+import { AdminNav, ChatsBubble } from "./admin-nav";
+import { chatsNeedingAttention } from "@/lib/push";
 import { ThemeSelector } from "@/components/theme-selector";
 import { ExternalIcon, LogoutIcon } from "@/components/icons";
 
@@ -31,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     db.select({ toPrepare: count() }).from(orders).where(eq(orders.status, "PAID")),
     db.select({ toReview: count() }).from(orders).where(eq(orders.status, "PAYMENT_REVIEW")),
     getCategoriesWithCount(false),
-    db.select({ waitingChats: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting")).catch(() => [{ waitingChats: 0 }]),
+    db.select({ waitingChats: count() }).from(chatConversations).where(chatsNeedingAttention).catch(() => [{ waitingChats: 0 }]),
   ]);
   // Logo del panel: con recuadro blanco, o directo sobre el fondo morado (ahí se usa la versión para fondo oscuro)
   const adminBox = (await getBrandState()).appearance.places.admin.box !== false;
@@ -66,7 +67,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Drawer>
         </Suspense>
         <Link href="/admin" className="min-w-0">{adminLogo("px-2 py-1")}</Link>
-        {waitingChats > 0 && <Link href="/admin/chats" className="ml-auto rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-black text-white">💬 {waitingChats}</Link>}
+        <ChatsBubble initial={waitingChats} />
         {toReview > 0 && <Link href="/admin/pedidos?estado=PAYMENT_REVIEW" className="ml-auto rounded-full bg-sky-500 px-2.5 py-0.5 text-xs font-black text-white">🧾 {toReview}</Link>}
         {toPrepare > 0 && <Link href="/admin/pedidos?estado=PAID" className="ml-auto rounded-full bg-pink-500 px-2.5 py-0.5 text-xs font-black text-white">{toPrepare} por alistar</Link>}
       </header>

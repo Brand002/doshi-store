@@ -23,9 +23,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   if (!conv) return NextResponse.json({ error: "No existe" }, { status: 404 });
   const after = new URL(req.url).searchParams.get("after");
   const msgs = await messagesAfter(conv.id, after);
-  if (conv.status === "waiting" || conv.status === "active") {
-    await db.update(chatConversations).set({ adminSeenAt: new Date() }).where(eq(chatConversations.id, conv.id));
-  }
+  // Abrir (o tener abierto) el chat lo marca como leído: se quita el número de mensajes nuevos y el aviso
+  await db.update(chatConversations).set({ adminSeenAt: new Date() }).where(eq(chatConversations.id, conv.id));
   let orders: { reference: string; status: string; total: string; id: string }[] = [];
   if (!after && conv.userId) {
     const rows = await db.query.orders.findMany({ where: (o, { eq }) => eq(o.userId, conv.userId!), orderBy: (o, { desc }) => desc(o.createdAt), limit: 5 });
