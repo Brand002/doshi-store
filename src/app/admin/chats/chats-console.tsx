@@ -86,6 +86,29 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs.length]);
 
+  // Celular: la conversación abierta ocupa toda la pantalla (también con el teclado abierto)
+  // y la página de fondo no se mueve al tocar fuera o dentro del chat.
+  const [vp, setVp] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    if (!sel || mq.matches) { setVp(null); return; }
+    const vv = window.visualViewport;
+    const update = () => setVp(vv ? { h: vv.height, top: vv.offsetTop } : { h: window.innerHeight, top: 0 });
+    update();
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow, body.style.overscrollBehavior];
+    html.style.overflow = "hidden"; body.style.overflow = "hidden"; body.style.overscrollBehavior = "none";
+    return () => {
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = prev;
+    };
+  }, [sel]);
+
   // Confirmación de borrado (ventanita propia en vez del aviso del navegador)
   const [confirmDel, setConfirmDel] = useState(false);
   useEffect(() => { setConfirmDel(false); }, [sel]);
@@ -146,12 +169,14 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
       </aside>
 
       {/* Conversación */}
-      <section className={`card flex h-[75vh] min-h-[480px] flex-col overflow-hidden p-0 ${sel ? "" : "hidden lg:flex"}`}>
+      <section
+        style={vp ? { height: vp.h, top: vp.top } : undefined}
+        className={`card flex flex-col overflow-hidden p-0 ${sel ? "fixed inset-x-0 top-0 z-[70] h-[100dvh] rounded-none border-0 lg:static lg:z-auto lg:h-[75vh] lg:min-h-[480px] lg:rounded-2xl lg:border" : "hidden h-[75vh] min-h-[480px] lg:flex"}`}>
         {!c ? (
           <div className="grid flex-1 place-items-center p-6 text-center text-sm text-gray-500">{sel ? "Cargando…" : "Elige una conversación de la lista."}</div>
         ) : (
           <>
-            <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+            <header className="flex flex-wrap items-center gap-2 border-b px-4 py-3 pt-[max(.75rem,env(safe-area-inset-top))]">
               <button type="button" onClick={() => setSel(null)} className="rounded-lg px-2 py-1 text-lg lg:hidden" aria-label="Volver">←</button>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-black text-gray-900">{c.name} <span className={`ml-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-bold ${BADGE[c.status]}`}>{LABEL[c.status]}</span></p>
@@ -186,15 +211,15 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
             </header>
 
             {detail.orders.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 border-b bg-gray-50 px-4 py-2 text-xs">
-                <span className="font-bold text-gray-500">Pedidos:</span>
+              <div className="flex shrink-0 gap-1.5 overflow-x-auto whitespace-nowrap border-b bg-gray-50 px-4 py-2 text-xs lg:flex-wrap lg:whitespace-normal">
+                <span className="shrink-0 font-bold text-gray-500">Pedidos:</span>
                 {detail.orders.map((o) => (
-                  <Link key={o.id} href={`/admin/pedidos/${o.id}`} target="_blank" className="rounded-full border bg-white px-2 py-0.5 font-semibold text-doshi-700 hover:bg-doshi-50">{o.reference} · {o.status} · {o.total}</Link>
+                  <Link key={o.id} href={`/admin/pedidos/${o.id}`} target="_blank" className="shrink-0 rounded-full border bg-white px-2 py-0.5 font-semibold text-doshi-700 hover:bg-doshi-50">{o.reference} · {o.status} · {o.total}</Link>
                 ))}
               </div>
             )}
 
-            <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto bg-gray-50/60 px-4 py-4 text-sm">
+            <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-gray-50/60 px-4 py-4 text-sm">
               {msgs.map((m) => {
                 if (m.role === "system") return <p key={m.id} className="mx-auto max-w-[90%] text-center text-xs text-gray-500">— {m.content} · {time(m.createdAt)} —</p>;
                 const right = m.role === "admin";
@@ -215,7 +240,7 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               })}
             </div>
 
-            <form className="flex items-end gap-2 border-t p-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act("reply", text.trim()); }}>
+            <form className="flex items-end gap-2 border-t p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act("reply", text.trim()); }}>
               <textarea
                 rows={2}
                 value={text}
