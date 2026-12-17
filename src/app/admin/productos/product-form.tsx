@@ -11,7 +11,7 @@ import type { Category } from "@/db";
 import type { ProductExtras, SizeWeights } from "@/lib/extras";
 import { DEFAULT_SHIRT_SIZES, parseSizes } from "@/lib/sizes";
 
-type P = { id: string; name: string; description: string; price: number; cost?: number | null; weight?: number | null; fragile?: boolean; extras?: ProductExtras | null; sizeWeights?: SizeWeights | null; sizeStock?: Record<string, number> | null; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
+type P = { id: string; name: string; description: string; price: number; compareAt?: number | null; cost?: number | null; weight?: number | null; fragile?: boolean; extras?: ProductExtras | null; sizeWeights?: SizeWeights | null; sizeStock?: Record<string, number> | null; stock: number; active: boolean; categoryId: string | null; imageUrl: string | null; sizes?: string | null; image: string | null; gallery: { id: string; src: string; gif?: boolean }[] };
 
 export function ProductForm({ product, categories, back = null, defaultCategory }: { product?: P; categories: Category[]; back?: string | null; defaultCategory?: string }) {
   const [state, action] = useFormState(saveProductAction, undefined);
@@ -59,8 +59,9 @@ export function ProductForm({ product, categories, back = null, defaultCategory 
       <section className="card space-y-4 p-6">
         <div><label className="label">Nombre</label><input name="name" required defaultValue={product?.name} className="input" /></div>
         <div><label className="label">Descripción</label><textarea name="description" rows={5} defaultValue={product?.description} className="input" /></div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <div><label className="label">Precio (COP)</label><input name="price" type="number" min={0} step={1} required defaultValue={product?.price} className="input" placeholder="35000" /></div>
+          <div><label className="label" title="Para promociones: el precio de antes, que se muestra tachado al lado del precio actual con el % de descuento. Déjalo vacío si no hay promoción.">Precio antes (promo) 🏷️</label><input name="compareAt" type="number" min={0} step={1} defaultValue={product?.compareAt ?? ""} className="input" placeholder="Vacío = sin promo" /></div>
           <div><label className="label" title="Lo que te cuesta 1 unidad. Solo lo ves tú; se usa en Finanzas para calcular la ganancia.">Costo de compra (COP) 🔒</label><input name="cost" type="number" min={0} step={1} defaultValue={product?.cost ?? ""} className="input" placeholder="Solo lo ves tú" /></div>
           <div><label className="label" title="Peso de 1 unidad ya empacada, en gramos. Se suma con los demás productos del pedido para calcular el envío.">Peso (gramos) 📦</label><input name="weight" type="number" min={1} max={50000} step={1} defaultValue={product?.weight ?? ""} className="input" placeholder="Ej. 350" /></div>
           <div><label className="label">Stock{usePerSize && <span className="font-normal text-gray-500"> (suma)</span>}</label>

@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
+import { PriceTag } from "./price-tag";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProductImage } from "./product-image";
 import { formatCOP } from "@/lib/utils";
 
-type Item = { id: string; slug: string; name: string; price: number; image: string | null; emoji: string | null; category: string | null; kind: "NEW" | "RESTOCK" | "LOW"; low?: boolean };
+type Item = { id: string; slug: string; name: string; price: number; compareAt?: number | null; image: string | null; emoji: string | null; category: string | null; kind: "NEW" | "RESTOCK" | "LOW"; low?: boolean };
 
 /** Carrusel automático de novedades: avanza solo, se pausa al pasar el mouse o tocarlo, y se puede deslizar. */
 export function NovedadesCarousel({ items }: { items: Item[] }) {
@@ -125,7 +126,7 @@ export function NovedadesCarousel({ items }: { items: Item[] }) {
               )}
               {p.category && <span className="text-xs font-bold uppercase tracking-wide text-doshi-500">{p.category}</span>}
               <span className="line-clamp-2 font-bold leading-snug group-hover:text-doshi-700">{p.name}</span>
-              <span className="text-lg font-black text-doshi-900">{formatCOP(p.price)}</span>
+              <PriceTag price={p.price} compareAt={p.compareAt} />
             </div>
           </Link>
         ))}

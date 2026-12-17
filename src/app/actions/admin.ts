@@ -52,6 +52,10 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
   const costRaw = String(fd.get("cost") ?? "").trim();
   const cost = costRaw === "" ? null : Math.round(Number(costRaw));
   if (cost !== null && (!Number.isFinite(cost) || cost < 0)) return { error: "Costo de compra inválido" };
+  // Promoción: precio antes (tachado). Vacío = sin promoción; si se llena debe ser mayor que el precio
+  const caRaw = String(fd.get("compareAt") ?? "").trim().replace(/[.\s$]/g, "");
+  const compareAt = caRaw === "" ? null : Math.round(Number(caRaw));
+  if (compareAt !== null && (!Number.isFinite(compareAt) || compareAt <= d.price)) return { error: "El “precio antes” debe ser mayor que el precio actual (o déjalo vacío si no hay promoción)" };
   const weightRaw = String(fd.get("weight") ?? "").trim().replace(",", ".");
   const weight = weightRaw === "" ? null : Math.round(Number(weightRaw));
   if (weight !== null && (!Number.isFinite(weight) || weight < 1 || weight > 50000)) return { error: "Peso inválido: escríbelo en gramos (ej. 350)" };
@@ -91,6 +95,7 @@ export async function saveProductAction(_: FormState, fd: FormData): Promise<For
     name: d.name,
     description: d.description,
     price: d.price,
+    compareAt,
     cost,
     weight,
     fragile: fd.get("fragile") === "on",

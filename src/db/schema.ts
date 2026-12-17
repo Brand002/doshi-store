@@ -71,6 +71,7 @@ export const products = pgTable(
     slug: text("slug").notNull().unique(),
     description: text("description").notNull().default(""),
     price: integer("price").notNull(), // COP sin decimales
+    compareAt: integer("compare_at"), // "precio antes" para promociones (se muestra tachado); vacío = sin promoción
     cost: integer("cost"), // costo de compra por unidad (solo lo ve el admin; vacío = sin registrar)
     weight: integer("weight"), // peso de 1 unidad en gramos (para cotizar el envío); vacío = peso por defecto
     fragile: boolean("fragile").notNull().default(false), // la guía sale marcada "FRÁGIL"

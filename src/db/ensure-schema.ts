@@ -281,6 +281,8 @@ const STATEMENTS = [
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "size_weights" jsonb`,
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "extras" jsonb`,
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "size_stock" jsonb`,
+  // Promoción: precio antes (tachado)
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "compare_at" integer`,
   `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "firma" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "dedicatoria" text`,
   `ALTER TABLE "order_items" ADD COLUMN IF NOT EXISTS "extras_price" integer DEFAULT 0 NOT NULL`,

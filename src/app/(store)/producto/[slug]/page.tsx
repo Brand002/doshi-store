@@ -7,6 +7,7 @@ import { formatCOP, isLowStock } from "@/lib/utils";
 import { wompiOffered } from "@/lib/transfer";
 import { AddToCartButton } from "@/components/add-to-cart";
 import { offered } from "@/lib/extras";
+import { PriceTag } from "@/components/price-tag";
 import { productShipEstimate, type ShipEstimate } from "@/lib/envioclick";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
         <div className="flex flex-col">
           {p.category && <span className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-doshi-500"><CategoryIcon name={p.category} className="h-4 w-4" />{p.category}</span>}
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>
-          <p className="mt-4 text-3xl font-black text-doshi-700">{formatCOP(p.price)}</p>
+          <div className="mt-4"><PriceTag price={p.price} compareAt={p.compareAt} size="lg" /></div>
           {isLowStock(p.stock) && (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-red-600 px-3 py-1.5 text-sm font-black text-white">
               🔥 ¡Últimas unidades! {p.stock === 1 ? "Queda solo 1" : `Quedan ${p.stock}`}

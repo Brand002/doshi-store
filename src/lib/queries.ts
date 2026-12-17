@@ -43,7 +43,7 @@ const publicSizeStock = (m: Record<string, number> | null | undefined) =>
   m && Object.keys(m).length ? Object.fromEntries(Object.entries(m).map(([k, n]) => [k, publicStock(n)])) : null;
 
 const productColumns = {
-  id: products.id, slug: products.slug, name: products.name, price: products.price, stock: products.stock,
+  id: products.id, slug: products.slug, name: products.name, price: products.price, compareAt: products.compareAt, stock: products.stock,
   imageUrl: products.imageUrl, sizes: products.sizes, extras: products.extras, sizeStock: products.sizeStock, imageMime: products.imageMime, updatedAt: products.updatedAt, active: products.active,
   description: products.description, categoryId: products.categoryId,
   category: categories.name, emoji: categories.emoji, categorySlug: categories.slug,
