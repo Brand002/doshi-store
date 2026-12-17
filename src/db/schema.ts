@@ -1,6 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
-  pgTable, text, integer, boolean, timestamp, pgEnum, index, customType, jsonb,
+  pgTable, text, integer, boolean, timestamp, pgEnum, index, customType, jsonb, bigserial,
 } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -219,6 +219,23 @@ export const settings = pgTable("settings", {
 export const CHAT_STATUSES = ["bot", "waiting", "active", "closed"] as const; // bot · esperando asesor · con asesor · cerrado
 export type ChatStatus = (typeof CHAT_STATUSES)[number];
 export type ChatRole = "user" | "bot" | "admin" | "system";
+
+/* ───────── Visitas (estadísticas propias, anónimas) ─────────
+   Un registro por página vista. "visitor" es un id al azar guardado en una cookie del navegador (no identifica a la persona);
+   "userId" solo si tiene sesión. Se borran solas a los 90 días. */
+export const visits = pgTable(
+  "visits",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    visitor: text("visitor").notNull(),
+    userId: text("user_id"),
+    path: text("path").notNull(),
+    kind: text("kind").$type<"page" | "cart">().notNull().default("page"),
+    device: text("device").$type<"mobile" | "desktop">().notNull().default("desktop"),
+  },
+  (t) => [index("visits_at_idx").on(t.at), index("visits_visitor_idx").on(t.visitor), index("visits_user_idx").on(t.userId)],
+);
 
 export const chatConversations = pgTable(
   "chat_conversations",

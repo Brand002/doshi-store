@@ -28,12 +28,13 @@ export default async function TermsPage() {
             <li>Podemos inhabilitar cuentas que se usen para fraudes o que incumplan estos términos.</li>
           </ul>
         </> },
-        { id: "datos", t: "Uso de tus datos personales", c: <p>Para crear tu cuenta y enviarte tus compras necesitamos tus datos de identificación, contacto y dirección. Los tratamos según nuestra <Link href="/privacidad" className="font-bold text-doshi-700">Política de tratamiento de datos personales</Link>, que debes aceptar al registrarte. Allí explicamos para qué los usamos, con quién los compartimos (pagos y transportadoras) y cómo ejercer tus derechos.</p> },
+        { id: "datos", t: "Uso de tus datos personales", c: <p>Para crear tu cuenta y enviarte tus compras necesitamos tus datos de identificación, contacto y dirección. Los tratamos según nuestra <Link href="/privacidad" className="font-bold text-doshi-700">Política de tratamiento de datos personales</Link>, que debes aceptar al registrarte. Allí explicamos para qué los usamos, con quién los compartimos (pagos y transportadoras), las cookies que usamos (sesión y estadísticas anónimas de visitas) y cómo ejercer tus derechos.</p> },
         { id: "productos", t: "Productos, precios y disponibilidad", c: <>
           <ul>
             <li>Los precios están en pesos colombianos (COP). Antes de pagar verás el valor total: productos, envío y descuentos.</li>
             <li>Las fotos muestran el diseño real del producto, pero los colores pueden variar un poco según tu pantalla.</li>
             <li>En las camisetas debes escoger la talla antes de agregarlas al carrito; revisa bien la talla antes de pagar.</li>
+            <li><b>Promociones:</b> cuando un producto está en oferta mostramos el precio anterior tachado y el porcentaje de descuento. La promoción aplica a las compras pagadas mientras esté publicada en la tienda o hasta agotar las unidades disponibles, y no se acumula con otras promociones salvo que se indique.</li>
             <li>Las unidades disponibles se confirman al momento de pagar. Si por un error un producto se agota después de tu pago, te avisaremos y te devolveremos el dinero completo o te ofreceremos un cambio, como prefieras.</li>
           </ul>
         </> },
@@ -43,7 +44,7 @@ export default async function TermsPage() {
         { id: "cupones", t: "Cupones de descuento", c: <p>Cada cupón tiene sus propias condiciones (vigencia, compra mínima, número de usos). Se aplica uno por pedido, no se cambia por dinero y puede desactivarse si se usa de forma fraudulenta.</p> },
         { id: "envios", t: "Envíos", c: <>
           <ul>
-            <li>Enviamos a todo Colombia con transportadoras aliadas. {process.env.ENVIOCLICK_API_KEY ? <>El valor del envío depende de la ciudad de destino</> : <>El envío cuesta {formatCOP(shipping)}</>}{free > 0 && <> y es gratis en compras desde {formatCOP(free)}</>}; el valor exacto siempre se muestra antes de pagar.</li>
+            <li>Enviamos a todo Colombia con transportadoras aliadas. {process.env.ENVIOCLICK_API_KEY ? <>El valor del envío depende de la ciudad de destino</> : <>El envío cuesta {formatCOP(shipping)}</>}{free > 0 && <> y es gratis en compras desde {formatCOP(free)}</>}; el valor exacto siempre se muestra antes de pagar. El valor de envío que aparece en la página de cada producto es una referencia aproximada (por ejemplo, a Bogotá) y puede variar según tu ciudad, el peso y el tamaño del pedido.</li>
             <li>Alistamos tu pedido cuando el pago es aprobado. El tiempo de entrega depende de tu ciudad y de la transportadora; en Mi cuenta verás el estado y el número de guía.</li>
             <li>Si la dirección está mal o nadie recibe y el paquete vuelve, el nuevo envío puede tener costo.</li>
             <li>Revisa el paquete al recibirlo. Si llega abierto o dañado, déjalo anotado con la transportadora y escríbenos con fotos.</li>

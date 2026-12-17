@@ -4,6 +4,7 @@ import { ScrollTopOnReload } from "@/components/scroll-top-on-reload";
 import { Footer } from "@/components/footer";
 import { isDemoPayments, isWompiSandbox } from "@/lib/wompi";
 import { ChatWidget } from "@/components/chat-widget";
+import { VisitTracker } from "@/components/visit-tracker";
 import Link from "next/link";
 import { getActivePromoBar } from "@/lib/promo";
 
@@ -33,6 +34,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
       <Footer />
       <ChatWidget />
+      <VisitTracker />
       <ScrollTopOnReload />
     </div>
   );

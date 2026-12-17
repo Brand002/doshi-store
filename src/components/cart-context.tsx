@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { trackEvent } from "./visit-tracker";
 import { extrasUnitPrice, type Offered } from "@/lib/extras";
 
 /** opts: firma/dedicatoria que ofrece el producto (precio por unidad, 0 = gratis). firma/dedicaOn/dedica: lo que marcó el cliente */
@@ -55,7 +56,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     ready,
     count: items.reduce((a, i) => a + i.quantity, 0),
     subtotal: items.reduce((a, i) => a + i.quantity * unitPrice(i), 0),
-    add: (item, qty = 1) =>
+    add: (item, qty = 1) => {
+      trackEvent(`/producto/${item.slug}`, "cart"); // estadística: agregó al carrito
       setItems((prev) => {
         const k = itemKey(item);
         const used = item.perSize ? prev.filter((p) => itemKey(p) === k).reduce((a, p) => a + p.quantity, 0) : unitsOf(prev, item.productId);
@@ -64,7 +66,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (n <= 0) return prev;
         if (prev.some((p) => itemKey(p) === k)) return prev.map((p) => (itemKey(p) === k ? { ...p, ...item, quantity: p.quantity + n } : p));
         return [...prev, { ...item, quantity: n }];
-      }),
+      });
+    },
     setQty: (id, qty) =>
       setItems((prev) => prev.map((p) => {
         if (itemKey(p) !== id) return p;

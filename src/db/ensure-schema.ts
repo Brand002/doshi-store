@@ -6,6 +6,19 @@ import { db } from "./index";
  * Así los cambios de estructura llegan a Supabase con cada deploy, sin tener que entrar al panel.
  */
 const STATEMENTS = [
+  // Visitas para las estadísticas del Resumen
+  `CREATE TABLE IF NOT EXISTS "visits" (
+     "id" bigserial PRIMARY KEY NOT NULL,
+     "at" timestamp with time zone DEFAULT now() NOT NULL,
+     "visitor" text NOT NULL,
+     "user_id" text,
+     "path" text NOT NULL,
+     "kind" text DEFAULT 'page' NOT NULL,
+     "device" text DEFAULT 'desktop' NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS "visits_at_idx" ON "visits" ("at")`,
+  `CREATE INDEX IF NOT EXISTS "visits_visitor_idx" ON "visits" ("visitor")`,
+  `CREATE INDEX IF NOT EXISTS "visits_user_idx" ON "visits" ("user_id")`,
   `SELECT pg_advisory_xact_lock(424242)`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "disabled" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "is_owner" boolean DEFAULT false NOT NULL`,

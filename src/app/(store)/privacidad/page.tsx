@@ -27,6 +27,7 @@ export default async function PrivacyPage() {
             <li><b>De tu cuenta:</b> contraseña (guardada cifrada; nadie puede verla, ni siquiera nosotros), preferencias de apariencia e historial de pedidos.</li>
             <li><b>De atención:</b> los mensajes que escribes en el chat de ayuda o al asesor.</li>
             <li><b>Técnicos:</b> una cookie de sesión para mantenerte conectado y el carrito guardado en tu navegador.</li>
+            <li><b>De uso de la tienda (estadísticas):</b> qué páginas y productos visitas, cuándo, si agregas algo al carrito y si entras desde celular o computador. Se asocian a un identificador anónimo al azar guardado en una cookie propia y, si tienes la sesión iniciada, a tu cuenta. <b>No guardamos tu dirección IP</b> ni el detalle de tu navegador, y no usamos cookies de terceros ni de publicidad.</li>
           </ul>
           <p><b>No guardamos los datos de tus tarjetas ni de tu cuenta bancaria:</b> {wompi ? "el pago lo procesa directamente Wompi." : "pagas por transferencia desde la app de tu banco y solo guardamos el comprobante que nos envías para verificar el pago."} Tampoco pedimos datos sensibles (salud, origen racial, creencias, etc.).</p>
         </> },
@@ -39,6 +40,7 @@ export default async function PrivacyPage() {
             <li>Atender tus preguntas, cambios, garantías, retractos y reclamos.</li>
             <li>Cumplir obligaciones legales, contables y tributarias.</li>
             <li>Proteger la tienda y a los usuarios contra fraudes y usos indebidos.</li>
+            <li><b>Medir el uso de la tienda</b> (visitas, productos más vistos, clientes nuevos y frecuentes) para mejorar el catálogo, la atención y la experiencia de compra. Estas estadísticas solo las ve el equipo de {SITE.name}.</li>
             <li>Solo si lo autorizas aparte: enviarte promociones, cupones y novedades. Puedes retirar este permiso cuando quieras.</li>
           </ul>
           <p>No vendemos ni alquilamos tus datos a nadie.</p>
@@ -51,6 +53,14 @@ export default async function PrivacyPage() {
             <li><b>Proveedores de tecnología:</b> alojamiento de la tienda y de la base de datos (Render) y el asistente automático del chat (Google Gemini).</li>
           </ul>
           <p>Algunos de estos proveedores tienen servidores fuera de Colombia. Al aceptar esta política autorizas esa <b>transmisión internacional</b> de datos, que se hace con proveedores que ofrecen medidas de seguridad adecuadas. También entregaremos datos a autoridades cuando una ley o una orden judicial lo exija.</p>
+        </> },
+        { id: "cookies", t: "Cookies", c: <>
+          <p>Usamos solo cookies propias, necesarias para que la tienda funcione y para medir su uso:</p>
+          <ul>
+            <li><b>Sesión:</b> te mantiene conectado a tu cuenta. Sin ella no puedes comprar.</li>
+            <li><b>Estadísticas (dvid):</b> un identificador anónimo al azar que nos permite contar visitantes únicos y saber si alguien ya había visitado la tienda. Dura hasta 1 año en tu navegador.</li>
+          </ul>
+          <p>No usamos cookies de publicidad ni de terceros. Puedes borrar las cookies desde la configuración de tu navegador cuando quieras; si borras la de sesión, tendrás que volver a iniciar sesión.</p>
         </> },
         { id: "derechos", t: "Tus derechos", c: <>
           <p>Como titular de los datos puedes, de forma gratuita:</p>
@@ -71,7 +81,7 @@ export default async function PrivacyPage() {
         </> },
         { id: "conservacion", t: "Seguridad y tiempo de conservación", c: <>
           <p>Protegemos la información con conexión cifrada (HTTPS), contraseñas cifradas, acceso restringido al personal autorizado y reglas de seguridad en la base de datos.</p>
-          <p>Conservamos tus datos mientras tengas cuenta con nosotros y, después, solo el tiempo que exijan las normas contables, tributarias o de protección al consumidor.</p>
+          <p>Conservamos tus datos mientras tengas cuenta con nosotros y, después, solo el tiempo que exijan las normas contables, tributarias o de protección al consumidor. Los registros de visitas (estadísticas) se borran automáticamente a los <b>90 días</b>.</p>
         </> },
         { id: "menores", t: "Menores de edad", c: <p>La tienda está dirigida a mayores de 18 años. Si eres menor de edad, tu padre, madre o representante legal debe crear la cuenta y hacer las compras por ti.</p> },
         { id: "cambios", t: "Cambios a esta política", c: <p>Si cambiamos esta política te lo informaremos en la tienda y, cuando el cambio afecte el uso de tus datos, te pediremos aceptarla de nuevo. Esta política rige desde la fecha de última actualización indicada arriba.</p> },

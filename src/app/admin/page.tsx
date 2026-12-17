@@ -4,8 +4,11 @@ import { db, orders, products, users } from "@/db";
 import { formatCOP, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { AdminAppPanel } from "@/components/admin-app";
+import { Suspense } from "react";
+import { VisitsSection } from "./visits-section";
 
-export default async function AdminHome() {
+export default async function AdminHome({ searchParams }: { searchParams: { rango?: string } }) {
+  const days = searchParams.rango === "30" ? 30 : 7;
   const paidStatuses = ["PAID", "PREPARING", "SHIPPED", "DELIVERED"] as const;
   const [[sales], [toPrepare], [shipped], [lowStock], [customers], recent] = await Promise.all([
     db.select({ total: sum(orders.total), n: count() }).from(orders).where(inArray(orders.status, [...paidStatuses])),
@@ -40,6 +43,9 @@ export default async function AdminHome() {
           return c.href ? <Link key={c.label} href={c.href}>{inner}</Link> : <div key={c.label}>{inner}</div>;
         })}
       </div>
+      <Suspense fallback={<div className="card p-6 text-sm text-gray-500">Cargando estadísticas…</div>}>
+        <VisitsSection days={days} />
+      </Suspense>
       <section className="card overflow-hidden">
         <div className="flex items-center justify-between p-5"><h2 className="text-lg font-black">Pedidos recientes</h2><Link href="/admin/pedidos" className="text-sm font-bold text-doshi-700">Ver todos →</Link></div>
         <div className="overflow-x-auto">

@@ -15,8 +15,8 @@ export const SITE = {
 
 /** Versión vigente de los Términos y la Política de datos. Si los cambias, cambia esta fecha:
  *  a los usuarios que aceptaron una versión anterior se les pedirá aceptar la nueva al comprar. */
-export const LEGAL_VERSION = "2026-12-03";
-export const LEGAL_DATE = "3 de diciembre de 2026";
+export const LEGAL_VERSION = "2026-12-17";
+export const LEGAL_DATE = "17 de diciembre de 2026";
 
 export const advisorMailto = () =>
   `mailto:${SITE.supportEmail}?subject=${encodeURIComponent("Quiero hablar con un asesor")}&body=${encodeURIComponent("Hola, necesito ayuda con:\n\nNúmero de pedido (si aplica):\n")}`;
