@@ -38,7 +38,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>
           <div className="mt-4"><PriceTag price={p.price} compareAt={p.compareAt} size="lg" /></div>
           {est?.special && (
-            <p className="mt-3 max-w-md rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+            <p className="ship-alert mt-3 max-w-md rounded-xl border px-3 py-2.5 text-sm">
               📦 <b>Envío aprox. {formatCOP(est.price)}</b> por su tamaño y empaque. El valor exacto a tu ciudad lo ves al pagar.
             </p>
           )}
