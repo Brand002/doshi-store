@@ -6,6 +6,15 @@ const CANONICAL_HOST = (() => { try { return new URL(process.env.NEXT_PUBLIC_SIT
 const REDIRECT_HOSTS = new Set(["www.doshistore.com", "doshi-store.onrender.com"]);
 const PROTECTED = ["/admin", "/cuenta", "/checkout", "/carrito", "/pago-demo", "/pagar", "/transferencia"];
 
+/** Id anónimo del navegador (estadísticas y alias del chat de la comunidad): se crea en la primera página que se abre,
+ *  antes de cualquier llamada a la API, para que todas usen el mismo y no se creen varios a la vez. */
+function withVisitor(req: NextRequest, res: NextResponse) {
+  if (req.method === "GET" && !/^[\w-]{20,40}$/.test(req.cookies.get("dvid")?.value ?? "")) {
+    res.cookies.set("dvid", crypto.randomUUID(), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 24 * 3600 });
+  }
+  return res;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
@@ -14,7 +23,7 @@ export async function middleware(req: NextRequest) {
   if (CANONICAL_HOST && host !== CANONICAL_HOST && REDIRECT_HOSTS.has(host) && !pathname.startsWith("/api/") && (req.method === "GET" || req.method === "HEAD")) {
     return NextResponse.redirect(`https://${CANONICAL_HOST}${pathname}${search}`, 308);
   }
-  if (!pathname.startsWith("/api/") && !PROTECTED.some((p) => pathname.startsWith(p))) return NextResponse.next();
+  if (!pathname.startsWith("/api/") && !PROTECTED.some((p) => pathname.startsWith(p))) return withVisitor(req, NextResponse.next());
 
   // API: las peticiones que cambian datos solo se aceptan desde la propia tienda (protección CSRF extra).
   // El webhook de Wompi queda fuera: llega desde los servidores de Wompi y se valida con su firma.
@@ -46,7 +55,7 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith("/admin") && !session) return toLogin();
   if ((pathname.startsWith("/cuenta") || pathname.startsWith("/checkout") || pathname.startsWith("/carrito") || pathname.startsWith("/pago-demo") || pathname.startsWith("/pagar") || pathname.startsWith("/transferencia")) && !session) return toLogin();
 
-  return NextResponse.next();
+  return withVisitor(req, NextResponse.next());
 }
 
 // Todas las páginas (para la redirección al dominio oficial); se excluyen los archivos estáticos

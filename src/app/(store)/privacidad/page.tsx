@@ -27,6 +27,7 @@ export default async function PrivacyPage() {
             <li><b>De envío:</b> dirección, ciudad, departamento, país y código postal.</li>
             <li><b>De tu cuenta:</b> contraseña (guardada cifrada; nadie puede verla, ni siquiera nosotros), preferencias de apariencia e historial de pedidos.</li>
             <li><b>De atención:</b> los mensajes que escribes en el chat de ayuda o al asesor.</li>
+            <li><b>Chat de la comunidad:</b> los mensajes que publiques son públicos para los demás visitantes, junto a tu primer nombre e inicial del apellido (si tienes sesión) o un alias "Doshi #número". Se borran automáticamente cada lunes.</li>
             <li><b>Fotos que envías por el chat</b> (por ejemplo, de tu pedido recibido): las usamos para atenderte y, <b>solo si marcas la autorización</b> al enviarlas, para publicarlas en nuestras redes sociales sin tus datos personales. Se borran de nuestra base de datos a los <b>5 días</b>; si ya se publicaron con tu autorización, puedes pedirnos retirarlas cuando quieras.</li>
             <li><b>Técnicos:</b> una cookie de sesión para mantenerte conectado y el carrito guardado en tu navegador.</li>
             <li><b>De uso de la tienda (estadísticas):</b> qué páginas y productos visitas, cuándo, si agregas algo al carrito y si entras desde celular o computador. Se asocian a un identificador anónimo al azar guardado en una cookie propia y, si tienes la sesión iniciada, a tu cuenta. <b>No guardamos tu dirección IP</b> ni el detalle de tu navegador, y no usamos cookies de terceros ni de publicidad.</li>

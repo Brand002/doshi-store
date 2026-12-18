@@ -66,6 +66,14 @@ export default async function TermsPage() {
           <p>No cubre daños por mal uso, accidentes, lavado o cuidado inadecuado, ni el desgaste normal.</p>
         </> },
         { id: "reversion", t: "Reversión del pago", c: <p>Si pagaste por un medio electrónico, puedes solicitar la <b>reversión del pago</b> (artículo 51 de la Ley 1480 de 2011) cuando hayas sido víctima de fraude, la operación no haya sido solicitada por ti, el producto no se haya recibido, o no corresponda a lo pedido o esté defectuoso. Debes pedirla dentro de los 5 días hábiles siguientes a conocer el hecho, escribiéndonos a nosotros y a la entidad emisora de tu medio de pago, y devolver el producto cuando aplique.</p> },
+        { id: "comunidad", t: "Chat de la comunidad", c: <>
+          <ul>
+            <li>El chat de los doshis es un espacio público para conversar entre clientes. Lo que escribas lo pueden leer otras personas.</li>
+            <li>Solo se permite texto. No compartas datos personales tuyos ni de otros (teléfonos, direcciones, documentos, contraseñas).</li>
+            <li>No se permiten insultos, acoso, spam, publicidad ni contenido ofensivo o ilegal. Podemos borrar mensajes y bloquear a quien incumpla estas reglas.</li>
+            <li>Los mensajes se borran automáticamente cada lunes.</li>
+          </ul>
+        </> },
         { id: "propiedad", t: "Propiedad intelectual", c: <p>La marca Doshi, sus personajes, diseños, fotos y textos de la tienda pertenecen a {SITE.legalName}. No puedes copiarlos, reproducirlos ni usarlos con fines comerciales sin nuestra autorización escrita.</p> },
         { id: "cambios", t: "Cambios a estos términos", c: <p>Podemos actualizar estos términos. Los cambios rigen desde su publicación y no afectan las compras que ya hiciste. Si el cambio es importante, te pediremos aceptarlo de nuevo.</p> },
         { id: "ley", t: "Ley aplicable y reclamos", c: <p>Estos términos se rigen por las leyes de Colombia. Si tienes un problema, escríbenos primero a {mail} y lo resolvemos contigo. También puedes acudir a la <b>Superintendencia de Industria y Comercio (SIC)</b>, autoridad de protección al consumidor.</p> },

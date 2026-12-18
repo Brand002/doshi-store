@@ -269,6 +269,25 @@ export const chatMessages = pgTable(
   (t) => [index("chat_msg_conv_idx").on(t.conversationId, t.createdAt)],
 );
 
+/* ───────── Chat general (comunidad): solo texto, se borra cada semana ───────── */
+export const communityMessages = pgTable(
+  "community_messages",
+  {
+    id: id(),
+    author: text("author").notNull(), // nombre que se muestra: "Andrés G." o "Doshi #1234"
+    userId: text("user_id"),
+    visitor: text("visitor").notNull(), // id anónimo del navegador (para moderar y limitar spam)
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 6 }).notNull().defaultNow(),
+  },
+  (t) => [index("community_created_idx").on(t.createdAt)],
+);
+/** Bloqueos del chat general (por visitante o cuenta) */
+export const communityBans = pgTable("community_bans", {
+  key: text("key").primaryKey(), // "v:<visitor>" o "u:<userId>"
+  until: timestamp("until", { withTimezone: true }).notNull(),
+});
+
 /** Fotos que el cliente envía por el chat (ej. su pedido recibido para publicar en redes). Se borran a los 5 días. */
 export const chatPhotos = pgTable(
   "chat_photos",

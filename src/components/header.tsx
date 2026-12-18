@@ -75,6 +75,7 @@ export async function Header() {
             <hr className="my-3 border-doshi-100" />
             <p className="px-3 pb-1 text-xs font-black uppercase tracking-wider text-doshi-700">Ayuda</p>
             <nav className="space-y-0.5">
+              <Link href="/comunidad" className={drawerLink}><span className="flex items-center gap-2.5"><ChatIcon className="h-4 w-4" />Chat de los doshis</span></Link>
               <Link href="/ayuda#preguntas" className={drawerLink}><span className="flex items-center gap-2.5"><HelpIcon className="h-4 w-4" />Preguntas frecuentes</span></Link>
               <Link href="/ayuda#asesor" className={drawerLink}><span className="flex items-center gap-2.5"><ChatIcon className="h-4 w-4" />Ayuda con un asesor</span></Link>
             </nav>

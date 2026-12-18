@@ -315,6 +315,20 @@ const STATEMENTS = [
    )`,
   `CREATE INDEX IF NOT EXISTS "chat_photos_conv_idx" ON "chat_photos" ("conversation_id")`,
   `CREATE INDEX IF NOT EXISTS "chat_photos_created_idx" ON "chat_photos" ("created_at")`,
+  // Chat general de la comunidad (solo texto, se borra cada semana)
+  `CREATE TABLE IF NOT EXISTS "community_messages" (
+     "id" text PRIMARY KEY NOT NULL,
+     "author" text NOT NULL,
+     "user_id" text,
+     "visitor" text NOT NULL,
+     "content" text NOT NULL,
+     "created_at" timestamp(6) with time zone DEFAULT now() NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS "community_created_idx" ON "community_messages" ("created_at")`,
+  `CREATE TABLE IF NOT EXISTS "community_bans" (
+     "key" text PRIMARY KEY NOT NULL,
+     "until" timestamp with time zone NOT NULL
+   )`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

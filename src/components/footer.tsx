@@ -20,6 +20,7 @@ export async function Footer() {
         <div>
           <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-doshi-700">Ayuda</h3>
           <ul className="space-y-2">
+            <li><Link href="/comunidad" className="text-gray-600 hover:text-doshi-700">🐾 Chat de los doshis</Link></li>
             <li><Link href="/ayuda#preguntas" className="text-gray-600 hover:text-doshi-700">❓ Preguntas frecuentes</Link></li>
             <li><Link href="/ayuda#asesor" className="text-gray-600 hover:text-doshi-700">💬 Ayuda con un asesor</Link></li>
             <li><Link href="/terminos" className="text-gray-600 hover:text-doshi-700">Términos y condiciones</Link></li>
