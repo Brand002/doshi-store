@@ -5,7 +5,9 @@ type M = { id: string; author: string; member: boolean; content: string; created
 const hour = (iso: string) => new Date(iso).toLocaleString("es-CO", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 /** Chat general de la comunidad: solo texto, se actualiza solo y se borra cada lunes. `admin` muestra botones para moderar. */
-export function CommunityChat({ admin = false, fullscreen = false }: { admin?: boolean; fullscreen?: boolean }) {
+/** `panel`: ventana flotante igual a la del chat con asesor (pantalla completa en celular). */
+export function CommunityChat({ admin = false, panel = false, onClose }: { admin?: boolean; panel?: boolean; onClose?: () => void }) {
+  const fullscreen = panel;
   const [msgs, setMsgs] = useState<M[]>([]);
   const [me, setMe] = useState<{ name: string; member: boolean } | null>(null);
   const [text, setText] = useState("");
@@ -17,7 +19,7 @@ export function CommunityChat({ admin = false, fullscreen = false }: { admin?: b
   // Pantalla completa (como el chat con asesor): ocupa el área visible, también con el teclado abierto, y la página no se mueve
   const [vp, setVp] = useState<{ h: number; top: number } | null>(null);
   useEffect(() => {
-    if (!fullscreen) return;
+    if (!fullscreen || window.matchMedia("(min-width: 640px)").matches) { setVp(null); return; } // en computador es una ventana flotante
     const vv = window.visualViewport;
     const update = () => setVp(vv ? { h: vv.height, top: vv.offsetTop } : { h: window.innerHeight, top: 0 });
     update();
@@ -78,20 +80,19 @@ export function CommunityChat({ admin = false, fullscreen = false }: { admin?: b
   }
 
   const shell = fullscreen
-    ? "fixed inset-x-0 top-0 z-[80] flex h-[100dvh] flex-col overflow-hidden bg-white dark:bg-[#140e22] sm:left-1/2 sm:right-auto sm:w-full sm:max-w-2xl sm:-translate-x-1/2 sm:border-x sm:border-doshi-100 sm:shadow-2xl"
+    ? "fixed inset-x-0 top-0 z-[60] flex h-[100dvh] flex-col overflow-hidden bg-white dark:bg-[#140e22] sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-3rem)] sm:w-[390px] sm:rounded-2xl sm:border sm:border-doshi-100 sm:shadow-2xl"
     : "card flex h-[70vh] min-h-[420px] flex-col overflow-hidden p-0";
   return (
     <>
-    {fullscreen && <div className="fixed inset-0 z-[79] bg-doshi-950/60" aria-hidden />}
-    <div className={shell} style={fullscreen && vp ? { height: vp.h, top: vp.top } : undefined}>
+    <div role={fullscreen ? "dialog" : undefined} aria-label={fullscreen ? "Chat de los doshis" : undefined} className={shell} style={fullscreen && vp ? { height: vp.h, top: vp.top, bottom: "auto" } : undefined}>
       {fullscreen && (
         <header className="flex shrink-0 items-center gap-3 bg-gradient-to-r from-doshi-700 to-doshi-500 px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] text-white">
-          <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign("/"))} aria-label="Salir del chat" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl hover:bg-white/15">←</button>
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-xl">🐾</span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-black leading-tight">Chat de los doshis</p>
             <p className="truncate text-xs text-white/80">Comunidad · solo texto · se borra cada lunes</p>
           </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar el chat de los doshis" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl hover:bg-white/15">✕</button>
         </header>
       )}
       <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-doshi-50/40 px-4 py-4 text-sm">

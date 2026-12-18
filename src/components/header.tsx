@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OpenCommunityButton } from "./community-widget";
 import { getSession } from "@/lib/auth";
 import { getCategoriesWithCount } from "@/lib/queries";
 import { logoutAction } from "@/app/actions/auth";
@@ -110,10 +111,9 @@ export async function Header() {
             </>
           )}
           {/* Chat de la comunidad: siempre visible */}
-          <Link href="/comunidad" aria-label="Chat de los doshis" title="Chat de los doshis"
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-doshi-100 px-2.5 text-sm font-black text-doshi-800 transition hover:bg-doshi-200">
+          <OpenCommunityButton className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-doshi-100 px-2.5 text-sm font-black text-doshi-800 transition hover:bg-doshi-200">
             <span className="text-lg leading-none">🐾</span><span className="hidden lg:inline">Chat doshis</span>
-          </Link>
+          </OpenCommunityButton>
           {/* Celular: acceso directo al perfil, al lado del carrito */}
           <Link href={s ? "/cuenta" : "/login"} aria-label={s ? "Mi cuenta" : "Ingresar"}
             className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-1 text-doshi-900 transition hover:bg-doshi-100 md:hidden">

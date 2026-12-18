@@ -2,7 +2,6 @@
 import { safeInternalPath } from "@/lib/safe-path";
 import { ZoomImg } from "./image-lightbox";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ChatMark } from "@/components/logo";
 import { useBrand } from "@/components/brand-context";
@@ -128,7 +127,12 @@ const saveConv = (c: Conv | null) => {
 };
 
 export function ChatWidget() {
-  const pathname = usePathname();
+  const [community, setCommunity] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => { const v = !!(e as CustomEvent).detail; setCommunity(v); if (v) setOpen(false); };
+    window.addEventListener("doshi:community", on);
+    return () => window.removeEventListener("doshi:community", on);
+  }, []);
   const brandTexts = useBrand().appearance.texts;
   const [open, setOpen] = useState(false);
   const [conv, setConv] = useState<Conv | null>(null);
@@ -349,7 +353,7 @@ export function ChatWidget() {
   const lastBot = [...msgs].reverse().find((m) => m.role !== "user");
   const offerHandoff = !human && !busy && lastBot?.role === "bot" && /\[ASESOR\]/.test(lastBot.content);
 
-  if (pathname?.startsWith("/comunidad")) return null; // en el chat de los doshis no se muestra el botón del asesor
+  if (community) return null; // con el chat de los doshis abierto no se muestra el botón del asesor
   return (
     <>
       {!open && unread > 0 && msgs.some((m) => hasPdf(m) && m.createdAt > loadSeen()) && (
