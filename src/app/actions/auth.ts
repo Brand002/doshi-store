@@ -115,7 +115,12 @@ export async function updateProfileAction(_: FormState, fd: FormData): Promise<F
   const co = colombianProfile(parsed.data);
   if (!co.ok) return { error: co.error };
   await db.update(users).set(co.data).where(eq(users.id, me.id));
-  return { ok: "Datos actualizados ✔" };
+  // También en sus chats y en los pedidos que aún no se han despachado
+  const { syncProfileToOrders } = await import("@/lib/profile-sync");
+  const n = await syncProfileToOrders(me.id, me, { ...me, ...co.data }).catch((e) => { console.error("[perfil] sincronizar pedidos:", e); return 0; });
+  const { revalidatePath } = await import("next/cache");
+  revalidatePath("/cuenta", "layout");
+  return { ok: n ? `Datos actualizados ✔ También se actualizaron en ${n} ${n === 1 ? "pedido que aún no se ha enviado" : "pedidos que aún no se han enviado"}.` : "Datos actualizados ✔" };
 }
 
 export async function changePasswordAction(_: FormState, fd: FormData): Promise<FormState> {

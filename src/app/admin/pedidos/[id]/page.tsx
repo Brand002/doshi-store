@@ -115,6 +115,9 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
             <div>
               <h2 className="mb-2 font-black">📦 Enviar a</h2>
               <p className="font-bold">{o.shipName}</p>
+              {o.user && o.user.name.trim().toLowerCase() !== o.shipName.trim().toLowerCase() && (
+                <p className="text-xs text-gray-500">Nombre actual de la cuenta: <b className="text-gray-700">{o.user.name}</b>{o.ecOrderId || o.shipments.length ? " (la guía salió con el nombre de arriba)" : ""}</p>
+              )}
               <p className="text-sm">{o.shipAddress}</p>
               <p className="text-sm">{o.shipCity}, {o.shipDepartment}, {o.shipCountry} {o.shipPostalCode}</p>
               <p className="mt-2 text-sm">📞 {o.shipPhone}</p>

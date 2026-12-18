@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, type SQL , sql } from "drizzle-orm";
 import { db, orders, orderStatusEnum, type OrderStatus } from "@/db";
 import { formatCOP, formatDate, STATUS_LABEL } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
@@ -18,10 +18,10 @@ export default async function AdminOrders({ searchParams }: { searchParams: { es
   const where: (SQL | undefined)[] = [estado ? eq(orders.status, estado) : undefined];
   if (searchParams.q) {
     const t = `%${searchParams.q}%`;
-    where.push(or(ilike(orders.reference, t), ilike(orders.shipName, t), ilike(orders.shipEmail, t), ilike(orders.shipDocument, t)));
+    where.push(or(ilike(orders.reference, t), ilike(orders.shipName, t), ilike(orders.shipEmail, t), ilike(orders.shipDocument, t), sql`${orders.userId} IN (SELECT id FROM users WHERE name ILIKE ${t})`));
   }
   const [rows, counts] = await Promise.all([
-    db.query.orders.findMany({ where: and(...where), orderBy: desc(orders.createdAt), with: { items: true }, limit: 200 }),
+    db.query.orders.findMany({ where: and(...where), orderBy: desc(orders.createdAt), with: { items: true, user: { columns: { name: true } } }, limit: 200 }),
     db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status),
   ]);
   const n = (s: string) => counts.find((c) => c.status === s)?.n ?? 0;
@@ -60,7 +60,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: { es
                 </div>
                 <span className="font-black">{formatCOP(o.total)}</span>
               </div>
-              <p className="text-sm">{o.shipName} · <span className="text-gray-500">{o.shipCity}</span></p>
+              <p className="text-sm">{o.shipName}{o.user && o.user.name.trim().toLowerCase() !== o.shipName.trim().toLowerCase() && <span className="text-xs text-gray-500"> (cuenta: {o.user.name})</span>} · <span className="text-gray-500">{o.shipCity}</span></p>
               <div className="text-xs text-gray-600">{o.items.map((i) => <div key={i.id}>{i.quantity} × {i.name}</div>)}</div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={o.status} />
@@ -90,7 +90,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: { es
               return (
                 <tr key={o.id} className="align-top hover:bg-doshi-50/40">
                   <td className="td"><Link href={`/admin/pedidos/${o.id}`} className="font-bold text-doshi-700 hover:underline">{o.reference}</Link><div className="text-xs text-gray-500">{formatDate(o.createdAt)}</div></td>
-                  <td className="td">{o.shipName}<div className="text-xs text-gray-500">{o.shipCity}, {o.shipDepartment}</div></td>
+                  <td className="td">{o.shipName}{o.user && o.user.name.trim().toLowerCase() !== o.shipName.trim().toLowerCase() && <div className="text-xs text-gray-500">Cuenta: {o.user.name}</div>}<div className="text-xs text-gray-500">{o.shipCity}, {o.shipDepartment}</div></td>
                   <td className="td text-xs text-gray-600">{o.items.map((i) => <div key={i.id}>{i.quantity} × {i.name}</div>)}</td>
                   <td className="td"><StatusBadge status={o.status} />{o.paymentMethod && <div className="mt-1 text-xs text-gray-500">{o.paymentMethod === "TRANSFER" ? "Transferencia" : o.paymentMethod}</div>}
                     {o.wompiTransactionId?.startsWith("DEMO-") && <span className="badge mt-1 bg-amber-100 text-amber-800">Pago de prueba</span>}</td>
