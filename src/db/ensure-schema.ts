@@ -303,6 +303,18 @@ const STATEMENTS = [
   // Se les pone como fecha de pago su última actualización y quedan como "pago confirmado por la tienda" (sin comisión).
   `UPDATE "orders" SET "paid_at" = COALESCE("updated_at", "created_at"), "payment_status" = 'APPROVED', "payment_method" = COALESCE("payment_method", 'MANUAL')
     WHERE "paid_at" IS NULL AND "status" IN ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED')`,
+  // Fotos que el cliente envía por el chat (se borran a los 5 días)
+  `CREATE TABLE IF NOT EXISTS "chat_photos" (
+     "id" text PRIMARY KEY NOT NULL,
+     "conversation_id" text NOT NULL REFERENCES "chat_conversations"("id") ON DELETE cascade,
+     "mime" text NOT NULL,
+     "data" bytea NOT NULL,
+     "size" integer NOT NULL,
+     "can_publish" boolean DEFAULT false NOT NULL,
+     "created_at" timestamp with time zone DEFAULT now() NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS "chat_photos_conv_idx" ON "chat_photos" ("conversation_id")`,
+  `CREATE INDEX IF NOT EXISTS "chat_photos_created_idx" ON "chat_photos" ("created_at")`,
 ];
 
 const g = globalThis as unknown as { __schemaReady?: Promise<void> };

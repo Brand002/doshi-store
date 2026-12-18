@@ -11,6 +11,7 @@ export async function GET(req: Request) {
   const me = await getCurrentUser();
   if (!me || me.role !== "ADMIN") return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const filtro = new URL(req.url).searchParams.get("filtro") ?? "abiertos";
+  if (filtro !== "contador") { const { cleanupChatPhotos } = await import("@/lib/chat-photos"); await cleanupChatPhotos(); } // fotos de más de 5 días
 
   const [{ waiting }] = await db.select({ waiting: count() }).from(chatConversations).where(eq(chatConversations.status, "waiting"));
   if (filtro === "contador") {

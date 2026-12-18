@@ -234,7 +234,8 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
                   <div key={m.id} className={right ? "flex justify-end" : "flex justify-start"}>
                     <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${right ? "rounded-br-sm bg-emerald-600 text-white" : m.role === "bot" ? "rounded-bl-sm border border-doshi-100 bg-doshi-50 text-gray-700" : "rounded-bl-sm border bg-white text-gray-900"}`}>
                       <p className={`text-[11px] font-bold ${right ? "text-emerald-100" : "text-gray-400"}`}>{m.role === "bot" ? "🤖 Bot" : m.role === "admin" ? `${m.authorName ?? "Asesor"}` : c.name} · {time(m.createdAt)}</p>
-                      <p className="whitespace-pre-wrap leading-relaxed">{(m.role === "bot" ? clean(m.content) : m.content).replace(/\[\[proof:[\w-]+\|(img|pdf)\]\]/g, "").trim()}</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">{(m.role === "bot" ? clean(m.content) : m.content).replace(/\[\[proof:[\w-]+\|(img|pdf)\]\]/g, "").replace(/\[\[photo:[\w-]+\]\]/g, "").trim()}</p>
+                      {[...m.content.matchAll(/\[\[photo:([\w-]{1,64})\]\]/g)].map((p) => <AdminPhoto key={p[1]} id={p[1]} />)}
                       {[...m.content.matchAll(/\[\[proof:([\w-]{1,64})\|(img|pdf)\]\]/g)].map((p) => (
                         <a key={p[1]} href={`/api/payment-proofs/${p[1]}`} target="_blank" rel="noopener" className="mt-1 block">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -247,6 +248,10 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               })}
             </div>
 
+            <div className="flex shrink-0 gap-2 overflow-x-auto border-t bg-gray-50 px-3 py-2">
+              <button type="button" disabled={sending} className="shrink-0 rounded-full border border-doshi-200 bg-white px-3 py-1 text-xs font-bold text-doshi-700 hover:bg-doshi-50"
+                onClick={() => setText(`¡Hola ${c.name.split(" ")[0]}! 💜 ¿Ya te llegó tu pedido? Nos encantaría ver cómo quedó: si quieres, envíanos una foto con el botón 📎 → "Enviar una foto" y, si nos autorizas, la compartimos en nuestras redes. ¡Gracias!`)}>📷 Pedir foto del pedido</button>
+            </div>
             <form className="flex items-end gap-2 border-t p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act("reply", text.trim()); }}>
               <textarea
                 rows={2}
@@ -262,6 +267,20 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
           </>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Foto que envió el cliente: se ve en grande y se puede descargar para publicarla. Se borra a los 5 días. */
+function AdminPhoto({ id }: { id: string }) {
+  const [gone, setGone] = useState(false);
+  const src = `/api/chat/photos/${id}`;
+  if (gone) return <p className="mt-1 text-xs italic opacity-80">🕓 Foto borrada (se guardan 5 días)</p>;
+  return (
+    <div className="mt-1">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <a href={src} target="_blank" rel="noopener"><img src={src} alt="Foto del cliente" onError={() => setGone(true)} onLoad={(e) => { const box = (e.currentTarget as HTMLElement).closest(".overflow-y-auto"); if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 400) box.scrollTo({ top: box.scrollHeight }); }} className="max-h-64 rounded-lg border object-contain" /></a>
+      <a href={`${src}?descargar=1`} className="mt-1 inline-block text-xs font-bold underline">⬇️ Descargar foto</a>
     </div>
   );
 }

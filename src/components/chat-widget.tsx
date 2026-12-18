@@ -44,7 +44,21 @@ function ProofThumb({ id, kind }: { id: string; kind: string }) {
     : <a href={href} target="_blank" rel="noopener"><img src={href} alt="Comprobante" className="mt-1 max-h-48 rounded-lg border border-white/30 object-contain" /></a>;
 }
 
+const PHOTO_TAG = /\[\[photo:([\w-]{1,64})\]\]/;
+
+/** Foto que el cliente envió por el chat. Se borra a los 5 días: entonces se muestra un aviso. */
+function PhotoThumb({ id }: { id: string }) {
+  const [gone, setGone] = useState(false);
+  const c = typeof window !== "undefined" ? loadConv() : null;
+  const src = `/api/chat/photos/${id}${c ? `?c=${encodeURIComponent(c.id)}&t=${encodeURIComponent(c.token)}` : ""}`;
+  if (gone) return <p className="mt-1 rounded-lg bg-white/20 px-2 py-1 text-xs">🕓 Foto ya no disponible (se guardan 5 días)</p>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <a href={src} target="_blank" rel="noopener"><img src={src} alt="Foto enviada" onError={() => setGone(true)} onLoad={(e) => { const box = (e.currentTarget as HTMLElement).closest(".overflow-y-auto"); if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 400) box.scrollTo({ top: box.scrollHeight }); }} className="mt-1 max-h-56 rounded-lg border border-white/30 object-contain" /></a>;
+}
+
 function UserText({ text }: { text: string }) {
+  const p = PHOTO_TAG.exec(text);
+  if (p) return <><p className="whitespace-pre-wrap">{text.replace(PHOTO_TAG, "").trim()}</p><PhotoThumb id={p[1]} /></>;
   const m = PROOF_TAG.exec(text);
   if (!m) return <p className="whitespace-pre-wrap">{text}</p>;
   return <><p className="whitespace-pre-wrap">{text.replace(PROOF_TAG, "").trim()}</p><ProofThumb id={m[1]} kind={m[2]} /></>;
@@ -110,6 +124,10 @@ export function ChatWidget() {
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const [attach, setAttach] = useState(false); // menú del 📎
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null); // foto elegida, antes de enviarla
+  const [publish, setPublish] = useState(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef(open);
   openRef.current = open;
@@ -247,6 +265,26 @@ export function ChatWidget() {
     finally { setBusy(false); }
   }
 
+  /** Envía una foto (ej. del pedido recibido). Se reduce en el navegador para que pese poco. */
+  async function sendPhoto() {
+    if (busy || !photo) return;
+    setBusy(true); setError(null);
+    try {
+      const fd = new FormData();
+      if (conv) { fd.append("id", conv.id); fd.append("token", conv.token); }
+      fd.append("file", await fileToField(await compressImage(photo.file, { maxSide: 1600, quality: 0.8 })));
+      fd.append("publish", publish ? "1" : "0");
+      const res = await fetch("/api/chat/photo", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "No se pudo enviar la foto.");
+      if (data.id && data.token && (!conv || conv.id !== data.id)) { const c = { id: data.id, token: data.token }; setConv(c); saveConv(c); }
+      if (data.status) setStatus(data.status);
+      merge(data.messages ?? []);
+      URL.revokeObjectURL(photo.url); setPhoto(null);
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
   async function handoff() {
     if (busy) return;
     setBusy(true);
@@ -345,10 +383,37 @@ export function ChatWidget() {
             {error && <p className="text-center text-xs font-semibold text-red-600">{error}</p>}
           </div>
 
-          <form className="flex shrink-0 items-end gap-2 border-t border-doshi-100 p-3" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+          {photo && (
+            <div className="shrink-0 border-t border-doshi-100 bg-doshi-50/60 p-3">
+              <div className="flex gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.url} alt="Foto a enviar" className="h-20 w-20 shrink-0 rounded-lg border object-cover" />
+                <div className="min-w-0 flex-1 text-xs">
+                  <label className="flex cursor-pointer items-start gap-2 text-gray-700">
+                    <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-doshi-600" />
+                    <span>Autorizo a Doshi Store a publicar esta foto en sus redes sociales (sin mis datos personales).</span>
+                  </label>
+                  <p className="mt-1 text-[11px] text-gray-500">La foto se guarda solo 5 días.</p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" onClick={() => { URL.revokeObjectURL(photo.url); setPhoto(null); }} className="btn-secondary px-3 py-1.5 text-xs">Cancelar</button>
+                    <button type="button" onClick={sendPhoto} disabled={busy} className="btn-primary px-3 py-1.5 text-xs">{busy ? "Enviando…" : "📷 Enviar foto"}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          <form className="relative flex shrink-0 items-end gap-2 border-t border-doshi-100 p-3" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) sendProof(f); }} />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} title="Enviar comprobante de pago (foto o PDF)" aria-label="Adjuntar comprobante de pago"
+            <input ref={photoRef} type="file" accept="image/*" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { if (photo) URL.revokeObjectURL(photo.url); setPhoto({ file: f, url: URL.createObjectURL(f) }); setPublish(true); } }} />
+            {attach && (
+              <div role="menu" className="absolute bottom-full left-3 z-10 mb-2 w-64 overflow-hidden rounded-xl border border-doshi-100 bg-white text-sm shadow-xl">
+                <button type="button" role="menuitem" onClick={() => { setAttach(false); photoRef.current?.click(); }} className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-doshi-50">📷 <span><b>Enviar una foto</b><span className="block text-xs text-gray-500">Por ejemplo, de tu pedido recibido</span></span></button>
+                <button type="button" role="menuitem" onClick={() => { setAttach(false); fileRef.current?.click(); }} className="flex w-full items-center gap-2 border-t px-3 py-2.5 text-left hover:bg-doshi-50">🧾 <span><b>Comprobante de pago</b><span className="block text-xs text-gray-500">Foto o PDF de tu transferencia</span></span></button>
+              </div>
+            )}
+            <button type="button" onClick={() => setAttach((a) => !a)} disabled={busy} title="Adjuntar foto o comprobante" aria-label="Adjuntar foto o comprobante" aria-expanded={attach}
               className="grid h-[44px] w-10 shrink-0 place-items-center rounded-xl border border-doshi-200 text-lg text-doshi-700 hover:bg-doshi-50 disabled:opacity-50">📎</button>
             <textarea
               ref={inputRef}

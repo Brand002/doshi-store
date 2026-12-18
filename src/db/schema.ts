@@ -269,6 +269,21 @@ export const chatMessages = pgTable(
   (t) => [index("chat_msg_conv_idx").on(t.conversationId, t.createdAt)],
 );
 
+/** Fotos que el cliente envía por el chat (ej. su pedido recibido para publicar en redes). Se borran a los 5 días. */
+export const chatPhotos = pgTable(
+  "chat_photos",
+  {
+    id: id(),
+    conversationId: text("conversation_id").notNull().references(() => chatConversations.id, { onDelete: "cascade" }),
+    mime: text("mime").notNull(),
+    data: bytea("data").notNull(),
+    size: integer("size").notNull(),
+    canPublish: boolean("can_publish").notNull().default(false), // el cliente autorizó publicarla en redes
+    createdAt: createdAt(),
+  },
+  (t) => [index("chat_photos_conv_idx").on(t.conversationId), index("chat_photos_created_idx").on(t.createdAt)],
+);
+
 /* ───────── Recuperación de contraseña (código de 6 dígitos por correo) ───────── */
 
 export const passwordResets = pgTable(
