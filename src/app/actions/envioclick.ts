@@ -21,7 +21,7 @@ export async function generateEcGuideAction(_: EcState, fd: FormData): Promise<E
   try {
     const r = await generateEcGuide(p.data.orderId, { ...p.data, requestPickup: fd.get("requestPickup") === "on" });
     refresh();
-    return { ok: `${r.sandbox ? "🧪 Guía de prueba" : "✅ Guía"} creada con ${r.carrier}${r.tracker ? ` · N.º ${r.tracker}` : ""} · costo ${formatCOP(r.cost)}` };
+    return { ok: `${r.sandbox ? "🧪 Guía de prueba" : "✅ Guía"} creada con ${r.carrier}${r.tracker ? ` · N.º ${r.tracker}` : ""} · costo ${formatCOP(r.cost)}${r.noteCut ? " · ⚠️ La nota del cliente era muy larga y no cupo completa en la guía: escríbela a mano en el paquete." : ""}` };
   } catch (e) {
     return { error: (e as Error).message };
   }

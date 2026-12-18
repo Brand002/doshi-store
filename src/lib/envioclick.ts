@@ -286,6 +286,19 @@ const splitName = (n: string) => {
 };
 const phone10 = (t: string) => t.replace(/\D/g, "").slice(-10);
 
+/** Parte un texto en dos trozos sin cortar palabras (para campos con límite de caracteres) */
+function splitWords(t: string, [a, b]: [number, number]): [string, string] {
+  const take = (txt: string, max: number) => {
+    if (txt.length <= max) return [txt, ""];
+    const cut = txt.lastIndexOf(" ", max);
+    const i = cut > max * 0.5 ? cut : max;
+    return [txt.slice(0, i).trim(), txt.slice(i).trim()];
+  };
+  const [p1, rest] = take(t, a);
+  const [p2] = take(rest, b);
+  return [p1, p2];
+}
+
 export type GuideInput = Pkg & { requestPickup: boolean; pickupDate: string };
 
 export async function generateEcGuide(orderId: string, input?: Partial<GuideInput>) {
@@ -314,7 +327,14 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
   const fragile = await hasFragile(o.items);
   const content = await contentByCategory(o.items);
   const description = fit(fragile ? `FRÁGIL ${content}` : content, 25, fragile ? "FRÁGIL" : "Accesorios de regalo");
-  const data = await ec<{ idOrder: number; tracker: string; url: string }>(sandbox ? "/shipment_sandbox" : "/shipment", {
+  // Nota del cliente (ej. "Conjunto X, torre 5, apto 506"): va en barrio y calle cruzada, que la transportadora imprime
+  // junto a la dirección. Las observaciones (máx. 25 caracteres) llevan "FRAGIL CUIDADO" o el comienzo de la nota.
+  const note = (o.notes ?? "").replace(/\s+/g, " ").trim();
+  const build = (lim: [number, number]) => {
+    const [a, b] = splitWords(note, lim);
+    return { suburb: a || "N/A", crossStreet: b || "N/A", fits: a.length + (b ? b.length + 1 : 0) >= note.length };
+  };
+  const send = (n: ReturnType<typeof build>) => ec<{ idOrder: number; tracker: string; url: string }>(sandbox ? "/shipment_sandbox" : "/shipment", {
     idRate: r.idRate,
     myShipmentReference: o.reference,
     external_order_id: o.reference,
@@ -330,9 +350,18 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
     },
     destination: {
       company: "N/A", ...to, email: o.shipEmail, phone: phone10(o.shipPhone),
-      address: fit(o.shipAddress, 50), suburb: "N/A", crossStreet: "N/A", reference: fit(fragile ? ["FRAGIL CUIDADO", o.notes].filter(Boolean).join(". ") : o.notes, 25), daneCode: daneCode8(dest),
+      address: fit(o.shipAddress, 50), suburb: n.suburb, crossStreet: n.crossStreet, reference: fit(fragile ? "FRAGIL CUIDADO" : note, 25), daneCode: daneCode8(dest),
     },
   });
+  let n = build([40, 35]);
+  let data: Awaited<ReturnType<typeof send>>;
+  try { data = await send(n); }
+  catch (e) {
+    // Si Envíoclick no acepta ese largo en barrio/calle, se reintenta más corto
+    if (!note || !/suburb|crossStreet|barrio|calle/i.test((e as Error).message)) throw e;
+    n = build([25, 25]);
+    data = await send(n);
+  }
   if (!data?.idOrder) throw new Error("Envíoclick no devolvió el número de la guía");
   const cost = rateCost(r);
   await db.update(orders).set({
@@ -344,7 +373,7 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
   }).where(eq(orders.id, o.id));
   // El bot le manda al cliente la guía y su número para rastrear (si falla, la guía igual queda creada)
   await sendGuideMessage(o.id).catch((e) => console.error("[envioclick] mensaje de la guía:", (e as Error).message));
-  return { tracker: data.tracker, carrier: pretty(r.carrier), cost, sandbox };
+  return { tracker: data.tracker, carrier: pretty(r.carrier), cost, sandbox, noteCut: !!note && !n.fits };
 }
 
 /** Mensaje del bot al cliente con la guía (PDF) y el número para rastrear el envío */
