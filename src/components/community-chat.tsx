@@ -5,7 +5,7 @@ type M = { id: string; author: string; member: boolean; content: string; created
 const hour = (iso: string) => new Date(iso).toLocaleString("es-CO", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 /** Chat general de la comunidad: solo texto, se actualiza solo y se borra cada lunes. `admin` muestra botones para moderar. */
-export function CommunityChat({ admin = false }: { admin?: boolean }) {
+export function CommunityChat({ admin = false, fullscreen = false }: { admin?: boolean; fullscreen?: boolean }) {
   const [msgs, setMsgs] = useState<M[]>([]);
   const [me, setMe] = useState<{ name: string; member: boolean } | null>(null);
   const [text, setText] = useState("");
@@ -13,6 +13,23 @@ export function CommunityChat({ admin = false }: { admin?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const last = msgs.length ? msgs[msgs.length - 1].createdAt : null;
+
+  // Pantalla completa (como el chat con asesor): ocupa el área visible, también con el teclado abierto, y la página no se mueve
+  const [vp, setVp] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const vv = window.visualViewport;
+    const update = () => setVp(vv ? { h: vv.height, top: vv.offsetTop } : { h: window.innerHeight, top: 0 });
+    update();
+    vv?.addEventListener("resize", update); vv?.addEventListener("scroll", update); window.addEventListener("resize", update);
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow, body.style.overscrollBehavior];
+    html.style.overflow = "hidden"; body.style.overflow = "hidden"; body.style.overscrollBehavior = "none";
+    return () => {
+      vv?.removeEventListener("resize", update); vv?.removeEventListener("scroll", update); window.removeEventListener("resize", update);
+      [html.style.overflow, body.style.overflow, body.style.overscrollBehavior] = prev;
+    };
+  }, [fullscreen]);
 
   const load = useCallback(async (after: string | null) => {
     const res = await fetch(`/api/comunidad${after ? `?after=${encodeURIComponent(after)}` : ""}`, { cache: "no-store" });
@@ -60,8 +77,23 @@ export function CommunityChat({ admin = false }: { admin?: boolean }) {
     load(null).catch(() => {});
   }
 
+  const shell = fullscreen
+    ? "fixed inset-x-0 top-0 z-[80] flex h-[100dvh] flex-col overflow-hidden bg-white dark:bg-[#140e22] sm:left-1/2 sm:right-auto sm:w-full sm:max-w-2xl sm:-translate-x-1/2 sm:border-x sm:border-doshi-100 sm:shadow-2xl"
+    : "card flex h-[70vh] min-h-[420px] flex-col overflow-hidden p-0";
   return (
-    <div className="card flex h-[70vh] min-h-[420px] flex-col overflow-hidden p-0">
+    <>
+    {fullscreen && <div className="fixed inset-0 z-[79] bg-doshi-950/60" aria-hidden />}
+    <div className={shell} style={fullscreen && vp ? { height: vp.h, top: vp.top } : undefined}>
+      {fullscreen && (
+        <header className="flex shrink-0 items-center gap-3 bg-gradient-to-r from-doshi-700 to-doshi-500 px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] text-white">
+          <button type="button" onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign("/"))} aria-label="Salir del chat" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl hover:bg-white/15">←</button>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-xl">🐾</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-black leading-tight">Chat de los doshis</p>
+            <p className="truncate text-xs text-white/80">Comunidad · solo texto · se borra cada lunes</p>
+          </div>
+        </header>
+      )}
       <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-doshi-50/40 px-4 py-4 text-sm">
         {msgs.length === 0 && <p className="py-10 text-center text-gray-500">Aún no hay mensajes esta semana. ¡Saluda a la comunidad! 🐾</p>}
         {msgs.map((m) => (
@@ -89,10 +121,11 @@ export function CommunityChat({ admin = false }: { admin?: boolean }) {
           className="max-h-28 min-h-[44px] min-w-0 flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2.5 text-base focus:border-doshi-500 focus:outline-none focus:ring-2 focus:ring-doshi-200 sm:text-sm" />
         <button type="submit" disabled={busy || !text.trim()} className="btn-primary h-[44px] shrink-0 px-4 disabled:opacity-50" aria-label="Enviar">➤</button>
       </form>
-      <p className="shrink-0 px-3 pb-2 text-[11px] text-gray-400">
+      <p className="shrink-0 px-3 pb-[max(.5rem,env(safe-area-inset-bottom))] text-[11px] text-gray-400">
         {me && !me.member ? <>Escribes como <b>{me.name}</b>. <a href="/login?next=/comunidad" className="font-bold text-doshi-700 underline">Inicia sesión</a> para salir con tu nombre. </> : null}
-        Solo texto · el chat se borra cada lunes · sé amable 💜
+        Solo texto · el chat se borra cada lunes · sé amable 💜 · no compartas datos personales
       </p>
     </div>
+    </>
   );
 }

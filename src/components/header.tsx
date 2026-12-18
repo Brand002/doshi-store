@@ -109,6 +109,11 @@ export async function Header() {
               <Link href="/registro" className="btn-secondary hidden md:inline-flex">Crear cuenta</Link>
             </>
           )}
+          {/* Chat de la comunidad: siempre visible */}
+          <Link href="/comunidad" aria-label="Chat de los doshis" title="Chat de los doshis"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-doshi-100 px-2.5 text-sm font-black text-doshi-800 transition hover:bg-doshi-200">
+            <span className="text-lg leading-none">🐾</span><span className="hidden lg:inline">Chat doshis</span>
+          </Link>
           {/* Celular: acceso directo al perfil, al lado del carrito */}
           <Link href={s ? "/cuenta" : "/login"} aria-label={s ? "Mi cuenta" : "Ingresar"}
             className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-1 text-doshi-900 transition hover:bg-doshi-100 md:hidden">
