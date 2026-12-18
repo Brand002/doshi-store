@@ -5,8 +5,7 @@ import { db, chatConversations, chatMessages, chatPhotos } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { addMessage, messagesAfter, toPublic } from "@/lib/live-chat";
 import { STATUS_LABEL, formatCOP } from "@/lib/utils";
-import { rateLimit } from "@/lib/security";
-import { chatNoticeMail, sendMail } from "@/lib/mail";
+import { notifyChatTaken } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -75,16 +74,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       .set({ status: "active", adminId: me.id, adminName: firstName, adminSeenAt: new Date(), handoffAt: conv.handoffAt ?? new Date() })
       .where(eq(chatConversations.id, conv.id));
     await addMessage(conv.id, "system", `${firstName} se unió al chat 👋`);
+    // Aviso por correo solo cuando el asesor toma el chat (no en cada mensaje, y sin mostrar el contenido)
+    notifyChatTaken(conv, firstName).catch(() => {});
   }
   if (action === "reply") {
     if (!message) return NextResponse.json({ error: "Mensaje vacío" }, { status: 400 });
     const m = await addMessage(conv.id, "admin", message, firstName);
     await db.update(chatConversations).set({ adminSeenAt: new Date() }).where(eq(chatConversations.id, conv.id));
-    // Aviso por correo al cliente (si tiene cuenta), como mucho 1 cada 30 min por chat para no llenarle el buzón
-    if (conv.userId && conv.email && !(await rateLimit(`chatmail:${conv.id}`, 1, 1800)).limited) {
-      const mail = chatNoticeMail(conv.name, firstName, message);
-      sendMail({ to: conv.email, name: conv.name, ...mail }).catch(() => {});
-    }
     return NextResponse.json({ ok: true, message: toPublic(m) });
   }
   return NextResponse.json({ ok: true });

@@ -23,6 +23,8 @@ export async function openOrderChatAction(fd: FormData) {
       .set({ status: "active", adminId: me.id, adminName: first, adminSeenAt: new Date(), handoffAt: conv.handoffAt ?? new Date() })
       .where(eq(chatConversations.id, conv.id));
     await addMessage(conv.id, "system", `${first} de Doshi Store te escribe sobre tu pedido ${o.reference} 👋`);
+    const { notifyChatTaken } = await import("@/lib/mail");
+    await notifyChatTaken(conv, first).catch(() => {});
   }
   redirect(`/admin/chats?chat=${conv.id}`);
 }

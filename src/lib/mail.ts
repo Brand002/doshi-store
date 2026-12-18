@@ -57,20 +57,27 @@ export function mailLayout(title: string, body: string) {
 </table></td></tr></table></body></html>`;
 }
 
-/** Aviso al cliente: el asesor le escribió en el chat de la tienda */
-export function chatNoticeMail(name: string, from: string, preview: string) {
+/** Aviso al cliente: un asesor tomó su chat (sin mostrar el contenido de los mensajes) */
+export function chatTakenMail(name: string, from: string) {
   const first = esc(name.split(" ")[0] || "");
   const link = `${SITE.url.replace(/\/$/, "")}/?chat=1`;
-  const p = preview.length > 300 ? preview.slice(0, 300) + "…" : preview;
   return {
-    subject: `${from} de ${SITE.name} te escribió 💬`,
-    html: mailLayout("Tienes un mensaje nuevo", `
-<p style="margin:0 0 12px">Hola ${first} 👋, ${esc(from)} de ${esc(SITE.name)} te escribió en el chat de la tienda:</p>
-<p style="margin:0 0 16px;background:#f6f0ff;border-radius:14px;padding:12px 16px;white-space:pre-wrap">${esc(p)}</p>
-<p style="margin:0 0 12px;text-align:center"><a href="${link}" style="display:inline-block;background:#8540f5;color:#fff;text-decoration:none;font-weight:bold;border-radius:12px;padding:12px 20px">Responder en el chat</a></p>
+    subject: `Un asesor de ${SITE.name} está atendiendo tu chat 💬`,
+    html: mailLayout("Te están atendiendo", `
+<p style="margin:0 0 12px">Hola ${first} 👋, <b>${esc(from)}</b>, asesor de ${esc(SITE.name)}, tomó tu chat y te va a atender.</p>
+<p style="margin:0 0 16px">Entra a la tienda para ver los mensajes y responder.</p>
+<p style="margin:0 0 12px;text-align:center"><a href="${link}" style="display:inline-block;background:#8540f5;color:#fff;text-decoration:none;font-weight:bold;border-radius:12px;padding:12px 20px">Abrir el chat</a></p>
 <p style="margin:0;font-size:13px;color:#7a728d">Inicia sesión con tu cuenta para ver la conversación.</p>`),
-    text: `Hola ${name.split(" ")[0] || ""}, ${from} de ${SITE.name} te escribió en el chat:\n\n${p}\n\nResponde aquí (inicia sesión): ${link}`,
+    text: `Hola ${name.split(" ")[0] || ""}, ${from}, asesor de ${SITE.name}, tomó tu chat y te va a atender. Entra a la tienda para ver los mensajes (inicia sesión): ${link}`,
   };
+}
+
+/** Envía el aviso "un asesor tomó tu chat" (solo a clientes con cuenta; máx. 1 cada 30 min por chat) */
+export async function notifyChatTaken(conv: { id: string; userId: string | null; email: string | null; name: string }, from: string) {
+  if (!conv.userId || !conv.email) return;
+  const { rateLimit } = await import("@/lib/security");
+  if ((await rateLimit(`chatmail:${conv.id}`, 1, 1800)).limited) return;
+  await sendMail({ to: conv.email, name: conv.name, ...chatTakenMail(conv.name, from) }).catch(() => false);
 }
 
 export function resetCodeMail(name: string, code: string, minutes: number) {

@@ -5,8 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { addMessage, toPublic } from "@/lib/live-chat";
 import { readUpload } from "@/lib/upload-server";
 import { MAX_PHOTO_BYTES, cleanupChatPhotos, sniffImage } from "@/lib/chat-photos";
-import { rateLimit } from "@/lib/security";
-import { chatNoticeMail, sendMail } from "@/lib/mail";
+import { notifyChatTaken } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -29,13 +28,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (conv.status !== "active" || conv.adminId !== me.id) {
     await db.update(chatConversations).set({ status: "active", adminId: me.id, adminName: first, handoffAt: conv.handoffAt ?? new Date() }).where(eq(chatConversations.id, conv.id));
     await addMessage(conv.id, "system", `${first} se unió al chat 👋`);
+    notifyChatTaken(conv, first).catch(() => {});
   }
   const [photo] = await db.insert(chatPhotos).values({ conversationId: conv.id, mime, data: up.data, size: up.size }).returning({ id: chatPhotos.id });
   const caption = String(fd?.get("caption") ?? "").trim().slice(0, 500);
   const m = await addMessage(conv.id, "admin", `${caption || "📷 Foto"}\n[[photo:${photo.id}]]`, first);
   await db.update(chatConversations).set({ adminSeenAt: new Date() }).where(eq(chatConversations.id, conv.id));
-  if (conv.userId && conv.email && !(await rateLimit(`chatmail:${conv.id}`, 1, 1800)).limited) {
-    sendMail({ to: conv.email, name: conv.name, ...chatNoticeMail(conv.name, first, `${caption ? caption + " " : ""}(te envió una foto 📷)`) }).catch(() => {});
-  }
   return NextResponse.json({ ok: true, message: toPublic(m) });
 }

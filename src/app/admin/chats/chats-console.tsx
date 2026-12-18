@@ -163,6 +163,11 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
     return null;
   }
   const [dragging, setDragging] = useState(false);
+  // Foto pegada, arrastrada o elegida: se muestra para confirmar antes de enviarla
+  const [pending, setPending] = useState<{ file: File; url: string } | null>(null);
+  const pick = (f: File) => { setPending((old) => { if (old) URL.revokeObjectURL(old.url); return { file: f, url: URL.createObjectURL(f) }; }); };
+  const cancelPending = () => setPending((old) => { if (old) URL.revokeObjectURL(old.url); return null; });
+  useEffect(() => { setPending((old) => { if (old) URL.revokeObjectURL(old.url); return null; }); }, [sel]); // al cambiar de chat se descarta
 
   async function act(action: "reply" | "take" | "close" | "delete", message?: string) {
     if (!sel) return;
@@ -294,15 +299,24 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               <button type="button" disabled={sending} className="shrink-0 rounded-full border border-doshi-200 bg-white px-3 py-1 text-xs font-bold text-doshi-700 hover:bg-doshi-50"
                 onClick={() => setText(`¡Hola ${c.name.split(" ")[0]}! 💜 ¿Ya te llegó tu pedido? Nos encantaría ver cómo quedó: si quieres, envíanos una foto con el botón 📎 → "Enviar una foto" y, si nos autorizas, la compartimos en nuestras redes. ¡Gracias!`)}>📷 Pedir foto del pedido</button>
             </div>
-            <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) sendPhoto(f); }} />
+            <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) pick(f); }} />
+            {pending && (
+              <div className="flex items-center gap-3 border-t bg-emerald-50/60 px-3 py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={pending.url} alt="Foto a enviar" className="h-16 w-16 shrink-0 rounded-lg border object-cover" />
+                <p className="min-w-0 flex-1 text-xs text-gray-600">¿Enviar esta foto al cliente?{text.trim() ? " Lo que escribiste irá como pie de foto." : ""}</p>
+                <button type="button" onClick={cancelPending} disabled={sending} className="btn-secondary px-3 py-1.5 text-xs">Cancelar</button>
+                <button type="button" disabled={sending} onClick={async () => { const f = pending.file; await sendPhoto(f); cancelPending(); }} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">{sending ? "Enviando…" : "📷 Enviar foto"}</button>
+              </div>
+            )}
             <form className="flex items-end gap-2 border-t p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act("reply", text.trim()); }}>
               <button type="button" disabled={sending} onClick={() => photoRef.current?.click()} title="Enviar una foto al cliente (lo que escribas va como pie de foto)" aria-label="Enviar foto"
                 className="grid h-[52px] w-11 shrink-0 place-items-center rounded-xl border border-gray-300 text-xl hover:bg-gray-50 disabled:opacity-50">📷</button>
               <textarea
-                onPaste={(e) => { const f = imageFrom(e.clipboardData?.items); if (f) { e.preventDefault(); sendPhoto(f); } }}
+                onPaste={(e) => { const f = imageFrom(e.clipboardData?.items); if (f) { e.preventDefault(); pick(f); } }}
                 onDragOver={(e) => { if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) { e.preventDefault(); setDragging(true); } }}
                 onDragLeave={() => setDragging(false)}
-                onDrop={(e) => { setDragging(false); const f = imageFrom(e.dataTransfer.files); if (f) { e.preventDefault(); sendPhoto(f); } }}
+                onDrop={(e) => { setDragging(false); const f = imageFrom(e.dataTransfer.files); if (f) { e.preventDefault(); pick(f); } }}
                 rows={2}
                 value={text}
                 maxLength={2000}
