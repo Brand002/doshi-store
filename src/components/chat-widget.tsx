@@ -104,6 +104,8 @@ function Rich({ text }: { text: string }) {
         if (!l.trim()) return <div key={i} className="h-1.5" />;
         const pdf = PDF_TAG.exec(l);
         if (pdf) return <FileCard key={i} title={pdf[1]} href={pdf[2]} />;
+        const ph = /^\s*\[\[photo:([\w-]{1,64})\]\]\s*$/.exec(l);
+        if (ph) return <PhotoThumb key={i} id={ph[1]} />;
         const bullet = /^\s*[-*•]\s+/.test(l);
         const content = inline(l.replace(/^\s*[-*•]\s+/, ""), `l${i}`);
         return bullet

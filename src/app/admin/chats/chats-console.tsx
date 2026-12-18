@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TrashIcon } from "@/components/icons";
 import { Spinner } from "@/components/forms/submit-button";
+import { compressImage } from "@/lib/image-compress";
+import { fileToField } from "@/lib/upload-client";
 
 type Row = {
   id: string; name: string; email: string | null; userId: string | null; status: "bot" | "waiting" | "active" | "closed";
@@ -125,6 +127,23 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [confirmDel]);
+
+  /** El asesor envía una foto al cliente (se reduce en el navegador; el texto escrito va como pie de foto) */
+  const photoRef = useRef<HTMLInputElement>(null);
+  async function sendPhoto(file: File) {
+    if (!sel) return;
+    setSending(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", await fileToField(await compressImage(file, { maxSide: 1600, quality: 0.82 })));
+      if (text.trim()) fd.append("caption", text.trim());
+      const res = await fetch(`/api/admin/chats/${sel}/photo`, { method: "POST", body: fd });
+      if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? "No se pudo enviar la foto"); return; }
+      setText("");
+      await loadChat(sel, lastAt);
+      loadList().catch(() => {});
+    } finally { setSending(false); }
+  }
 
   async function act(action: "reply" | "take" | "close" | "delete", message?: string) {
     if (!sel) return;
@@ -252,7 +271,10 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               <button type="button" disabled={sending} className="shrink-0 rounded-full border border-doshi-200 bg-white px-3 py-1 text-xs font-bold text-doshi-700 hover:bg-doshi-50"
                 onClick={() => setText(`¡Hola ${c.name.split(" ")[0]}! 💜 ¿Ya te llegó tu pedido? Nos encantaría ver cómo quedó: si quieres, envíanos una foto con el botón 📎 → "Enviar una foto" y, si nos autorizas, la compartimos en nuestras redes. ¡Gracias!`)}>📷 Pedir foto del pedido</button>
             </div>
+            <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) sendPhoto(f); }} />
             <form className="flex items-end gap-2 border-t p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); if (text.trim()) act("reply", text.trim()); }}>
+              <button type="button" disabled={sending} onClick={() => photoRef.current?.click()} title="Enviar una foto al cliente (lo que escribas va como pie de foto)" aria-label="Enviar foto"
+                className="grid h-[52px] w-11 shrink-0 place-items-center rounded-xl border border-gray-300 text-xl hover:bg-gray-50 disabled:opacity-50">📷</button>
               <textarea
                 rows={2}
                 value={text}
