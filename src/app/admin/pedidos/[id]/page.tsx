@@ -88,14 +88,14 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
               )}
             </section>
           )}
-          <section className="card overflow-hidden">
+          <section className="card overflow-hidden md:overflow-visible">
             <h2 className="p-5 pb-2 text-lg font-black">Lista de alistamiento · {units} unidades</h2>
             {(toSign > 0 || toDedicate > 0) && (
               <p className="mx-5 mb-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
                 ✍️ Antes de empacar:{toSign > 0 && <> firmar <b>{toSign}</b> {toSign === 1 ? "unidad" : "unidades"}</>}{toSign > 0 && toDedicate > 0 && " ·"}{toDedicate > 0 && <> escribir <b>{toDedicate}</b> {toDedicate === 1 ? "dedicatoria" : "dedicatorias"} (texto abajo)</>}.
               </p>
             )}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto md:overflow-visible">
             <table className="w-full [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
               <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th hidden text-right sm:table-cell">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
               <tbody className="divide-y divide-gray-100">
@@ -197,7 +197,7 @@ function ItemThumb({ src, alt }: { src: string; alt: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} loading="lazy" className="h-11 w-11 rounded-lg border border-doshi-100 bg-white object-cover" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" aria-hidden className="pointer-events-none invisible absolute left-12 top-1/2 z-40 h-48 w-48 max-w-none -translate-y-1/2 scale-90 rounded-2xl border-4 border-white bg-white object-cover opacity-0 shadow-2xl ring-1 ring-doshi-200 transition duration-150 group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus:visible group-focus:scale-100 group-focus:opacity-100 print:hidden" />
+      <img src={src} alt="" aria-hidden className="pointer-events-none invisible absolute left-12 top-0 z-40 h-48 w-48 max-w-none md:top-1/2 md:-translate-y-1/2 scale-90 rounded-2xl border-4 border-white bg-white object-cover opacity-0 shadow-2xl ring-1 ring-doshi-200 transition duration-150 group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus:visible group-focus:scale-100 group-focus:opacity-100 print:hidden" />
     </span>
   );
 }
