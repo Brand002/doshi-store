@@ -88,19 +88,19 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
               )}
             </section>
           )}
-          <section className="card overflow-hidden md:overflow-visible">
+          <section className="card overflow-hidden">
             <h2 className="p-5 pb-2 text-lg font-black">Lista de alistamiento · {units} unidades</h2>
             {(toSign > 0 || toDedicate > 0) && (
               <p className="mx-5 mb-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
                 ✍️ Antes de empacar:{toSign > 0 && <> firmar <b>{toSign}</b> {toSign === 1 ? "unidad" : "unidades"}</>}{toSign > 0 && toDedicate > 0 && " ·"}{toDedicate > 0 && <> escribir <b>{toDedicate}</b> {toDedicate === 1 ? "dedicatoria" : "dedicatorias"} (texto abajo)</>}.
               </p>
             )}
-            <div className="overflow-x-auto md:overflow-visible">
+            <div className="overflow-x-auto">
             <table className="w-full [&_td]:px-2 [&_th]:px-2 sm:[&_td]:px-4 sm:[&_th]:px-4">
               <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th hidden text-right sm:table-cell">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
               <tbody className="divide-y divide-gray-100">
-                {o.items.map((i) => (
-                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold"><div className="flex items-center gap-3">{i.productId && thumb.get(i.productId) ? <ItemThumb src={thumb.get(i.productId)!} alt={i.name} /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-doshi-50 text-lg">📦</span>}<div className="min-w-0">{(i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name).replace(" · Con firma", "").replace(" · Con dedicatoria", "")}{i.size && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}
+                {o.items.map((i, idx) => (
+                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold"><div className="flex items-center gap-3">{i.productId && thumb.get(i.productId) ? <ItemThumb src={thumb.get(i.productId)!} alt={i.name} up={o.items.length > 1 && idx === o.items.length - 1} /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-doshi-50 text-lg">📦</span>}<div className="min-w-0">{(i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name).replace(" · Con firma", "").replace(" · Con dedicatoria", "")}{i.size && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}
                     {i.firma && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-amber-500 px-2 py-0.5 text-xs font-black text-white">✍️ FIRMAR</span>}
                     {i.dedicatoria && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-pink-500 px-2 py-0.5 text-xs font-black text-white">💌 DEDICATORIA</span>}
                     {i.dedicatoria && <span className="mt-1.5 block whitespace-pre-wrap rounded-lg border-2 border-dashed border-pink-300 bg-pink-50 p-2 text-sm font-normal italic text-pink-900">“{i.dedicatoria}”</span>}
@@ -191,13 +191,13 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
 }
 
 /** Miniatura del producto; al pasar el cursor (o tocarla) se agranda en un recuadro redondeado */
-function ItemThumb({ src, alt }: { src: string; alt: string }) {
+function ItemThumb({ src, alt, up = false }: { src: string; alt: string; up?: boolean }) {
   return (
     <span tabIndex={0} className="group relative h-11 w-11 shrink-0 cursor-zoom-in rounded-lg outline-none">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} loading="lazy" className="h-11 w-11 rounded-lg border border-doshi-100 bg-white object-cover" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" aria-hidden className="pointer-events-none invisible absolute left-12 top-0 z-40 h-48 w-48 max-w-none md:top-1/2 md:-translate-y-1/2 scale-90 rounded-2xl border-4 border-white bg-white object-cover opacity-0 shadow-2xl ring-1 ring-doshi-200 transition duration-150 group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus:visible group-focus:scale-100 group-focus:opacity-100 print:hidden" />
+      <img src={src} alt="" aria-hidden className={`pointer-events-none invisible absolute left-12 z-40 h-40 w-40 max-w-none ${up ? "bottom-0" : "top-0"} scale-90 rounded-2xl border-4 border-white bg-white object-cover opacity-0 shadow-2xl ring-1 ring-doshi-200 transition duration-150 group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus:visible group-focus:scale-100 group-focus:opacity-100 print:hidden`} />
     </span>
   );
 }
