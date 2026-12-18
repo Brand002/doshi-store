@@ -145,6 +145,25 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
     } finally { setSending(false); }
   }
 
+  /** Elimina un mensaje de la conversación (también desaparece del chat del cliente) */
+  async function deleteMessage(id: string) {
+    if (!sel || !confirm("¿Eliminar este mensaje? También se borra del chat del cliente.")) return;
+    const res = await fetch(`/api/admin/chats/${sel}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "deleteMessage", messageId: id }) });
+    if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? "No se pudo eliminar"); return; }
+    setMsgs((prev) => prev.filter((m) => m.id !== id));
+  }
+
+  /** Foto pegada (Ctrl+V) o arrastrada al campo de texto */
+  function imageFrom(list: DataTransferItemList | FileList | null | undefined): File | null {
+    if (!list) return null;
+    for (const it of Array.from(list as ArrayLike<DataTransferItem | File>)) {
+      const f = it instanceof File ? it : it.kind === "file" ? it.getAsFile() : null;
+      if (f && f.type.startsWith("image/")) return f;
+    }
+    return null;
+  }
+  const [dragging, setDragging] = useState(false);
+
   async function act(action: "reply" | "take" | "close" | "delete", message?: string) {
     if (!sel) return;
     setSending(true);
@@ -248,9 +267,12 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
             <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-gray-50/60 px-4 py-4 text-sm">
               {msgs.map((m) => {
                 if (m.role === "system") return <p key={m.id} className="mx-auto max-w-[90%] text-center text-xs text-gray-500">— {m.content} · {time(m.createdAt)} —</p>;
+                const del = <button type="button" onClick={() => deleteMessage(m.id)} title="Eliminar mensaje" aria-label="Eliminar mensaje"
+                  className="self-center rounded-full p-1.5 text-gray-400 opacity-60 transition hover:bg-red-50 hover:text-red-600 hover:opacity-100 group-hover:opacity-100"><TrashIcon className="h-4 w-4" /></button>;
                 const right = m.role === "admin";
                 return (
-                  <div key={m.id} className={right ? "flex justify-end" : "flex justify-start"}>
+                  <div key={m.id} className={`group flex items-start gap-1 ${right ? "justify-end" : "justify-start"}`}>
+                    {right && del}
                     <div className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${right ? "rounded-br-sm bg-emerald-600 text-white" : m.role === "bot" ? "rounded-bl-sm border border-doshi-100 bg-doshi-50 text-gray-700" : "rounded-bl-sm border bg-white text-gray-900"}`}>
                       <p className={`text-[11px] font-bold ${right ? "text-emerald-100" : "text-gray-400"}`}>{m.role === "bot" ? "🤖 Bot" : m.role === "admin" ? `${m.authorName ?? "Asesor"}` : c.name} · {time(m.createdAt)}</p>
                       <p className="whitespace-pre-wrap leading-relaxed">{(m.role === "bot" ? clean(m.content) : m.content).replace(/\[\[proof:[\w-]+\|(img|pdf)\]\]/g, "").replace(/\[\[photo:[\w-]+\]\]/g, "").trim()}</p>
@@ -262,6 +284,7 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
                         </a>
                       ))}
                     </div>
+                    {!right && del}
                   </div>
                 );
               })}
@@ -276,13 +299,17 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               <button type="button" disabled={sending} onClick={() => photoRef.current?.click()} title="Enviar una foto al cliente (lo que escribas va como pie de foto)" aria-label="Enviar foto"
                 className="grid h-[52px] w-11 shrink-0 place-items-center rounded-xl border border-gray-300 text-xl hover:bg-gray-50 disabled:opacity-50">📷</button>
               <textarea
+                onPaste={(e) => { const f = imageFrom(e.clipboardData?.items); if (f) { e.preventDefault(); sendPhoto(f); } }}
+                onDragOver={(e) => { if (Array.from(e.dataTransfer.items).some((i) => i.kind === "file")) { e.preventDefault(); setDragging(true); } }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(e) => { setDragging(false); const f = imageFrom(e.dataTransfer.files); if (f) { e.preventDefault(); sendPhoto(f); } }}
                 rows={2}
                 value={text}
                 maxLength={2000}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim()) act("reply", text.trim()); } }}
-                placeholder={open ? "Escribe tu respuesta al cliente… (Enter para enviar)" : "El chat está cerrado. Si escribes, se vuelve a abrir con el cliente."}
-                className="min-h-[52px] flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                placeholder={open ? "Escribe tu respuesta… (Enter para enviar · pega una imagen con Ctrl+V)" : "El chat está cerrado. Si escribes, se vuelve a abrir con el cliente."}
+                className={`min-h-[52px] flex-1 resize-none rounded-xl border px-3 ${dragging ? "border-emerald-500 bg-emerald-50" : "border-gray-300"} py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200`}
               />
               <button type="submit" disabled={sending || !text.trim()} className="h-[52px] rounded-xl bg-emerald-600 px-4 font-bold text-white hover:bg-emerald-700 disabled:opacity-50">Enviar</button>
             </form>

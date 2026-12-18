@@ -40,7 +40,9 @@ export async function GET(req: Request) {
   const conv = await getConversation(u.searchParams.get("id"), u.searchParams.get("token"));
   if (!conv) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const msgs = await messagesAfter(conv.id, u.searchParams.get("after"));
-  return NextResponse.json({ status: conv.status, adminName: conv.adminName, messages: msgs.map(toPublic) });
+  // ids de todos los mensajes: el chat quita los que el asesor haya eliminado
+  const ids = (await db.select({ id: chatMessages.id }).from(chatMessages).where(eq(chatMessages.conversationId, conv.id))).map((r) => r.id);
+  return NextResponse.json({ status: conv.status, adminName: conv.adminName, messages: msgs.map(toPublic), ids });
 }
 
 const postBody = z.object({

@@ -1,5 +1,6 @@
 "use client";
 import { Spinner } from "@/components/forms/submit-button";
+import { DISPATCH_CUTOFF_HOUR, arrivalDay, bogotaNow, dispatchDay, longDay } from "@/lib/delivery";
 import { ConsentFields } from "@/components/forms/consent-fields";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -130,6 +131,7 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
             <span className="font-bold">{quote.state === "loading" ? <span className="text-gray-400">Calculando…</span> : !shippingReady ? <span className="text-gray-400">—</span> : shipping === 0 ? "Gratis" : formatCOP(shipping)}</span></div>
           {quote.state === "ok" && quote.carrier && <p className="text-xs text-gray-500">🚚 {quote.carrier}{quote.days ? ` · llega en ${quote.days} día${quote.days === 1 ? "" : "s"} hábil${quote.days === 1 ? "" : "es"} aprox.` : ""}</p>}
           {quote.state === "idle" && <p className="text-xs text-gray-500">Elige tu departamento y ciudad para calcular el envío.</p>}
+          {quote.state === "ok" && quote.days ? <DeliveryNote days={quote.days} /> : null}
           {quote.state === "ok" && quote.weightKg != null && quote.weightKg > 1 && shipping > 0 && (
             <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
               ⚖️ Tu pedido pesa aprox. <b>{quote.weightKg.toLocaleString("es-CO")} kg</b>. Las transportadoras cobran por peso: al pasar de 1 kg el envío cuesta más. El valor de arriba ya incluye ese peso.
@@ -177,5 +179,22 @@ export function CheckoutForm({ user, shippingCost, freeFrom, wompiConfigured, de
         )}
       </aside>
     </form>
+  );
+}
+
+/** Cuándo sale y cuándo llegaría el pedido según la hora actual (se recalcula cada minuto) */
+function DeliveryNote({ days }: { days: number }) {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { const tick = () => setNow(bogotaNow()); tick(); const t = setInterval(tick, 60_000); return () => clearInterval(t); }, []);
+  if (!now) return null;
+  const d = dispatchDay(now);
+  const arrive = arrivalDay(d.date, days);
+  return (
+    <div className="mt-1.5 rounded-lg bg-emerald-50 px-2.5 py-2 text-xs text-emerald-900">
+      {d.today
+        ? <>⏰ <b>Paga antes de las {DISPATCH_CUTOFF_HOUR}:00 a. m.</b> y tu pedido sale <b>hoy</b>: llegaría aprox. el <b>{longDay(arrive)}</b>.</>
+        : <>📦 Tu pedido saldría el <b>{longDay(d.date)}</b> y llegaría aprox. el <b>{longDay(arrive)}</b>.</>}
+      <span className="mt-0.5 block text-[11px] text-emerald-800/80">Los pedidos pagados y confirmados antes de las {DISPATCH_CUTOFF_HOUR}:00 a. m. (lunes a viernes) salen el mismo día; después de esa hora salen el siguiente día hábil. Fechas aproximadas, sin contar festivos.</span>
+    </div>
   );
 }

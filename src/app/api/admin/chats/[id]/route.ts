@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
-import { db, chatConversations } from "@/db";
+import { and, eq, inArray } from "drizzle-orm";
+import { db, chatConversations, chatMessages, chatPhotos } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { addMessage, messagesAfter, toPublic } from "@/lib/live-chat";
 import { STATUS_LABEL, formatCOP } from "@/lib/utils";
@@ -34,7 +34,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   return NextResponse.json({ conversation: safe, messages: msgs.map(toPublic), orders });
 }
 
-const body = z.object({ action: z.enum(["reply", "take", "close", "delete"]), message: z.string().trim().max(2000).optional() });
+const body = z.object({ action: z.enum(["reply", "take", "close", "delete", "deleteMessage"]), message: z.string().trim().max(2000).optional(), messageId: z.string().max(64).optional() });
 
 /** POST → responder, tomar el chat, cerrarlo (vuelve el bot) o eliminarlo. */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
@@ -46,6 +46,14 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!conv) return NextResponse.json({ error: "No existe" }, { status: 404 });
   const { action, message } = parsed.data;
   const firstName = me.name.split(" ")[0] || "Asesor";
+
+  if (action === "deleteMessage") {
+    if (!parsed.data.messageId) return NextResponse.json({ error: "Falta el mensaje" }, { status: 400 });
+    const [m] = await db.delete(chatMessages).where(and(eq(chatMessages.id, parsed.data.messageId), eq(chatMessages.conversationId, conv.id))).returning();
+    const photos = m ? [...m.content.matchAll(/\[\[photo:([\w-]{1,64})\]\]/g)].map((x) => x[1]) : [];
+    if (photos.length) await db.delete(chatPhotos).where(and(inArray(chatPhotos.id, photos), eq(chatPhotos.conversationId, conv.id)));
+    return NextResponse.json({ ok: true });
+  }
 
   if (action === "delete") {
     await db.delete(chatConversations).where(eq(chatConversations.id, conv.id));

@@ -6,6 +6,7 @@ import { daneCode, daneCode8 } from "./dane";
 import { getSender, contentByCategory } from "./shipments";
 import { shippingFor } from "./utils";
 import { memo } from "./memo";
+import { PICKUP_CUTOFF, bogotaNow, nextWeekday } from "./delivery";
 
 /* Envíoclick (https://apidoc.envioclickpro.com.co): cotiza con varias transportadoras,
    genera la guía real (con recolección) y da el rastreo. Todas las llamadas salen del servidor. */
@@ -269,11 +270,11 @@ export async function hasFragile(items: { productId: string | null }[]) {
 
 /* ───────── Guías ───────── */
 
-/** Próximo día hábil (lunes a sábado) en hora de Colombia, aaaa-mm-dd */
+/** Día de recolección en hora de Colombia, aaaa-mm-dd: hoy antes del mediodía (lun–vie) o el siguiente día hábil */
 export function nextPickupDate(from = new Date()) {
-  const bog = new Date(from.toLocaleString("en-US", { timeZone: "America/Bogota" }));
-  bog.setDate(bog.getDate() + 1);
-  if (bog.getDay() === 0) bog.setDate(bog.getDate() + 1);
+  const now = bogotaNow(from);
+  const sameDay = now.getDay() >= 1 && now.getDay() <= 5 && (now.getHours() < PICKUP_CUTOFF.h || (now.getHours() === PICKUP_CUTOFF.h && now.getMinutes() < PICKUP_CUTOFF.m));
+  const bog = sameDay ? now : nextWeekday(now); // Envíoclick recoge el mismo día si se pide antes de las 12:30 p. m. (lun–vie)
   return `${bog.getFullYear()}-${String(bog.getMonth() + 1).padStart(2, "0")}-${String(bog.getDate()).padStart(2, "0")}`;
 }
 

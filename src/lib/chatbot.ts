@@ -69,6 +69,7 @@ INFORMACIÓN DE LA TIENDA
 - Para comprar hay que crear cuenta (/registro) o iniciar sesión (/login).
 - Precios en pesos colombianos (COP).
 - Envío: ${process.env.ENVIOCLICK_API_KEY ? "depende de la ciudad; el valor exacto y la transportadora aparecen en el checkout al elegir departamento y ciudad" : formatCOP(shipping)}${free > 0 ? `, gratis en compras desde ${formatCOP(free)}` : ""}. Enviamos a todo ${SITE.country}. El tiempo de entrega depende de la ciudad.
+- DESPACHO: los pedidos pagados y confirmados antes de las 11:00 a. m. (lunes a viernes) salen el mismo día; después de esa hora (o fines de semana) salen el siguiente día hábil. A eso se suman los días de la transportadora que se ven en el checkout. Son tiempos aproximados.
 - Estados de pedido: Pendiente de pago → Pagado · por alistar → Alistando → Enviado (con transportadora y número de guía) → Entregado.
 - El cliente ve sus pedidos, estado y guía en /cuenta. ${transferOn && tset.mode === "transfer" ? "NO aceptamos tarjetas, PSE ni Wompi por ahora: solo transferencia (QR o llave). No menciones esos medios." : `Si un pago fue rechazado no hubo cobro y puede reintentar con "Pagar ahora" en /cuenta. PSE puede tardar unos minutos en confirmarse.`}
 - PAGOS: ${payInfo}

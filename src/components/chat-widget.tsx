@@ -173,6 +173,8 @@ export function ChatWidget() {
     setStatus(data.status);
     setAdminName(data.adminName ?? null);
     merge(data.messages ?? []);
+    // Quita los mensajes que el asesor eliminó
+    if (Array.isArray(data.ids)) { const keep = new Set<string>(data.ids); setMsgs((prev) => prev.filter((m) => m.id === "greeting" || keep.has(m.id))); }
   }, [merge]);
 
   // Enlace del correo "te escribió un asesor" (/?chat=1): abre el chat solo
