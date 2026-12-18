@@ -37,6 +37,11 @@ export default async function ProductPage({ params }: { params: { slug: string }
           {p.category && <span className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-doshi-500"><CategoryIcon name={p.category} className="h-4 w-4" />{p.category}</span>}
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>
           <div className="mt-4"><PriceTag price={p.price} compareAt={p.compareAt} size="lg" /></div>
+          {est?.special && (
+            <p className="mt-3 max-w-md rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              📦 <b>Envío aprox. {formatCOP(est.price)}</b> a Bogotá. Por el tamaño y el empaque ({est.dims.length}×{est.dims.width}×{est.dims.height} cm) el envío puede estar alrededor de este valor; el precio exacto a tu ciudad lo ves en el checkout.
+            </p>
+          )}
           {isLowStock(p.stock) && (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-red-600 px-3 py-1.5 text-sm font-black text-white">
               🔥 ¡Últimas unidades! {p.stock === 1 ? "Queda solo 1" : `Quedan ${p.stock}`}
@@ -51,15 +56,11 @@ export default async function ProductPage({ params }: { params: { slug: string }
           </section>
           <ul className="mt-8 space-y-2 text-sm text-gray-600">
             <li>{wompi ? "🔒 Pago seguro con Wompi: PSE, Visa, Mastercard y Nequi" : "🔒 Pago por transferencia Bre-B (QR o llave) desde cualquier banco o Nequi"}</li>
-            {est ? (
+            {est && !est.special ? (
               <li className="rounded-xl bg-doshi-50 p-3 text-doshi-900">
-                {est.special ? (
-                  <>📦 <b>Envío aprox. {formatCOP(est.price)}</b> a Bogotá. Por el tamaño y el empaque ({est.dims.length}×{est.dims.width}×{est.dims.height} cm) el envío puede estar alrededor de este valor; el precio exacto a tu ciudad lo ves en el checkout.</>
-                ) : (
-                  <>🚚 <b>Envío estándar desde {formatCOP(est.price)}</b> (referencia a Bogotá). Puede variar según tu ciudad, el peso y el tamaño del pedido; el valor exacto lo ves en el checkout.</>
-                )}
+                🚚 <b>Envío estándar desde {formatCOP(est.price)}</b> (referencia a Bogotá). Puede variar según tu ciudad, el peso y el tamaño del pedido; el valor exacto lo ves en el checkout.
               </li>
-            ) : <li>🚚 Envíos a toda Colombia · el valor según tu ciudad lo ves en el checkout</li>}
+            ) : est?.special ? null : <li>🚚 Envíos a toda Colombia · el valor según tu ciudad lo ves en el checkout</li>}
           </ul>
         </div>
       </div>

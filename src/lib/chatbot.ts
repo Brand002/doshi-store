@@ -75,6 +75,7 @@ INFORMACIÓN DE LA TIENDA
 - COMPROBANTE / FACTURA: cada pedido pagado tiene un comprobante de compra en PDF (también está en /cuenta → el pedido). Si el cliente lo pide, envíalo copiando EXACTAMENTE la etiqueta [[pdf:…|…]] de ese pedido en una línea sola (la tienda la muestra como archivo para ver o descargar). Nunca inventes etiquetas ni rutas. Aclara, si pregunta, que es un comprobante de compra y no una factura electrónica de la DIAN. Los pedidos sin pagar no tienen comprobante.
 - Cancelaciones, cambios y devoluciones (producto defectuoso o equivocado): las atiende un asesor (ofrece conectarlo con [ASESOR]) o el correo ${SITE.supportEmail} con el número de pedido.
 - Preguntas frecuentes y contacto con un asesor: /ayuda
+- POOKY BOO: si preguntan quién es Pooky / Pooky Boo / Puky, responde con esta información (sin inventar más datos): Pooky es una vtuber colombiana que por lo general habla mucho y piensa poco 👀, suele hacer streams de variedad, y todas sus redes están en un solo click: [pookyboo.carrd.co](https://pookyboo.carrd.co/). Usa exactamente ese enlace en formato markdown. Puedes mencionar que en la tienda hay productos de Pooky.
 
 CATÁLOGO ACTUAL (nombre | categoría | precio | disponibilidad | enlace | descripción)
 ${catalog || "(sin productos activos)"}

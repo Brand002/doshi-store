@@ -16,7 +16,7 @@ import { openOrderChatAction } from "@/app/actions/order-chat";
 import { ecKeySet, getEcSettings, hasFragile, nextPickupDate, orderWeightKg } from "@/lib/envioclick";
 
 export default async function AdminOrderDetail({ params }: { params: { id: string } }) {
-  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, invoice: { columns: { number: true } }, proofs: { columns: { id: true, mime: true, status: true, source: true, createdAt: true, reviewNote: true, reviewedBy: true }, orderBy: (p, { desc }) => [desc(p.createdAt)] }, user: { columns: { email: true, name: true } } } });
+  const o = await db.query.orders.findFirst({ where: eq(orders.id, params.id), with: { items: true, shipments: true, invoice: { columns: { number: true, issuedAt: true, sentAt: true } }, proofs: { columns: { id: true, mime: true, status: true, source: true, createdAt: true, reviewNote: true, reviewedBy: true }, orderBy: (p, { desc }) => [desc(p.createdAt)] }, user: { columns: { email: true, name: true } } } });
   if (!o) notFound();
   const [ec, fragile] = await Promise.all([getEcSettings(), hasFragile(o.items)]);
   const ow = await orderWeightKg(o.items, ec);
@@ -114,6 +114,22 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
             </table>
             </div>
           </section>
+          {(o.invoice || isPaidOrder(o)) && (
+            <section className="card flex flex-wrap items-center gap-4 p-5">
+              <span className="grid h-14 w-12 shrink-0 place-items-center rounded-lg bg-red-500 text-xs font-black text-white shadow-sm">PDF</span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-black">🧾 Comprobante de compra {o.invoice && <span className="font-mono text-base text-doshi-700">{o.invoice.number}</span>}</h2>
+                <p className="text-xs text-gray-500">
+                  {o.invoice ? <>Generado el {formatDate(o.invoice.issuedAt)} · {o.invoice.sentAt ? <>enviado al cliente por el chat el {formatDate(o.invoice.sentAt)}</> : "aún no se ha enviado por el chat"}</> : "Se genera al abrirlo (el pago ya está aprobado)."}
+                  {" "}Es el mismo que recibe el cliente.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <a href={invoicePath(o.id)} target="_blank" rel="noopener" className="btn-primary px-4 py-2 text-sm">Ver</a>
+                <a href={`${invoicePath(o.id)}?descargar=1`} className="btn-secondary px-4 py-2 text-sm">Descargar</a>
+              </div>
+            </section>
+          )}
 
           <section className="card grid gap-6 p-5 sm:grid-cols-2">
             <div>

@@ -16,6 +16,8 @@ const KEY = "doshi_chat_conv";
 const GREETING: Msg = { id: "greeting", role: "bot", authorName: null, createdAt: "", content: "¡Hola! Soy **Doshi** 🐾, el asistente de la tienda. Te ayudo con productos, precios, envíos, pagos y el estado de tus pedidos. Si lo prefieres, te conecto con un asesor. ¿Qué necesitas?" };
 const SUGGESTIONS = ["¿Qué me recomiendas para regalar?", "¿Dónde está mi pedido?", "¿Cuánto cuesta el envío?", "¿Cómo puedo pagar?"];
 const HANDOFF_TAG = /\s*\[ASESOR\]\s*/g;
+/** Enlaces externos que el bot puede mostrar (solo estos; el resto queda como texto) */
+const EXTERNAL_OK = /^https:\/\/pookyboo\.carrd\.co\/?$/;
 
 /** Convierte **negrita** y [texto](/ruta) en elementos seguros (solo enlaces internos de la tienda). */
 function inline(text: string, keyBase: string): React.ReactNode[] {
@@ -26,6 +28,7 @@ function inline(text: string, keyBase: string): React.ReactNode[] {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1]) { const k = `${keyBase}-${i++}`; out.push(<b key={k}>{inline(m[1], k)}</b>); }
     else if (safeInternalPath(m[3], "") !== "") out.push(<Link key={`${keyBase}-${i++}`} href={m[3]} className="font-bold text-doshi-700 underline underline-offset-2">{m[2]}</Link>);
+    else if (EXTERNAL_OK.test(m[3])) out.push(<a key={`${keyBase}-${i++}`} href={m[3]} target="_blank" rel="noopener noreferrer" className="font-bold text-doshi-700 underline underline-offset-2">{m[2]}</a>);
     else out.push(m[2]);
     last = re.lastIndex;
   }
@@ -181,13 +184,29 @@ export function ChatWidget() {
     })().catch(() => {});
   }, [poll, merge]);
 
-  // Mientras hay un asesor (o se espera uno) se consultan los mensajes nuevos cada pocos segundos
+  // Mensajes nuevos: con asesor cada pocos segundos; con el bot también (cada 15-30 s), porque el asesor
+  // puede escribirle primero al cliente (ej. desde un pedido) y el cliente debe verlo sin pedir un asesor.
   useEffect(() => {
-    if (!conv || status === "bot") return;
+    if (!conv) return;
     const human = status === "waiting" || status === "active";
-    const t = setInterval(() => { poll(conv, lastAt).catch(() => {}); }, human ? (open ? 3500 : 10000) : 20000);
-    return () => clearInterval(t);
+    const tick = () => { if (document.visibilityState === "visible") poll(conv, lastAt).catch(() => {}); };
+    const t = setInterval(tick, human ? (open ? 3500 : 10000) : open ? 15000 : 30000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); };
   }, [conv, status, open, lastAt, poll]);
+
+  // Cliente con sesión y sin chat abierto en este navegador: si el asesor le escribe (se crea un chat nuevo), aparece solo
+  useEffect(() => {
+    if (conv) return;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      const res = await fetch("/api/chat?mine=1", { cache: "no-store" }).catch(() => null);
+      const data = res?.ok ? await res.json().catch(() => null) : null;
+      if (data?.conversation) { setConv(data.conversation); saveConv(data.conversation); setStatus(data.status); setAdminName(data.adminName ?? null); merge(data.messages ?? []); }
+    };
+    const t = setInterval(check, 30000);
+    return () => clearInterval(t);
+  }, [conv, merge]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
