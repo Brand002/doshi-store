@@ -53,7 +53,7 @@ export function mailLayout(title: string, body: string) {
 <tr><td align="center" style="padding:28px 28px 8px"><img src="${site}/icons/doshi-logo.png" width="64" height="64" alt="Doshi Store" style="border-radius:16px;display:block"></td></tr>
 <tr><td align="center" style="padding:4px 28px 0"><h1 style="margin:8px 0 0;font-size:22px;color:#8540f5">${esc(title)}</h1></td></tr>
 <tr><td style="padding:16px 28px 24px;font-size:15px;line-height:1.6">${body}</td></tr>
-<tr><td align="center" style="padding:0 28px 24px;font-size:12px;color:#9b93ae">${esc(SITE.name)} · ${esc(SITE.city)}<br>¿Dudas? Escríbenos a ${esc(SITE.supportEmail)}</td></tr>
+<tr><td align="center" style="padding:0 28px 24px;font-size:12px;color:#9b93ae">${esc(SITE.name)}<br>¿Dudas? Escríbenos a ${esc(SITE.supportEmail)}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

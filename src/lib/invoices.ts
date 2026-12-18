@@ -38,7 +38,7 @@ export async function ensureInvoice(orderId: string) {
     shipping: o.shippingCost,
     total: o.total,
     payment: { method: o.paymentMethod, transactionId: o.wompiTransactionId, paidAt: o.paidAt?.toISOString() ?? null },
-    seller: { name: SITE.legalName || SITE.name, legalId: SITE.legalId, city: SITE.city, taxNote: SITE.taxNote, email: SITE.supportEmail, site: SITE.url.replace(/^https?:\/\//, "") },
+    seller: { name: SITE.legalName || SITE.name, legalId: SITE.legalId, taxNote: SITE.taxNote, email: SITE.supportEmail, site: SITE.url.replace(/^https?:\/\//, "") },
   };
   const year = (o.paidAt ?? new Date()).getFullYear();
   // El número sale del consecutivo: se inserta primero y luego se le pone el número (DS-AAAA-000001)

@@ -347,7 +347,7 @@ export type InvoiceData = {
   shipping: number;
   total: number;
   payment: { method: string | null; transactionId: string | null; paidAt: string | null };
-  seller: { name: string; legalId: string; city: string; taxNote: string; email: string; site: string };
+  seller: { name: string; legalId: string; city?: string; taxNote: string; email: string; site: string };
 };
 
 export const invoices = pgTable("invoices", {

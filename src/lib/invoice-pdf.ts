@@ -164,9 +164,9 @@ export function buildInvoicePdf(inv: { number: string; issuedAt: Date; data: Inv
   /* Cierre */
   font("bold", 11.5); color(PURPLE);
   const ty = Math.min(Math.max(y + 16, H - M - 34), H - M - 24);
-  doc.text("Hecho con cariño en Girardot", CX - 3, ty, { align: "center" });
+  doc.text("Hecho con cariño", CX - 3, ty, { align: "center" });
   // corazoncito dibujado (las fuentes del PDF no traen emojis)
-  const hx = CX - 3 + doc.getTextWidth("Hecho con cariño en Girardot") / 2 + 4, hy = ty - 2.4;
+  const hx = CX - 3 + doc.getTextWidth("Hecho con cariño") / 2 + 4, hy = ty - 2.4;
   fill(PURPLE); doc.circle(hx - 1, hy - 0.6, 1.15, "F"); doc.circle(hx + 1, hy - 0.6, 1.15, "F");
   doc.triangle(hx - 2.1, hy - 0.2, hx + 2.1, hy - 0.2, hx, hy + 2.2, "F");
   footer();

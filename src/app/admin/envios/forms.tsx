@@ -15,7 +15,7 @@ export function EcTest() {
   return (
     <div className="mt-3 space-y-3 border-t pt-4">
       <button type="button" className="btn-secondary" disabled={pending} onClick={() => start(async () => setState(await testEcAction()))}>
-        {pending ? <><Spinner />Consultando…</> : "🔌 Probar conexión (cotizar Girardot → Bogotá)"}
+        {pending ? <><Spinner />Consultando…</> : "🔌 Probar conexión (cotizar un envío a Bogotá)"}
       </button>
       <FormMessage state={state} />
       {state?.rates && (
