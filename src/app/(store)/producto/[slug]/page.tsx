@@ -38,8 +38,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
           <h1 className="mt-1 text-3xl font-black text-doshi-950 md:text-4xl">{p.name}</h1>
           <div className="mt-4"><PriceTag price={p.price} compareAt={p.compareAt} size="lg" /></div>
           {est?.special && (
-            <p className="mt-3 max-w-md rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              📦 <b>Envío aprox. {formatCOP(est.price)}</b> a Bogotá. Por el tamaño y el empaque ({est.dims.length}×{est.dims.width}×{est.dims.height} cm) el envío puede estar alrededor de este valor; el precio exacto a tu ciudad lo ves en el checkout.
+            <p className="mt-3 max-w-md rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+              📦 <b>Envío aprox. {formatCOP(est.price)}</b> por su tamaño y empaque. El valor exacto a tu ciudad lo ves al pagar.
             </p>
           )}
           {isLowStock(p.stock) && (

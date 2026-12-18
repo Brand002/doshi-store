@@ -17,18 +17,29 @@ const GREETING: Msg = { id: "greeting", role: "bot", authorName: null, createdAt
 const SUGGESTIONS = ["¿Qué me recomiendas para regalar?", "¿Dónde está mi pedido?", "¿Cuánto cuesta el envío?", "¿Cómo puedo pagar?"];
 const HANDOFF_TAG = /\s*\[ASESOR\]\s*/g;
 /** Enlaces externos que el bot puede mostrar (solo estos; el resto queda como texto) */
-const EXTERNAL_OK = /^https:\/\/pookyboo\.carrd\.co\/?$/;
+const EXTERNAL_OK = /^(?:https?:\/\/)?(?:www\.)?pookyboo\.carrd\.co\/?$/i;
+const EXTERNAL_URL = "https://pookyboo.carrd.co/";
+
+/** Enlace externo permitido: se abre en una ventana/pestaña aparte y la tienda queda abierta */
+function ExtLink({ children }: { children: React.ReactNode }) {
+  return (
+    <a href={EXTERNAL_URL} target="_blank" rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className="font-bold text-doshi-700 underline underline-offset-2">{children} ↗</a>
+  );
+}
 
 /** Convierte **negrita** y [texto](/ruta) en elementos seguros (solo enlaces internos de la tienda). */
 function inline(text: string, keyBase: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];
-  const re = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const re = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|((?:https?:\/\/)?(?:www\.)?pookyboo\.carrd\.co\/?)/gi;
   let last = 0, m: RegExpExecArray | null, i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1]) { const k = `${keyBase}-${i++}`; out.push(<b key={k}>{inline(m[1], k)}</b>); }
+    else if (m[4]) out.push(<ExtLink key={`${keyBase}-${i++}`}>{m[4]}</ExtLink>); // dirección escrita sin formato
     else if (safeInternalPath(m[3], "") !== "") out.push(<Link key={`${keyBase}-${i++}`} href={m[3]} className="font-bold text-doshi-700 underline underline-offset-2">{m[2]}</Link>);
-    else if (EXTERNAL_OK.test(m[3])) out.push(<a key={`${keyBase}-${i++}`} href={m[3]} target="_blank" rel="noopener noreferrer" className="font-bold text-doshi-700 underline underline-offset-2">{m[2]}</a>);
+    else if (EXTERNAL_OK.test(m[3])) out.push(<ExtLink key={`${keyBase}-${i++}`}>{m[2]}</ExtLink>);
     else out.push(m[2]);
     last = re.lastIndex;
   }
