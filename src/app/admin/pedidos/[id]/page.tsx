@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { db, orders } from "@/db";
-import { formatCOP, formatDate } from "@/lib/utils";
+import { eq, inArray } from "drizzle-orm";
+import { db, orders, products } from "@/db";
+import { formatCOP, formatDate, productImage } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { OrderTimeline } from "@/components/order-timeline";
 import { OrderUpdateForm, PrintButton } from "./order-form";
@@ -20,6 +20,10 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
   if (!o) notFound();
   const [ec, fragile] = await Promise.all([getEcSettings(), hasFragile(o.items)]);
   const ow = await orderWeightKg(o.items, ec);
+  // Miniaturas de los productos del pedido (foto principal actual de cada producto)
+  const pids = [...new Set(o.items.map((i) => i.productId).filter(Boolean))] as string[];
+  const pics = pids.length ? await db.select({ id: products.id, imageUrl: products.imageUrl, imageMime: products.imageMime, updatedAt: products.updatedAt }).from(products).where(inArray(products.id, pids)) : [];
+  const thumb = new Map(pics.map((p) => [p.id, productImage(p)]));
   const units = o.items.reduce((a, i) => a + i.quantity, 0);
   const toSign = o.items.filter((i) => i.firma).reduce((a, i) => a + i.quantity, 0);
   const toDedicate = o.items.filter((i) => i.dedicatoria).length;
@@ -96,11 +100,11 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
               <thead className="bg-gray-50"><tr><th className="th w-10">✓</th><th className="th">Producto</th><th className="th text-right">Cant.</th><th className="th hidden text-right sm:table-cell">Precio</th><th className="th text-right">Subtotal</th></tr></thead>
               <tbody className="divide-y divide-gray-100">
                 {o.items.map((i) => (
-                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold">{(i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name).replace(" · Con firma", "").replace(" · Con dedicatoria", "")}{i.size && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}
+                  <tr key={i.id}><td className="td"><input type="checkbox" className="h-4 w-4 accent-doshi-600" /></td><td className="td font-semibold"><div className="flex items-center gap-3">{i.productId && thumb.get(i.productId) ? <ItemThumb src={thumb.get(i.productId)!} alt={i.name} /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-doshi-50 text-lg">📦</span>}<div className="min-w-0">{(i.size ? i.name.replace(` · Talla ${i.size}`, "") : i.name).replace(" · Con firma", "").replace(" · Con dedicatoria", "")}{i.size && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-doshi-600 px-2 py-0.5 text-xs font-black text-white">TALLA {i.size}</span>}
                     {i.firma && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-amber-500 px-2 py-0.5 text-xs font-black text-white">✍️ FIRMAR</span>}
                     {i.dedicatoria && <span className="ml-2 inline-block whitespace-nowrap rounded-md bg-pink-500 px-2 py-0.5 text-xs font-black text-white">💌 DEDICATORIA</span>}
                     {i.dedicatoria && <span className="mt-1.5 block whitespace-pre-wrap rounded-lg border-2 border-dashed border-pink-300 bg-pink-50 p-2 text-sm font-normal italic text-pink-900">“{i.dedicatoria}”</span>}
-                    {i.extrasPrice > 0 && <span className="mt-1 block text-xs font-normal text-gray-500">Incluye {formatCOP(i.extrasPrice)} c/u de personalización</span>}</td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td hidden text-right sm:table-cell">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
+                    {i.extrasPrice > 0 && <span className="mt-1 block text-xs font-normal text-gray-500">Incluye {formatCOP(i.extrasPrice)} c/u de personalización</span>}</div></div></td><td className="td text-right text-lg font-black">{i.quantity}</td><td className="td hidden text-right sm:table-cell">{formatCOP(i.price)}</td><td className="td text-right font-bold">{formatCOP(i.price * i.quantity)}</td></tr>
                 ))}
                 <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right">Subtotal</td><td className="td text-right">{formatCOP(o.subtotal)}</td></tr>
                 <tr><td className="td hidden sm:table-cell" /><td colSpan={3} className="td text-right">Envío</td><td className="td text-right">{o.shippingCost ? formatCOP(o.shippingCost) : "Gratis"}</td></tr>
@@ -183,5 +187,17 @@ export default async function AdminOrderDetail({ params }: { params: { id: strin
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Miniatura del producto; al pasar el cursor (o tocarla) se agranda en un recuadro redondeado */
+function ItemThumb({ src, alt }: { src: string; alt: string }) {
+  return (
+    <span tabIndex={0} className="group relative h-11 w-11 shrink-0 cursor-zoom-in rounded-lg outline-none">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} loading="lazy" className="h-11 w-11 rounded-lg border border-doshi-100 bg-white object-cover" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" aria-hidden className="pointer-events-none invisible absolute left-12 top-1/2 z-40 h-48 w-48 max-w-none -translate-y-1/2 scale-90 rounded-2xl border-4 border-white bg-white object-cover opacity-0 shadow-2xl ring-1 ring-doshi-200 transition duration-150 group-hover:visible group-hover:scale-100 group-hover:opacity-100 group-focus:visible group-focus:scale-100 group-focus:opacity-100 print:hidden" />
+    </span>
   );
 }
