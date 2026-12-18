@@ -23,7 +23,7 @@ function limited(ip: string, max = 12) {
 }
 const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
 
-const fallback = `Por ahora no puedo responder automáticamente 😿. Puedes hablar con un asesor con el botón de abajo, revisar [Ayuda](/ayuda) o escribirnos a **${SITE.supportEmail}**. [ASESOR]`;
+const fallback = `Por ahora no puedo responder automáticamente 😿. Puedes hablar con un asesor con el botón de abajo, o revisar [Ayuda](/ayuda). [ASESOR]`;
 
 /** GET /api/chat?id=&token=&after= → estado de la conversación y mensajes nuevos (el widget lo consulta cada pocos segundos cuando hay un asesor). */
 export async function GET(req: Request) {

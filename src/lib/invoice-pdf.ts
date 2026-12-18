@@ -49,7 +49,7 @@ export function buildInvoicePdf(inv: { number: string; issuedAt: Date; data: Inv
     const note = [
       `Comprobante de compra emitido por ${clean(d.seller.name)}${d.seller.legalId ? ` (${clean(d.seller.legalId)})` : ""}${d.seller.taxNote ? ` - ${clean(d.seller.taxNote)}` : ""}.`,
       "Este documento no reemplaza la factura electrónica de venta.",
-      `Consulta este comprobante cuando quieras en Mis pedidos · ${clean(d.seller.site)} · ${clean(d.seller.email)}`,
+      `Consulta este comprobante cuando quieras en Mis pedidos · ${clean(d.seller.site)} · Atención por el chat de la tienda`,
     ];
     note.forEach((t, i) => doc.text(t, CX, H - M - 14 + i * 4, { align: "center" }));
   };

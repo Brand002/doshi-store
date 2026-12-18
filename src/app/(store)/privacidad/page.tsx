@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LegalDoc } from "@/components/legal-doc";
+import { OpenChatLink } from "@/components/open-chat-button";
 import { wompiOffered } from "@/lib/transfer";
 import { SITE } from "@/lib/site";
 
@@ -18,7 +19,7 @@ export default async function PrivacyPage() {
       sections={[
         { id: "responsable", t: "Responsable del tratamiento", c: <>
           <p><b>{SITE.legalName}</b>{SITE.legalId && <> · {SITE.legalId}</>}<br />Domicilio: {SITE.city}<br />Correo: {mail}<br />Sitio web: {SITE.url}</p>
-          <p>Este es el canal para cualquier consulta, reclamo o solicitud sobre tus datos personales.</p>
+          <p>Para cualquier consulta, reclamo o solicitud sobre tus datos personales escríbenos por <OpenChatLink />.</p>
         </> },
         { id: "datos", t: "Qué datos recogemos", c: <>
           <ul>
@@ -74,7 +75,7 @@ export default async function PrivacyPage() {
           </ul>
         </> },
         { id: "procedimiento", t: "Cómo hacer consultas y reclamos", c: <>
-          <p>Escribe a {mail} desde el correo de tu cuenta, con tu nombre, tu documento, lo que solicitas y, si aplica, los documentos que lo soporten.</p>
+          <p>Escríbenos por <OpenChatLink /> con la sesión de tu cuenta iniciada, indicando tu nombre, tu documento, lo que solicitas y, si aplica, los documentos que lo soporten.</p>
           <ul>
             <li><b>Consultas:</b> respondemos en máximo <b>10 días hábiles</b> (si no es posible, te avisamos y respondemos en máximo 5 días hábiles más).</li>
             <li><b>Reclamos</b> (corregir, actualizar, suprimir o revocar): respondemos en máximo <b>15 días hábiles</b> (prorrogables hasta 8 días hábiles más, avisándote el motivo). Si el reclamo está incompleto te pediremos completarlo dentro de los 5 días siguientes.</li>

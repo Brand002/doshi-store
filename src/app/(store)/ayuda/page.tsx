@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { SITE, advisorMailto } from "@/lib/site";
+import { SITE } from "@/lib/site";
+import { OpenChatButton } from "@/components/open-chat-button";
 import { formatCOP } from "@/lib/utils";
 import { wompiOffered } from "@/lib/transfer";
 import { BrandImage } from "@/components/logo";
@@ -24,8 +25,8 @@ export default async function HelpPage() {
     wompi
       ? { q: "Mi pago fue rechazado o quedó pendiente, ¿qué hago?", a: "Si fue rechazado no se hizo ningún cobro: puedes intentarlo de nuevo con el botón “Pagar ahora” en Mi cuenta. Los pagos por PSE pueden tardar unos minutos en confirmarse." }
       : { q: "Ya pagué, ¿cuándo se confirma mi pedido?", a: "Tu pedido queda en “Pago en revisión” mientras verificamos el comprobante; te avisamos por el chat apenas lo aprobemos. Si no pudimos confirmar la transferencia, te escribimos el motivo y puedes enviar el comprobante de nuevo desde Mi cuenta." },
-    { q: "¿Puedo cancelar mi pedido?", a: `Escríbenos a ${SITE.supportEmail} con tu número de pedido lo antes posible. Si aún no ha sido enviado, lo cancelamos y te ayudamos con el reembolso.` },
-    { q: "¿Hacen cambios o devoluciones?", a: `Si tu producto llegó con algún defecto o no es el que pediste, escríbenos a ${SITE.supportEmail} con fotos y tu número de pedido y te ayudamos.` },
+    { q: "¿Puedo cancelar mi pedido?", a: "Escríbenos por el chat de la tienda (botón de abajo a la derecha) con tu número de pedido lo antes posible. Si aún no ha sido enviado, lo cancelamos y te ayudamos con el reembolso." },
+    { q: "¿Hacen cambios o devoluciones?", a: "Si tu producto llegó con algún defecto o no es el que pediste, escríbenos por el chat de la tienda con tu número de pedido y envíanos fotos con el botón 📎. Te ayudamos." },
   ];
 
   return (
@@ -53,10 +54,9 @@ export default async function HelpPage() {
 
       <section id="asesor" className="card scroll-mt-28 space-y-4 bg-gradient-to-br from-doshi-50 to-white p-6 text-center">
         <h2 className="text-xl font-black text-doshi-900">💬 Ayuda con un asesor</h2>
-        <p className="text-gray-600">¿No encontraste lo que buscabas? Escríbenos y un asesor te responde lo antes posible.</p>
-        <a href={advisorMailto()} className="btn-primary px-6 py-3 text-base">Escribir a un asesor</a>
+        <p className="text-gray-600">¿No encontraste lo que buscabas? Escríbenos por el chat y un asesor te responde lo antes posible.</p>
+        <OpenChatButton className="btn-primary px-6 py-3 text-base">💬 Hablar con un asesor</OpenChatButton>
         <div className="space-y-1 text-sm text-gray-600">
-          <p>✉️ Correo de atención: <a href={`mailto:${SITE.supportEmail}`} className="font-bold text-doshi-700">{SITE.supportEmail}</a></p>
           <p>🕘 {SITE.supportHours}</p>
           <p className="text-xs text-gray-400">Si es sobre un pedido, incluye tu número de referencia (ej: DOSHI-20261028-XXXX).</p>
         </div>

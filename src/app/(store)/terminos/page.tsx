@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LegalDoc } from "@/components/legal-doc";
+import { OpenChatLink } from "@/components/open-chat-button";
 import { SITE } from "@/lib/site";
 import { wompiOffered } from "@/lib/transfer";
 import { formatCOP } from "@/lib/utils";
@@ -12,7 +13,7 @@ export default async function TermsPage() {
   const wompi = await wompiOffered();
   const shipping = Number(process.env.SHIPPING_COST ?? 12000);
   const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
-  const mail = <a href={`mailto:${SITE.supportEmail}`} className="font-bold text-doshi-700">{SITE.supportEmail}</a>;
+  const mail = <OpenChatLink />;
   return (
     <LegalDoc
       title="Términos y condiciones"

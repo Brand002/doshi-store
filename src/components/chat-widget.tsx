@@ -1,5 +1,6 @@
 "use client";
 import { safeInternalPath } from "@/lib/safe-path";
+import { ZoomImg } from "./image-lightbox";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ChatMark } from "@/components/logo";
@@ -54,8 +55,7 @@ function ProofThumb({ id, kind }: { id: string; kind: string }) {
   const href = `/api/payment-proofs/${id}`;
   return kind === "pdf"
     ? <a href={href} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-2 rounded-lg bg-white/20 px-3 py-2 font-bold underline">📄 Ver PDF</a>
-    // eslint-disable-next-line @next/next/no-img-element
-    : <a href={href} target="_blank" rel="noopener"><img src={href} alt="Comprobante" className="mt-1 max-h-48 rounded-lg border border-white/30 object-contain" /></a>;
+    : <ZoomImg src={href} alt="Comprobante" className="max-h-48 rounded-lg border border-white/30 object-contain" />;
 }
 
 const PHOTO_TAG = /\[\[photo:([\w-]{1,64})\]\]/;
@@ -66,8 +66,7 @@ function PhotoThumb({ id }: { id: string }) {
   const c = typeof window !== "undefined" ? loadConv() : null;
   const src = `/api/chat/photos/${id}${c ? `?c=${encodeURIComponent(c.id)}&t=${encodeURIComponent(c.token)}` : ""}`;
   if (gone) return <p className="mt-1 rounded-lg bg-white/20 px-2 py-1 text-xs">🕓 Foto ya no disponible (se guardan 5 días)</p>;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <a href={src} target="_blank" rel="noopener"><img src={src} alt="Foto enviada" onError={() => setGone(true)} onLoad={(e) => { const box = (e.currentTarget as HTMLElement).closest(".overflow-y-auto"); if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 400) box.scrollTo({ top: box.scrollHeight }); }} className="mt-1 max-h-56 rounded-lg border border-white/30 object-contain" /></a>;
+  return <ZoomImg src={src} alt="Foto enviada" onError={() => setGone(true)} onLoad={(e) => { const box = (e.currentTarget as HTMLElement).closest(".overflow-y-auto"); if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 400) box.scrollTo({ top: box.scrollHeight }); }} className="max-h-56 rounded-lg border border-white/30 object-contain" />;
 }
 
 function UserText({ text }: { text: string }) {
@@ -180,6 +179,9 @@ export function ChatWidget() {
   // Enlace del correo "te escribió un asesor" (/?chat=1): abre el chat solo
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("chat") === "1") setOpen(true);
+    const o = () => setOpen(true); // botones "Hablar con un asesor" de la tienda
+    window.addEventListener("doshi:open-chat", o);
+    return () => window.removeEventListener("doshi:open-chat", o);
   }, []);
 
   // Recupera la conversación guardada en este navegador

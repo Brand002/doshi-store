@@ -5,6 +5,7 @@ import { TrashIcon } from "@/components/icons";
 import { Spinner } from "@/components/forms/submit-button";
 import { compressImage } from "@/lib/image-compress";
 import { fileToField } from "@/lib/upload-client";
+import { ZoomImg } from "@/components/image-lightbox";
 
 type Row = {
   id: string; name: string; email: string | null; userId: string | null; status: "bot" | "waiting" | "active" | "closed";
@@ -283,10 +284,9 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
                       <p className="whitespace-pre-wrap leading-relaxed">{(m.role === "bot" ? clean(m.content) : m.content).replace(/\[\[proof:[\w-]+\|(img|pdf)\]\]/g, "").replace(/\[\[photo:[\w-]+\]\]/g, "").trim()}</p>
                       {[...m.content.matchAll(/\[\[photo:([\w-]{1,64})\]\]/g)].map((p) => <AdminPhoto key={p[1]} id={p[1]} />)}
                       {[...m.content.matchAll(/\[\[proof:([\w-]{1,64})\|(img|pdf)\]\]/g)].map((p) => (
-                        <a key={p[1]} href={`/api/payment-proofs/${p[1]}`} target="_blank" rel="noopener" className="mt-1 block">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          {p[2] === "pdf" ? <span className="font-bold underline">📄 Ver comprobante (PDF)</span> : <img src={`/api/payment-proofs/${p[1]}`} alt="Comprobante" className="max-h-56 rounded-lg border object-contain" />}
-                        </a>
+                        p[2] === "pdf"
+                          ? <a key={p[1]} href={`/api/payment-proofs/${p[1]}`} target="_blank" rel="noopener" className="mt-1 block font-bold underline">📄 Ver comprobante (PDF)</a>
+                          : <ZoomImg key={p[1]} src={`/api/payment-proofs/${p[1]}`} alt="Comprobante" className="max-h-56 rounded-lg border object-contain" />
                       ))}
                     </div>
                     {!right && del}
@@ -341,8 +341,7 @@ function AdminPhoto({ id }: { id: string }) {
   if (gone) return <p className="mt-1 text-xs italic opacity-80">🕓 Foto borrada (se guardan 5 días)</p>;
   return (
     <div className="mt-1">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <a href={src} target="_blank" rel="noopener"><img src={src} alt="Foto del cliente" onError={() => setGone(true)} onLoad={(e) => { const box = (e.currentTarget as HTMLElement).closest(".overflow-y-auto"); if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 400) box.scrollTo({ top: box.scrollHeight }); }} className="max-h-64 rounded-lg border object-contain" /></a>
+      <ZoomImg src={src} alt="Foto del cliente" download={`${src}?descargar=1`} onError={() => setGone(true)} onLoad={(e) => { const box = (e.currentTarget as HTMLElement).closest(".overflow-y-auto"); if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 400) box.scrollTo({ top: box.scrollHeight }); }} className="max-h-64 rounded-lg border object-contain" />
       <a href={`${src}?descargar=1`} className="mt-1 inline-block text-xs font-bold underline">⬇️ Descargar foto</a>
     </div>
   );

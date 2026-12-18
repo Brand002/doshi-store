@@ -53,7 +53,7 @@ export function mailLayout(title: string, body: string) {
 <tr><td align="center" style="padding:28px 28px 8px"><img src="${site}/icons/doshi-logo.png" width="64" height="64" alt="Doshi Store" style="border-radius:16px;display:block"></td></tr>
 <tr><td align="center" style="padding:4px 28px 0"><h1 style="margin:8px 0 0;font-size:22px;color:#8540f5">${esc(title)}</h1></td></tr>
 <tr><td style="padding:16px 28px 24px;font-size:15px;line-height:1.6">${body}</td></tr>
-<tr><td align="center" style="padding:0 28px 24px;font-size:12px;color:#9b93ae">${esc(SITE.name)}<br>¿Dudas? Escríbenos a ${esc(SITE.supportEmail)}</td></tr>
+<tr><td align="center" style="padding:0 28px 24px;font-size:12px;color:#9b93ae">${esc(SITE.name)}<br>¿Dudas? Escríbenos por el chat de ${esc(SITE.url.replace(/^https?:\/\//, ""))}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -101,7 +101,7 @@ export function passwordChangedMail(name: string) {
     subject: "Tu contraseña de Doshi Store cambió",
     html: mailLayout("Contraseña actualizada", `
 <p style="margin:0 0 12px">Hola ${first}, la contraseña de tu cuenta se cambió el <b>${esc(when)}</b>. Por seguridad cerramos la sesión en tus otros dispositivos.</p>
-<p style="margin:0;font-size:13px;color:#7a728d">¿No fuiste tú? Escríbenos de inmediato a ${esc(SITE.supportEmail)} o por el chat de la tienda.</p>`),
-    text: `Hola ${name.split(" ")[0] || ""}, la contraseña de tu cuenta en ${SITE.name} se cambió el ${when}. Si no fuiste tú, escríbenos a ${SITE.supportEmail}.`,
+<p style="margin:0;font-size:13px;color:#7a728d">¿No fuiste tú? Escríbenos de inmediato por el chat de la tienda.</p>`),
+    text: `Hola ${name.split(" ")[0] || ""}, la contraseña de tu cuenta en ${SITE.name} se cambió el ${when}. Si no fuiste tú, escríbenos de inmediato por el chat de la tienda.`,
   };
 }

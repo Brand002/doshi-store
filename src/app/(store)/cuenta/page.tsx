@@ -126,7 +126,7 @@ export default async function AccountPage({ searchParams }: { searchParams: { se
             <ProfileForm user={user} />
             <p className="mt-5 border-t border-doshi-100 pt-3 text-xs text-gray-500">
               {user.privacyAcceptedAt ? <>Aceptaste los <Link href="/terminos" className="font-semibold text-doshi-700">Términos</Link> y la <Link href="/privacidad" className="font-semibold text-doshi-700">Política de datos</Link> el {formatDate(user.privacyAcceptedAt)}</> : <>Consulta nuestros <Link href="/terminos" className="font-semibold text-doshi-700">Términos</Link> y la <Link href="/privacidad" className="font-semibold text-doshi-700">Política de datos</Link>.</>}
-              <br />Para corregir o borrar tus datos escríbenos a {SITE.supportEmail}.
+              <br />Para corregir o borrar tus datos escríbenos por el chat de la tienda.
             </p>
           </section>
         )}

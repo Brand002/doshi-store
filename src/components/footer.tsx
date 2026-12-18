@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Logo } from "./logo";
 import { getBrandState } from "@/lib/brand";
 import { wompiOffered } from "@/lib/transfer";
-import { SITE, advisorMailto } from "@/lib/site";
+import { SITE } from "@/lib/site";
+import { OpenChatButton, OpenChatLink } from "./open-chat-button";
 
 export async function Footer() {
   const { texts } = (await getBrandState()).appearance;
@@ -23,7 +24,7 @@ export async function Footer() {
             <li><Link href="/ayuda#asesor" className="text-gray-600 hover:text-doshi-700">💬 Ayuda con un asesor</Link></li>
             <li><Link href="/terminos" className="text-gray-600 hover:text-doshi-700">Términos y condiciones</Link></li>
             <li><Link href="/privacidad" className="text-gray-600 hover:text-doshi-700">Política de datos personales</Link></li>
-            <li><a href={`mailto:${SITE.supportEmail}`} className="break-all text-gray-600 hover:text-doshi-700">✉️ {SITE.supportEmail}</a></li>
+            <li><OpenChatLink className="text-left text-gray-600 hover:text-doshi-700">💬 Chat de atención</OpenChatLink></li>
           </ul>
         </div>
 
@@ -49,7 +50,7 @@ export async function Footer() {
               </div>
             </>
           )}
-          <a href={advisorMailto()} className="btn-secondary mt-4">Escribir a un asesor</a>
+          <OpenChatButton className="btn-secondary mt-4">💬 Hablar con un asesor</OpenChatButton>
         </div>
       </div>
       <div className="border-t border-doshi-100 py-4 text-center text-xs text-gray-500">
