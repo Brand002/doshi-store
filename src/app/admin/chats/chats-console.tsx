@@ -36,6 +36,7 @@ function beep() {
 export function ChatsConsole({ initialId }: { initialId: string | null }) {
   const [filter, setFilter] = useState<"abiertos" | "todos">("abiertos");
   const [rows, setRows] = useState<Row[]>([]);
+  const [botUnread, setBotUnread] = useState(0);
   const [me, setMe] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(initialId);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -51,6 +52,7 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
     if (!res.ok) return;
     const data = await res.json();
     setRows(data.chats);
+    setBotUnread(data.botUnread ?? 0);
     setMe(data.me);
     setLoaded(true);
     if (waitingRef.current !== null && data.waiting > waitingRef.current) beep(); // aviso sonoro cuando llega un cliente nuevo
@@ -194,8 +196,9 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
         <div className="flex gap-1 border-b p-2">
           {(["abiertos", "todos"] as const).map((f) => (
             <button key={f} type="button" onClick={() => setFilter(f)}
-              className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-bold ${filter === f ? "bg-doshi-600 text-white" : "text-gray-600 hover:bg-gray-100"}`}>
+              className={`inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-bold ${filter === f ? "bg-doshi-600 text-white" : "text-gray-600 hover:bg-gray-100"}`}>
               {f === "abiertos" ? "Por atender" : "Últimos 30 días"}
+              {f === "todos" && botUnread > 0 && <span title="Chats con la IA con mensajes nuevos" className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-pink-500 px-1 align-middle text-[11px] font-black text-white">{botUnread}</span>}
             </button>
           ))}
         </div>
@@ -208,7 +211,9 @@ export function ChatsConsole({ initialId }: { initialId: string | null }) {
               <button type="button" onClick={() => setSel(r.id)} className={`block w-full px-3 py-3 text-left hover:bg-doshi-50 ${sel === r.id ? "bg-doshi-50" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate font-bold text-gray-900">{r.name}</span>
-                  {r.unread > 0 && (r.status === "waiting" || r.status === "active") && r.id !== sel && <span className="rounded-full bg-pink-500 px-2 text-xs font-black text-white">{r.unread}</span>}
+                  {r.unread > 0 && r.id !== sel && (r.status === "waiting" || r.status === "active"
+                    ? <span title={`${r.unread} mensaje${r.unread === 1 ? "" : "s"} nuevo${r.unread === 1 ? "" : "s"}`} className="rounded-full bg-pink-500 px-2 text-xs font-black text-white">{r.unread}</span>
+                    : <span title={`El cliente envió ${r.unread} mensaje${r.unread === 1 ? "" : "s"} (lo atiende la IA)`} className="rounded-full bg-doshi-500 px-2 text-xs font-black text-white">{r.unread}</span>)}
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${BADGE[r.status]}`}>{LABEL[r.status]}</span>
                 </div>
                 <p className="mt-0.5 truncate text-xs text-gray-500">{r.last ? clean(r.last) : "—"}</p>

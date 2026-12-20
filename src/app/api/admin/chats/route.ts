@@ -35,5 +35,11 @@ export async function GET(req: Request) {
     .orderBy(sql`CASE ${chatConversations.status} WHEN 'waiting' THEN 0 WHEN 'active' THEN 1 ELSE 2 END`, desc(chatConversations.lastMessageAt))
     .limit(100);
 
-  return NextResponse.json({ waiting, me: me.id, chats: rows });
+  // Chats que atiende la IA con mensajes del cliente que el admin no ha visto (burbujita en "Últimos 30 días")
+  const [{ botUnread }] = await db.select({ botUnread: sql<number>`count(*)::int` }).from(chatConversations).where(and(
+    inArray(chatConversations.status, ["bot", "closed"]),
+    gt(chatConversations.lastMessageAt, new Date(Date.now() - 30 * 24 * 3600 * 1000)),
+    sql`EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = chat_conversations.id AND m.role = 'user' AND m.created_at > COALESCE(chat_conversations.admin_seen_at, 'epoch'::timestamptz))`,
+  ));
+  return NextResponse.json({ waiting, me: me.id, chats: rows, botUnread });
 }
