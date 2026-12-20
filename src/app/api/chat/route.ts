@@ -3,7 +3,7 @@ import { z } from "zod";
 import { desc, eq, inArray, and } from "drizzle-orm";
 import { db, chatConversations, chatMessages } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { askGemini, buildSystemPrompt, chatbotEnabled, type ChatMsg } from "@/lib/chatbot";
+import { askGemini, buildSystemPrompt, chatbotEnabled, resolveShipTag, type ChatMsg } from "@/lib/chatbot";
 import { addMessage, createConversation, getConversation, messagesAfter, toPublic } from "@/lib/live-chat";
 import { SITE } from "@/lib/site";
 import { notifyAdmins } from "@/lib/push";
@@ -117,6 +117,7 @@ export async function POST(req: Request) {
       while (history.length && history[0].role !== "user") history = history.slice(1);
       const system = await buildSystemPrompt(user ? { id: user.id, name: user.name } : null);
       reply = await askGemini(system, history);
+      reply = await resolveShipTag(reply, user?.city ?? null); // [[cotizar:Ciudad|Depto]] → valor real del envío
     } catch (e) {
       console.error("[chatbot]", e);
       reply = user?.role === "ADMIN"

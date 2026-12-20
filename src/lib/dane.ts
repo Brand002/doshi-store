@@ -94,3 +94,30 @@ export function daneName(code5: string) {
 
 /** Envíoclick usa 8 dígitos */
 export const daneCode8 = (code5: string) => `${code5}000`;
+
+export type CityMatch =
+  | { ok: true; code: string; city: string; department: string }
+  | { ok: false; options: { city: string; department: string }[] };
+
+/** Ciudad escrita por el cliente (el departamento es opcional) → municipio. Si el nombre existe en varios
+ *  departamentos y no dijo cuál, se toma la capital si una lo es; si no, se devuelven las opciones.
+ *  Si no hay coincidencia exacta, se sugieren las parecidas. */
+export function findCity(city: string, department?: string | null): CityMatch {
+  const c = norm(city);
+  if (!c) return { ok: false, options: [] };
+  const dep = department ? matchDepartment(department) : null;
+  const all = [...daneData()].flatMap(([d, l]) => l.map((m) => ({ ...m, department: d })));
+  const pool = dep ? all.filter((m) => m.department === dep) : all;
+  const res = (m: { code: string; name: string; department: string }): CityMatch => ({ ok: true, code: m.code, city: m.name, department: m.department });
+  const code = daneCode(city, dep ?? department ?? "");
+  let exact = pool.filter((m) => norm(m.name) === c || (code && m.code === code));
+  if (!exact.length && code) exact = all.filter((m) => m.code === code);
+  if (exact.length === 1) return res(exact[0]);
+  if (exact.length > 1) {
+    const capital = exact.filter((m) => m.code.endsWith("001"));
+    if (capital.length === 1) return res(capital[0]);
+    return { ok: false, options: exact.map((m) => ({ city: m.name, department: m.department })) };
+  }
+  const near = pool.filter((m) => { const n = norm(m.name); return n.includes(c) || (c.length >= 4 && c.includes(n)); });
+  return { ok: false, options: near.slice(0, 5).map((m) => ({ city: m.name, department: m.department })) };
+}

@@ -1,6 +1,7 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
-import { db, products, categories, orders } from "@/db";
+import { db, products, categories, orders, users } from "@/db";
+import { chatShipQuote } from "@/lib/envioclick";
 import { invoicePath, isPaidOrder } from "@/lib/invoices";
 import { getTransferSettings } from "@/lib/transfer";
 import { SITE } from "@/lib/site";
@@ -50,6 +51,17 @@ export async function buildSystemPrompt(user: { id: string; name: string } | nul
       : `El cliente ${user.name} inició sesión pero todavía no tiene pedidos.`;
   }
 
+  // Ciudad registrada en la cuenta: el bot cotiza el envío ahí por defecto
+  let home = "";
+  if (user) {
+    const [u] = await db.select({ city: users.city, department: users.department }).from(users).where(eq(users.id, user.id));
+    if (u?.city) home = `${u.city}${u.department ? `|${u.department}` : ""}`;
+  }
+  const shipQuote = `- COTIZAR ENVÍO: si el cliente pregunta cuánto vale o cuánto cuesta el envío / domicilio a algún lugar, o cuánto se demora, la tienda calcula el valor real con la transportadora. Tú NO inventes precios ni días: responde ÚNICAMENTE con la etiqueta [[cotizar:Ciudad|Departamento]] en una línea sola (sin más texto; la tienda la reemplaza por el valor). El departamento puede ir vacío si no lo sabes: [[cotizar:Ciudad|]].
+  ${home ? `· El cliente tiene registrada la ciudad ${home.replace("|", ", ")}. Si no menciona otra ciudad, cotiza ahí directamente: [[cotizar:${home}]]. Si menciona otra ciudad (para otra persona, otra dirección, etc.), cotiza a esa.` : "· No sabemos su ciudad: si no la dijo, pregúntale primero a qué ciudad de Colombia sería el envío (una pregunta corta) y, cuando responda, usa la etiqueta."}
+  · Si después quiere saber el valor a otra ciudad, vuelve a usar la etiqueta con la nueva ciudad.
+  · Solo enviamos dentro de Colombia: si pide otro país, dile que por ahora solo enviamos a Colombia.`;
+
   const shipping = Number(process.env.SHIPPING_COST ?? 12000);
   const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
 
@@ -74,6 +86,7 @@ INFORMACIÓN DE LA TIENDA
 - Para comprar hay que crear cuenta (/registro) o iniciar sesión (/login).
 - Precios en pesos colombianos (COP).
 - Envío: ${process.env.ENVIOCLICK_API_KEY ? "depende de la ciudad; el valor exacto y la transportadora aparecen en el checkout al elegir departamento y ciudad" : formatCOP(shipping)}${free > 0 ? `, gratis en compras desde ${formatCOP(free)}` : ""}. Enviamos a todo ${SITE.country}. El tiempo de entrega depende de la ciudad.
+${shipQuote}
 - DESPACHO: los pedidos pagados y confirmados antes de las 11:00 a. m. (lunes a viernes) salen el mismo día; después de esa hora (o fines de semana) salen el siguiente día hábil. A eso se suman los días de la transportadora que se ven en el checkout. Son tiempos aproximados.
 - Estados de pedido: Pendiente de pago → Pagado · por alistar → Alistando → Enviado (con transportadora y número de guía) → Entregado.
 - El cliente ve sus pedidos, estado y guía en /cuenta. ${transferOn && tset.mode === "transfer" ? "NO aceptamos tarjetas, PSE ni Wompi por ahora: solo transferencia (QR o llave). No menciones esos medios." : `Si un pago fue rechazado no hubo cobro y puede reintentar con "Pagar ahora" en /cuenta. PSE puede tardar unos minutos en confirmarse.`}
@@ -134,4 +147,44 @@ export async function askGemini(system: string, messages: ChatMsg[]): Promise<st
     }
   }
   throw new Error(`Gemini: ${lastErr}`);
+}
+
+/* ───────── Cotización de envío dentro del chat ───────── */
+
+const SHIP_TAG = /\[\[cotizar:([^|\]]*)\|?([^\]]*)\]\]/;
+
+/** Si la IA respondió con [[cotizar:Ciudad|Depto]], se cambia por el valor real (estándar y, si aplica, con póster). */
+export async function resolveShipTag(reply: string, homeCity?: string | null): Promise<string> {
+  const m = reply.match(SHIP_TAG);
+  if (!m) return reply;
+  const city = m[1].trim(), dep = m[2].trim();
+  const q = await chatShipQuote(city, dep || null);
+  const days = (d: number) => (d > 0 ? ` · llega en aprox. ${d} día${d === 1 ? "" : "s"} hábil${d === 1 ? "" : "es"} después del despacho` : "");
+  let text: string;
+  if (q.ok) {
+    const isHome = Boolean(homeCity) && homeCity!.toLowerCase().split("|")[0].trim() === q.city.toLowerCase();
+    text = `📦 Envío a **${q.city}, ${q.department}**${isHome ? " (la ciudad de tu cuenta)" : ""}:\n\n` +
+      `- **Envío estándar** (paquete de hasta 1 kg): aprox. **${formatCOP(q.std.price)}** por ${q.std.carrier}${days(q.std.days)}.`;
+    if (q.special) {
+      const diff = q.special.price - q.std.price;
+      text += `\n- **Si el pedido lleva ${q.special.name.toLowerCase()}**: aprox. **${formatCOP(q.special.price)}**${diff > 0 ? ` (unos **${formatCOP(diff)}** más que el estándar)` : ""}, porque va en un empaque más grande.`;
+      text += `\n\nEl valor final puede variar según el tamaño del paquete y si el ${q.special.name.toLowerCase().replace(/s$/, "")} va con más productos. El valor exacto lo ves en el checkout.`;
+    } else {
+      text += `\n\nEl valor final puede variar según el peso y el tamaño del pedido. El valor exacto lo ves en el checkout.`;
+    }
+    const free = Number(process.env.FREE_SHIPPING_FROM ?? 0);
+    if (free > 0) text += ` Envío gratis en compras desde ${formatCOP(free)}.`;
+    text += `\n\n¿Quieres que lo calcule para otra ciudad? 🐾`;
+  } else if (q.reason === "city") {
+    text = q.options.length
+      ? `¿A cuál te refieres? ${q.options.map((o) => `**${o.city} (${o.department})**`).join(", ")}. Dime la ciudad y el departamento y te digo el valor 🐾`
+      : `No encontré la ciudad "${city}" 😿. ¿Me la escribes de nuevo con su departamento? (ej.: Ibagué, Tolima)`;
+  } else if (q.reason === "none") {
+    text = `Por ahora ninguna transportadora llega a ${city}. Si quieres, te conecto con un asesor para revisar opciones. [ASESOR]`;
+  } else if (q.reason === "off") {
+    text = `El valor del envío depende de la ciudad y lo ves exacto en el checkout al elegir departamento y ciudad 🐾`;
+  } else {
+    text = `No pude calcular el envío en este momento 😿. Lo ves exacto en el checkout al elegir tu ciudad, o te conecto con un asesor. [ASESOR]`;
+  }
+  return text;
 }

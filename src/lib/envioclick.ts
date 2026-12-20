@@ -1,8 +1,8 @@
 import "server-only";
 import { unitWeight } from "./extras";
 import { and, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { db, orders, products, settings, type ShipQuote } from "@/db";
-import { daneCode, daneCode8 } from "./dane";
+import { db, categories, orders, products, settings, type ShipQuote } from "@/db";
+import { daneCode, daneCode8, findCity } from "./dane";
 import { getSender, contentByCategory } from "./shipments";
 import { shippingFor } from "./utils";
 import { memo } from "./memo";
@@ -520,4 +520,54 @@ export function productShipEstimate(productId: string): Promise<ShipEstimate | n
     if (!r) return null;
     return { price: priceFor(r, s, pack), special: Boolean(p.categoryId && fullDims(s.catPkgs?.[p.categoryId])), dims: ow.dims, kg: billableKg(ow.kg) };
   }, 30 * 60_000);
+}
+
+/* ───────── Cotización para el chatbot ───────── */
+
+type ChatRate = { price: number; carrier: string; days: number };
+export type ChatShipQuote =
+  | { ok: true; city: string; department: string; std: ChatRate; special: (ChatRate & { name: string }) | null }
+  | { ok: false; reason: "city"; options: { city: string; department: string }[] }
+  | { ok: false; reason: "off" | "none" | "error" };
+
+/**
+ * Lo que le dice el bot al cliente: envío estándar (paquete típico, hasta 1 kg) a esa ciudad y, si hay una
+ * categoría con empaque propio (ej. pósters en sobre grande), el valor con ese empaque para mostrar la diferencia.
+ * Ambas son cotizaciones reales de Envíoclick; se guardan 30 min por ciudad.
+ */
+export async function chatShipQuote(city: string, department?: string | null): Promise<ChatShipQuote> {
+  const m = findCity(city, department);
+  if (!m.ok) return { ok: false, reason: "city", options: m.options };
+  const s = await getEcSettings();
+  if (!ecKeySet() || !s.enabled) return { ok: false, reason: "off" };
+  try {
+    return await memo(`chatship:${m.code}`, async (): Promise<ChatShipQuote> => {
+      const o = await origin();
+      const pack = s.chargePackaging ? await packagingCost() : 0;
+      const one = async (pkg: Pkg): Promise<ChatRate | null> => {
+        const rates = await quoteRates({ origin5: o.code, originAddress: o.sender.dir, dest5: m.code, destAddress: "Centro", contentValue: 50000, pkg });
+        const r = pickRate(rates, s);
+        return r ? { price: priceFor(r, s, pack), carrier: pretty(r.carrier), days: r.deliveryDays } : null;
+      };
+      const std = await one({ length: s.length, width: s.width, height: s.height, weight: 1 });
+      if (!std) return { ok: false, reason: "none" };
+      // El empaque especial más grande (ej. Posters 64×53×5)
+      const vol = (d: Dims) => d.length * d.width * d.height;
+      let big: { id: string; d: Dims; g: number } | null = null;
+      for (const [id, cp] of Object.entries(s.catPkgs ?? {})) {
+        const d = fullDims(cp);
+        if (d && (!big || vol(d) > vol(big.d))) big = { id, d, g: cp.weight ?? s.unitWeight };
+      }
+      let special: (ChatRate & { name: string }) | null = null;
+      if (big) {
+        const [cat] = await db.select({ name: categories.name }).from(categories).where(eq(categories.id, big.id));
+        const r = await one({ ...big.d, weight: (big.g + s.packWeight) / 1000 });
+        if (r && cat) special = { ...r, name: cat.name };
+      }
+      return { ok: true, city: m.city, department: m.department, std, special };
+    }, 30 * 60_000);
+  } catch (e) {
+    console.error("[envioclick] cotización del chat:", (e as Error).message);
+    return { ok: false, reason: "error" };
+  }
 }
