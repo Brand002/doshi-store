@@ -370,3 +370,7 @@ img, video, svg, canvas { max-width: 100%; }
 /* Aviso de envío de los pósters (página del producto): rojizo y legible en claro y oscuro */
 .ship-alert { background-color: #fee2e2; border-color: #fca5a5; color: #7f1d1d; }
 .dark .ship-alert { background-color: rgba(220, 38, 38, .32); border-color: rgba(248, 113, 113, .55); color: #ffffff; }
+
+/* Burbujita del chat de los doshis (primera visita) */
+.comm-hint { animation: comm-hint-in .35s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes comm-hint-in { from { opacity: 0; transform: translateY(-6px) scale(.9); } to { opacity: 1; transform: none; } }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OpenCommunityButton } from "./community-widget";
+import { CommunityHint, OpenCommunityButton } from "./community-widget";
 import { getSession } from "@/lib/auth";
 import { getCategoriesWithCount } from "@/lib/queries";
 import { logoutAction } from "@/app/actions/auth";
@@ -59,6 +59,12 @@ export async function Header() {
               </div>
             )}
 
+            <Link href="/comunidad" className="mb-3 flex items-center gap-3 rounded-2xl border border-doshi-200 bg-doshi-100 px-4 py-3 text-doshi-900 transition hover:bg-doshi-200">
+              <span className="text-2xl leading-none">🐾</span>
+              <span className="min-w-0 flex-1"><span className="block font-black">Chat de los doshis</span><span className="block text-xs text-doshi-700">Habla con la comunidad</span></span>
+              <ChatIcon className="h-5 w-5 shrink-0 text-doshi-600" />
+            </Link>
+
             <div className="mb-3 px-1">
               <p className="px-2 pb-1.5 text-xs font-black uppercase tracking-wider text-doshi-700">Apariencia</p>
               <ThemeSelector initial={theme} hint={false} />
@@ -76,7 +82,6 @@ export async function Header() {
             <hr className="my-3 border-doshi-100" />
             <p className="px-3 pb-1 text-xs font-black uppercase tracking-wider text-doshi-700">Ayuda</p>
             <nav className="space-y-0.5">
-              <Link href="/comunidad" className={drawerLink}><span className="flex items-center gap-2.5"><ChatIcon className="h-4 w-4" />Chat de los doshis</span></Link>
               <Link href="/ayuda#preguntas" className={drawerLink}><span className="flex items-center gap-2.5"><HelpIcon className="h-4 w-4" />Preguntas frecuentes</span></Link>
               <Link href="/ayuda#asesor" className={drawerLink}><span className="flex items-center gap-2.5"><ChatIcon className="h-4 w-4" />Ayuda con un asesor</span></Link>
             </nav>
@@ -111,9 +116,12 @@ export async function Header() {
             </>
           )}
           {/* Chat de la comunidad: siempre visible */}
-          <OpenCommunityButton className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-doshi-100 px-2.5 text-sm font-black text-doshi-800 transition hover:bg-doshi-200">
-            <span className="text-lg leading-none">🐾</span><span className="hidden lg:inline">Chat doshis</span>
-          </OpenCommunityButton>
+          <span className="relative">
+            <OpenCommunityButton className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-doshi-100 px-2.5 text-sm font-black text-doshi-800 transition hover:bg-doshi-200">
+              <span className="text-lg leading-none">🐾</span><span className="hidden lg:inline">Chat doshis</span>
+            </OpenCommunityButton>
+            <CommunityHint />
+          </span>
           {/* Celular: acceso directo al perfil, al lado del carrito */}
           <Link href={s ? "/cuenta" : "/login"} aria-label={s ? "Mi cuenta" : "Ingresar"}
             className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl px-1 text-doshi-900 transition hover:bg-doshi-100 md:hidden">
