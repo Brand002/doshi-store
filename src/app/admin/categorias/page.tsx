@@ -16,7 +16,7 @@ export default async function AdminCategories() {
         {cats.map((c) => (
           <div key={c.id}>
             <CategoryRow c={c} />
-            <div className="px-4 pb-2 text-xs text-gray-400">{c.count} producto(s) · <Link href={`/admin/productos?categoria=${c.id}`} className="text-doshi-600 hover:underline">ver productos</Link></div>
+            <div className="px-4 pb-2 text-xs text-gray-400">{c.count} producto(s){c.showInAll === false && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">Oculta en la página principal</span>} · <Link href={`/admin/productos?categoria=${c.id}`} className="text-doshi-600 hover:underline">ver productos</Link></div>
           </div>
         ))}
         {cats.length === 0 && <p className="p-8 text-center text-gray-500">Aún no hay categorías.</p>}

@@ -59,6 +59,7 @@ export const categories = pgTable("categories", {
   slug: text("slug").notNull().unique(),
   emoji: text("emoji").default("✨"),
   icon: text("icon"), // ícono elegido por el admin (clave de CATEGORY_ICONS); vacío = automático según el nombre
+  showInAll: boolean("show_in_all").notNull().default(true), // sus productos salen en "Todo" (página principal); si no, solo al entrar a la categoría
   position: integer("position").notNull().default(0),
   createdAt: createdAt(),
 });

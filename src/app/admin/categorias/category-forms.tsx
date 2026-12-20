@@ -68,7 +68,7 @@ function IconPicker({ name, value, onChange, form }: { name: string; value: stri
   );
 }
 
-type C = { id: string; name: string; emoji: string | null; icon?: string | null; position: number; count: number };
+type C = { id: string; name: string; emoji: string | null; icon?: string | null; position: number; count: number; showInAll?: boolean };
 
 export function CategoryRow({ c }: { c: C }) {
   const [state, action] = useFormState(saveCategoryAction, undefined);
@@ -82,6 +82,7 @@ export function CategoryRow({ c }: { c: C }) {
           <IconPicker name={name} value={icon} onChange={setIcon} form={`cat-${c.id}`} />
           <input name="name" value={name} onChange={(e) => setName(e.target.value)} required className="input" />
           <input name="position" type="number" defaultValue={c.position} className="input" />
+          <input type="hidden" name="showInAllField" value="1" />
         </form>
         <div className="col-span-3 flex justify-end gap-2 sm:col-span-1 sm:w-40">
           <SubmitInForm formId={`cat-${c.id}`} />
@@ -91,6 +92,10 @@ export function CategoryRow({ c }: { c: C }) {
           </form>
         </div>
       </div>
+      <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+        <input type="checkbox" name="showInAll" form={`cat-${c.id}`} defaultChecked={c.showInAll !== false} className="h-4 w-4 accent-doshi-600" />
+        <span><b>Mostrar en la página principal</b> <span className="text-xs text-gray-500">(en “Todo” y Novedades; si la desmarcas, sus productos solo salen al entrar a la categoría o al buscarlos)</span></span>
+      </label>
       <div className="mt-2"><FormMessage state={state} /></div>
     </div>
   );

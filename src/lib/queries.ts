@@ -21,7 +21,7 @@ export async function getCategoriesWithCount(onlyActive = true) {
 function categoriesWithCount(onlyActive: boolean) {
   return db
     .select({
-      id: categories.id, name: categories.name, slug: categories.slug, emoji: categories.emoji, icon: categories.icon,
+      id: categories.id, name: categories.name, slug: categories.slug, emoji: categories.emoji, icon: categories.icon, showInAll: categories.showInAll,
       position: categories.position, createdAt: categories.createdAt,
       count: sql<number>`count(${products.id})::int`,
     })
@@ -57,6 +57,7 @@ async function searchProductsDb(opts: { q?: string; category?: string; sort?: st
   const where: (SQL | undefined)[] = [];
   if (!opts.includeInactive) where.push(eq(products.active, true));
   if (opts.category) where.push(eq(categories.slug, opts.category));
+  else if (!opts.q && !opts.includeInactive) where.push(sql`${categories.showInAll} IS NOT FALSE`); // "Todo": sin las categorías ocultas
   if (opts.q) {
     const term = `%${opts.q}%`;
     where.push(or(ilike(products.name, term), ilike(products.description, term), ilike(categories.name, term)));
@@ -115,10 +116,10 @@ async function novedadesDb(limit: number, lowLimit: number) {
     .leftJoin(categories, eq(products.categoryId, categories.id));
   const recent = sql`GREATEST(${products.createdAt}, COALESCE(${products.restockedAt}, ${products.createdAt}))`;
   const [events, lows] = await Promise.all([
-    base().where(and(eq(products.active, true), sql`${products.stock} > 0`,
+    base().where(and(eq(products.active, true), sql`${products.stock} > 0`, sql`${categories.showInAll} IS NOT FALSE`,
       or(sql`${products.createdAt} >= ${since}`, sql`${products.restockedAt} >= ${since}`)))
       .orderBy(desc(recent)).limit(limit),
-    base().where(and(eq(products.active, true), sql`${products.stock} > 0`, sql`${products.stock} <= ${LOW_STOCK}`))
+    base().where(and(eq(products.active, true), sql`${products.stock} > 0`, sql`${products.stock} <= ${LOW_STOCK}`, sql`${categories.showInAll} IS NOT FALSE`))
       .orderBy(asc(products.stock), desc(recent)).limit(lowLimit),
   ]);
   // Une sin repetir: primero lo nuevo/repuesto, luego las últimas unidades que no estén ya

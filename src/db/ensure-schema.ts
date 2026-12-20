@@ -290,6 +290,7 @@ const STATEMENTS = [
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "fragile" boolean DEFAULT false NOT NULL`,
   // Ícono elegido para cada categoría
   `ALTER TABLE "categories" ADD COLUMN IF NOT EXISTS "icon" text`,
+  `ALTER TABLE "categories" ADD COLUMN IF NOT EXISTS "show_in_all" boolean DEFAULT true NOT NULL`,
   // Firma / dedicatoria y peso por talla
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "size_weights" jsonb`,
   `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "extras" jsonb`,

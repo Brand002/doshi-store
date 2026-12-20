@@ -209,8 +209,10 @@ export async function saveCategoryAction(_: FormState, fd: FormData): Promise<Fo
   const rawIcon = String(fd.get("icon") ?? "");
   const icon = isCategoryIconKey(rawIcon) ? rawIcon : null;
   // El emoji ya no se edita: al editar no se toca
-  if (id) await db.update(categories).set({ name, position, slug, icon, ...(fd.get("emoji") ? { emoji } : {}) }).where(eq(categories.id, id));
-  else await db.insert(categories).values({ name, emoji, position, slug, icon });
+  // "Mostrar en Todo": casilla del formulario (si el formulario no la trae, no se toca)
+  const show = fd.has("showInAllField") ? { showInAll: fd.get("showInAll") === "on" } : {};
+  if (id) await db.update(categories).set({ name, position, slug, icon, ...show, ...(fd.get("emoji") ? { emoji } : {}) }).where(eq(categories.id, id));
+  else await db.insert(categories).values({ name, emoji, position, slug, icon, ...show });
   refresh();
   return { ok: id ? "Categoría actualizada ✔" : "Categoría creada ✔" };
 }
