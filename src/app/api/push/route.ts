@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   const { action, subscription } = parsed.data;
 
   if (action === "test") {
-    const r = await notifyUser(me.id, { title: "🔔 Notificaciones activas", body: "Así te avisaremos de pedidos pagados y clientes que piden un asesor.", url: "/admin", tag: "test" });
+    const r = await notifyUser(me.id, { title: "🔔 Notificaciones activas", body: "Así te avisaremos de pedidos nuevos, pagos y mensajes de clientes.", url: "/admin", tag: "test" });
     return NextResponse.json({ ok: r.sent > 0, sent: r.sent });
   }
   if (action === "remove" && parsed.data.id) {

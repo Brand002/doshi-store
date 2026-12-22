@@ -133,6 +133,14 @@ export async function POST(req: Request) {
     return o;
   });
 
+  // Aviso al celular de los administradores: llegó un pedido nuevo (aún sin pagar)
+  const { notifyAdmins } = await import("@/lib/push");
+  await notifyAdmins({
+    title: "🛍️ Nuevo pedido",
+    body: `${order.reference} · ${order.shipName} · $${order.total.toLocaleString("es-CO")} · pendiente de pago`,
+    url: `/admin/pedidos/${order.id}`, tag: `order-${order.id}`,
+  }).catch(() => {});
+
   // Pago por transferencia (QR / llave): página con el total y el QR, y el bot le pide el comprobante por el chat
   const { sendPaymentInstructions, transferActive, transferPath } = await import("@/lib/transfer");
   if (await transferActive()) {

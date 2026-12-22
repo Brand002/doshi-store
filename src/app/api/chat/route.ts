@@ -21,6 +21,7 @@ function limited(ip: string, max = 12) {
   if (hits.size > 5000) hits.clear();
   return recent.length > max;
 }
+const botPings = new Map<string, number>(); // última notificación por chat con la IA
 const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
 
 const fallback = `Por ahora no puedo responder automáticamente 😿. Puedes hablar con un asesor con el botón de abajo, o revisar [Ayuda](/ayuda). [ASESOR]`;
@@ -101,6 +102,18 @@ export async function POST(req: Request) {
     const seen = conv.adminSeenAt ? Date.now() - conv.adminSeenAt.getTime() : Infinity;
     if (seen > 60_000) await notifyAdmins({ title: `💬 ${conv.name}`, body: message.slice(0, 140), url: `/admin/chats?chat=${conv.id}`, tag: `chat-${conv.id}` });
     return NextResponse.json({ ...base, status: conv.status, messages: [toPublic(userMsg)] });
+  }
+  // Aviso al celular cuando un cliente le escribe a la IA: el primero de la conversación y luego máx. uno cada 5 min
+  // (y no si un admin tiene el chat abierto). La notificación se reemplaza (mismo tag), no se acumulan.
+  {
+    const seen = conv.adminSeenAt ? Date.now() - conv.adminSeenAt.getTime() : Infinity;
+    const last = botPings.get(conv.id) ?? 0;
+    if (seen > 60_000 && Date.now() - last > 5 * 60_000) {
+      botPings.set(conv.id, Date.now());
+      if (botPings.size > 2000) botPings.clear();
+      const who = user?.name ?? conv.name;
+      notifyAdmins({ title: `🤖 ${who} escribe (lo atiende la IA)`, body: message.slice(0, 140), url: `/admin/chats?chat=${conv.id}`, tag: `chat-${conv.id}` }).catch(() => {});
+    }
   }
   if (conv.status === "closed") await db.update(chatConversations).set({ status: "bot" }).where(eq(chatConversations.id, conv.id));
 

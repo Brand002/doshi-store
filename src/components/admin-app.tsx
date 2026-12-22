@@ -158,7 +158,7 @@ export function AdminAppPanel() {
         <div className="min-w-0">
           <h2 className="font-black text-doshi-950">📱 App Doshi Admin y notificaciones</h2>
           <p className="text-sm text-gray-500">
-            {push === "on" ? "Este dispositivo recibe avisos de pedidos pagados y clientes que piden un asesor."
+            {push === "on" ? "Este dispositivo recibe avisos de pedidos nuevos, comprobantes de pago y mensajes de clientes."
               : push === "denied" ? "Bloqueaste las notificaciones. Actívalas en los ajustes del navegador/app para este sitio."
               : push === "unsupported" ? (ios && !standalone ? "En iPhone: primero instala la app (Compartir → Agregar a inicio) y ábrela desde el ícono." : "Este navegador no permite notificaciones.")
               : "Recibe en el celular un aviso cuando llegue un pedido pagado o un cliente pida un asesor."}
