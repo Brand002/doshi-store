@@ -336,8 +336,8 @@ export async function generateEcGuide(orderId: string, input?: Partial<GuideInpu
   };
   const send = (n: ReturnType<typeof build>) => ec<{ idOrder: number; tracker: string; url: string }>(sandbox ? "/shipment_sandbox" : "/shipment", {
     idRate: r.idRate,
-    myShipmentReference: o.reference,
-    external_order_id: o.reference,
+    myShipmentReference: o.reference, // sale como "Ref:" en la guía
+    // external_order_id ya no se envía: Coordinadora lo pegaba en "Observaciones Cliente" como "Doc. DOSHI-…"
     requestPickup,
     pickupDate: input?.pickupDate || nextPickupDate(),
     insurance: true,
